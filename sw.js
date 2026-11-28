@@ -1,4 +1,4 @@
-const CACHE_NAME = 'glasslinks-v5';
+const CACHE_NAME = 'glasslinks-v6';
 const APP_SHELL = [
   './',
   './index.html',

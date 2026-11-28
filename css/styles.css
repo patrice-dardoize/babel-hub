@@ -129,6 +129,16 @@ select {
   transform: translateY(-2px);
 }
 
+.glass-card.dragging {
+  opacity: 0.45;
+  transform: scale(0.98);
+}
+
+.mobile-cat-pill.drop-inside {
+  background: rgba(56, 189, 248, 0.32);
+  border-color: rgba(125, 211, 252, 0.85);
+}
+
 .glass-pill {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.24);

@@ -13,6 +13,7 @@ export default {
   categoryDuplicate: 'A category with this name already exists at this level.',
   categoryMoved: (name) => `Category moved: ${name}`,
   categoryDropRootHint: 'Drop here to move to root',
+  linkMovedToCategory: (name, cat) => `Moved "${name}" to "${cat}"`,
   renameCategory: 'Rename category',
   deleteCategoryConfirm: 'Delete this category? Links will be moved to "General".',
   generalCategory: 'General',

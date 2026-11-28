@@ -41,6 +41,7 @@ const state = {
   activeCategory: 'all',
   collapsedCats: new Set(),
   dragSourceCat: null,
+  dragLinkId: null,
   editingLinkId: null,
   importFormat: 'json',
   locked: false,
@@ -362,10 +363,10 @@ function renderLinks() {
 
       if (state.settings.viewMode === 'compact') {
         return `
-          <div class="glass-card compact-card" data-open-link="${escapeHtml(l.id)}">
+          <div class="glass-card compact-card" draggable="true" data-open-link="${escapeHtml(l.id)}">
             <div style="display:flex; align-items:center; gap:8px; min-width:0;">
               <div class="compact-thumb">
-                ${fav ? `<img class="favicon-img" src="${escapeHtml(fav)}" alt="" onerror="this.outerHTML='${letter}'" />` : letter}
+                ${fav ? `<img class="favicon-img" draggable="false" src="${escapeHtml(fav)}" alt="" onerror="this.outerHTML='${letter}'" />` : letter}
               </div>
               <div style="min-width:0;">
                 <div class="link-title" style="font-size:13px;">${escapeHtml(l.name)}</div>
@@ -382,7 +383,7 @@ function renderLinks() {
 
       if (state.settings.viewMode === 'list') {
         return `
-          <div class="glass-card list-card" data-open-link="${escapeHtml(l.id)}">
+          <div class="glass-card list-card" draggable="true" data-open-link="${escapeHtml(l.id)}">
             <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
               <div class="list-thumb" style="${previewBg}">
                 ${l.previewImage ? '' : letter}
@@ -405,12 +406,12 @@ function renderLinks() {
       }
 
       return `
-        <article class="glass-card tile-card" data-open-link="${escapeHtml(l.id)}">
+        <article class="glass-card tile-card" draggable="true" data-open-link="${escapeHtml(l.id)}">
           <div class="tile-preview" style="${previewBg}">
             <div class="tile-preview-scrim"></div>
             <div class="tile-top-bar">
               <div class="host-badge">
-                ${fav ? `<img class="favicon-img" src="${escapeHtml(fav)}" alt="" onerror="this.style.display='none'" />` : `<span class="letter-avatar">${letter}</span>`}
+                ${fav ? `<img class="favicon-img" draggable="false" src="${escapeHtml(fav)}" alt="" onerror="this.style.display='none'" />` : `<span class="letter-avatar">${letter}</span>`}
                 <span>${escapeHtml(host)}</span>
               </div>
               <div class="card-actions">
@@ -889,13 +890,43 @@ function wireEvents() {
   });
   window.addEventListener('resize', () => applySidebarWidth());
 
-  // Category Drag & Drop (reorder & nest subcategories)
+  // Category & Link Drag & Drop
   const sidebarCats = $('sidebar-cats');
+  const mobileCats = $('mobile-cats');
+  const linksContainer = $('links-container');
+  let hoverExpandTimer = null;
+  let hoverExpandPath = null;
 
   function clearDropIndicators() {
     sidebarCats.querySelectorAll('.drop-before, .drop-after, .drop-inside').forEach((el) => {
       el.classList.remove('drop-before', 'drop-after', 'drop-inside');
     });
+    mobileCats.querySelectorAll('.drop-inside').forEach((el) => {
+      el.classList.remove('drop-inside');
+    });
+  }
+
+  function resetHoverExpand() {
+    if (hoverExpandTimer) {
+      clearTimeout(hoverExpandTimer);
+      hoverExpandTimer = null;
+    }
+    hoverExpandPath = null;
+  }
+
+  function scheduleHoverExpand(targetPath) {
+    if (!targetPath || !state.collapsedCats.has(targetPath)) {
+      resetHoverExpand();
+      return;
+    }
+    if (hoverExpandPath === targetPath) return;
+    resetHoverExpand();
+    hoverExpandPath = targetPath;
+    hoverExpandTimer = setTimeout(() => {
+      state.collapsedCats.delete(targetPath);
+      renderCategories();
+      resetHoverExpand();
+    }, 550);
   }
 
   function getDropTargetInfo(e) {
@@ -913,10 +944,44 @@ function wireEvents() {
     return { el: row, targetPath, position };
   }
 
+  async function assignLinkCategory(linkId, targetPath) {
+    const link = state.data.links.find((l) => l.id === linkId);
+    if (!link || !targetPath) return;
+    if (link.category === targetPath) return;
+    link.category = targetPath;
+    renderAll();
+    await persistData();
+    showToast(t().linkMovedToCategory(link.name, getCategoryLeaf(targetPath)));
+  }
+
+  linksContainer.addEventListener('dragstart', (e) => {
+    if (e.target.closest('button')) {
+      e.preventDefault();
+      return;
+    }
+    const card = e.target.closest('[data-open-link]');
+    if (!card) return;
+    state.dragLinkId = card.dataset.openLink;
+    state.dragSourceCat = null;
+    card.classList.add('dragging');
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', `link:${state.dragLinkId}`);
+    }
+  });
+
+  linksContainer.addEventListener('dragend', () => {
+    state.dragLinkId = null;
+    resetHoverExpand();
+    clearDropIndicators();
+    linksContainer.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
+  });
+
   sidebarCats.addEventListener('dragstart', (e) => {
     const row = e.target.closest('[data-cat-path]');
     if (!row) return;
     state.dragSourceCat = row.dataset.catPath;
+    state.dragLinkId = null;
     row.classList.add('dragging');
     if (e.dataTransfer) {
       e.dataTransfer.effectAllowed = 'move';
@@ -925,25 +990,59 @@ function wireEvents() {
   });
 
   sidebarCats.addEventListener('dragover', (e) => {
+    if (state.dragLinkId) {
+      const row = e.target.closest('[data-cat-path]');
+      clearDropIndicators();
+      if (!row) {
+        resetHoverExpand();
+        return;
+      }
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      row.classList.add('drop-inside');
+      scheduleHoverExpand(row.dataset.catPath);
+      return;
+    }
+
     if (!state.dragSourceCat) return;
     const info = getDropTargetInfo(e);
     clearDropIndicators();
-    if (!info) return;
+    if (!info) {
+      resetHoverExpand();
+      return;
+    }
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     if (info.position === 'before') info.el.classList.add('drop-before');
     else if (info.position === 'after') info.el.classList.add('drop-after');
-    else info.el.classList.add('drop-inside');
+    else {
+      info.el.classList.add('drop-inside');
+      scheduleHoverExpand(info.targetPath);
+    }
   });
 
   sidebarCats.addEventListener('dragleave', (e) => {
     if (!sidebarCats.contains(e.relatedTarget)) {
       clearDropIndicators();
+      resetHoverExpand();
     }
   });
 
   sidebarCats.addEventListener('drop', async (e) => {
     e.preventDefault();
+    resetHoverExpand();
+
+    if (state.dragLinkId) {
+      const row = e.target.closest('[data-cat-path]');
+      const linkId = state.dragLinkId;
+      clearDropIndicators();
+      state.dragLinkId = null;
+      if (row) {
+        await assignLinkCategory(linkId, row.dataset.catPath);
+      }
+      return;
+    }
+
     const info = getDropTargetInfo(e);
     const src = state.dragSourceCat;
     clearDropIndicators();
@@ -968,8 +1067,31 @@ function wireEvents() {
 
   sidebarCats.addEventListener('dragend', () => {
     state.dragSourceCat = null;
+    resetHoverExpand();
     clearDropIndicators();
     sidebarCats.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
+  });
+
+  mobileCats.addEventListener('dragover', (e) => {
+    if (!state.dragLinkId) return;
+    const pill = e.target.closest('[data-select-cat]');
+    clearDropIndicators();
+    if (!pill || pill.dataset.selectCat === 'all') return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    pill.classList.add('drop-inside');
+  });
+
+  mobileCats.addEventListener('drop', async (e) => {
+    if (!state.dragLinkId) return;
+    e.preventDefault();
+    const pill = e.target.closest('[data-select-cat]');
+    const linkId = state.dragLinkId;
+    clearDropIndicators();
+    state.dragLinkId = null;
+    if (pill && pill.dataset.selectCat !== 'all') {
+      await assignLinkCategory(linkId, pill.dataset.selectCat);
+    }
   });
 
   // Category creation

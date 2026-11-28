@@ -13,6 +13,7 @@ export default {
   categoryDuplicate: 'Une catégorie avec ce nom existe déjà ici.',
   categoryMoved: (name) => `Catégorie déplacée : ${name}`,
   categoryDropRootHint: 'Glisser ici pour placer à la racine',
+  linkMovedToCategory: (name, cat) => `« ${name} » déplacé vers « ${cat} »`,
   renameCategory: 'Renommer la catégorie',
   deleteCategoryConfirm: 'Supprimer cette catégorie ? Les liens seront déplacés vers « Général ».',
   generalCategory: 'Général',
