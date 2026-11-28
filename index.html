@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111c3a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>GlassLinks</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script>
+    // Handle OAuth 2.0 popup redirect immediately before rendering app UI
+    (function handleOAuthRedirect() {
+      if (!window.opener) return;
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const queryParams = new URLSearchParams(window.location.search);
+      const state = hashParams.get('state') || queryParams.get('state');
+      if (!state) return;
+
+      const params = {};
+      hashParams.forEach((v, k) => { params[k] = v; });
+      queryParams.forEach((v, k) => { params[k] = v; });
+
+      const error = params.error_description || params.error || null;
+      window.opener.postMessage(
+        { type: 'glasslinks_oauth_callback', state, params, error },
+        window.location.origin
+      );
+      window.close();
+    })();
+  </script>
+</head>
+<body>
+  <div id="app-backdrop" class="app-backdrop wp-aurora"></div>
+  <div class="app-backdrop-overlay"></div>
+
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="topbar glass-panel">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+        </div>
+        <div>
+          <div id="brand-title" class="brand-title">GlassLinks</div>
+        </div>
+        <div id="storage-status-pill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="storage-status-text">Stockage local</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-install" class="glass-btn hidden" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="lbl-install">Installer l’appli</span>
+        </button>
+
+        <button id="btn-sync" class="icon-btn" type="button" title="Synchroniser">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+
+        <button id="btn-lock" class="icon-btn" type="button" title="Verrouiller">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+
+        <button id="btn-settings" class="icon-btn" type="button" title="Paramètres">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Desktop Categories Sidebar -->
+      <aside class="sidebar glass-panel">
+        <div class="sidebar-header">
+          <span id="lbl-categories">Catégories</span>
+          <button id="btn-toggle-cat-input" class="mini-action-btn" type="button" title="Ajouter">+</button>
+        </div>
+
+        <div id="new-cat-form" class="form-row hidden">
+          <input id="inp-new-cat" class="glass-input" type="text" placeholder="..." />
+          <button id="btn-save-cat" class="glass-btn" type="button">✓</button>
+        </div>
+
+        <div id="sidebar-cats" class="cat-list"></div>
+
+        <div style="border-top: 1px solid rgba(255,255,255,0.16); padding-top: 10px; display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted);">
+          <span id="lbl-lang-badge">FR</span>
+          <span id="lbl-total-links">0 liens</span>
+        </div>
+      </aside>
+
+      <!-- Main Column -->
+      <main class="main-col">
+        <!-- Search, View Switcher, Add Link -->
+        <div class="toolbar-row">
+          <div class="search-wrap">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input id="search-input" class="glass-input search-input" type="text" placeholder="Rechercher..." />
+            <button id="btn-clear-search" class="search-clear hidden" type="button" aria-label="Clear">✕</button>
+          </div>
+
+          <div class="view-switcher glass-panel">
+            <button id="view-tiles" class="view-btn active" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              <span id="lbl-view-tiles">Vignettes</span>
+            </button>
+            <button id="view-list" class="view-btn" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <span id="lbl-view-list">Liste</span>
+            </button>
+            <button id="view-compact" class="view-btn" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="4" rx="1"/><rect x="10" y="4" width="5" height="4" rx="1"/><rect x="17" y="4" width="4" height="4" rx="1"/><rect x="3" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="5" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="16" width="5" height="4" rx="1"/><rect x="10" y="16" width="5" height="4" rx="1"/><rect x="17" y="16" width="4" height="4" rx="1"/></svg>
+              <span id="lbl-view-compact">Compacte</span>
+            </button>
+          </div>
+
+          <button id="btn-add-link" class="glass-btn glass-btn-primary" type="button">
+            <span>+</span>
+            <span id="lbl-add-link">Ajouter</span>
+          </button>
+        </div>
+
+        <!-- Mobile Categories Strip -->
+        <div class="mobile-cats" id="mobile-cats-wrap">
+          <div id="mobile-cats" style="display:flex; gap:6px; flex:1; overflow-x:auto;"></div>
+          <button id="btn-mobile-add-cat" class="glass-pill mobile-cat-pill" type="button">+</button>
+        </div>
+
+        <!-- MRU Strip -->
+        <section class="mru-panel glass-panel">
+          <div class="mru-header">
+            <span style="display:inline-flex; align-items:center; gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span id="lbl-mru-title">Récemment utilisés (MRU)</span>
+            </span>
+          </div>
+          <div id="mru-strip" class="mru-strip"></div>
+        </section>
+
+        <!-- Links Container -->
+        <section id="links-container" class="links-grid-tiles"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Link Modal -->
+  <div id="link-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2 id="link-modal-title" class="modal-title">Nouveau lien</h2>
+        <button id="btn-close-link-modal" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <form id="link-form" class="form-group" style="gap: 12px;">
+        <div class="form-group">
+          <label id="lbl-field-name" class="form-label" for="inp-link-name">Nom du lien</label>
+          <input id="inp-link-name" class="glass-input" type="text" required />
+        </div>
+
+        <div class="form-group">
+          <label id="lbl-field-url" class="form-label" for="inp-link-url">URL internet</label>
+          <div class="form-row">
+            <input id="inp-link-url" class="glass-input" type="text" placeholder="https://..." required />
+            <button id="btn-fetch-preview" class="glass-btn" type="button" style="white-space:nowrap;">Récupérer l’aperçu</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label id="lbl-field-cat" class="form-label" for="inp-link-cat">Catégorie</label>
+          <select id="inp-link-cat" class="glass-select"></select>
+        </div>
+
+        <div class="form-group">
+          <label id="lbl-field-desc" class="form-label" for="inp-link-desc">Aperçu / Note</label>
+          <input id="inp-link-desc" class="glass-input" type="text" />
+        </div>
+
+        <div class="form-group">
+          <label id="lbl-field-img" class="form-label" for="inp-link-img">Image d’aperçu (optionnel)</label>
+          <input id="inp-link-img" class="glass-input" type="url" placeholder="https://..." />
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-cancel-link" class="glass-btn" type="button">Annuler</button>
+          <button id="btn-save-link" class="glass-btn glass-btn-primary" type="submit">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel" style="max-width: 560px;">
+      <div class="modal-header">
+        <h2 id="lbl-settings-title" class="modal-title">Paramètres & Synchronisation</h2>
+        <button id="btn-close-settings" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <!-- Appearance & Language -->
+      <div class="settings-section">
+        <div id="lbl-tab-general" class="settings-section-title">Apparence & Langue</div>
+
+        <div class="form-group">
+          <label id="lbl-language" class="form-label" for="sel-lang">Langue de l’interface</label>
+          <select id="sel-lang" class="glass-select"></select>
+        </div>
+
+        <div class="form-group">
+          <span id="lbl-wallpaper" class="form-label">Fond d’écran Liquid Glass</span>
+          <div id="wallpaper-grid" class="wallpaper-grid"></div>
+          <div class="form-row" style="margin-top: 4px;">
+            <label class="glass-btn" style="flex:1;">
+              <span id="lbl-custom-wp">Image personnalisée...</span>
+              <input id="inp-custom-wp" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btn-clear-custom-wp" class="glass-btn hidden" type="button">Réinitialiser</button>
+          </div>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+          <input id="chk-auto-preview" type="checkbox" />
+          <span id="lbl-auto-preview">Récupérer automatiquement les aperçus (OpenGraph)</span>
+        </label>
+      </div>
+
+      <!-- Storage & Cloud -->
+      <div class="settings-section">
+        <div id="lbl-tab-storage" class="settings-section-title">Stockage & Drive</div>
+
+        <div class="form-group">
+          <label id="lbl-provider" class="form-label" for="sel-provider">Destination des données</label>
+          <select id="sel-provider" class="glass-select">
+            <option value="browser">Navigateur uniquement (IndexedDB)</option>
+            <option value="localFile">Fichier local de l’appareil (.json)</option>
+            <option value="googleDrive">Google Drive (OAuth)</option>
+            <option value="oneDrive">Microsoft OneDrive (OAuth)</option>
+          </select>
+        </div>
+
+        <!-- Local File Controls -->
+        <div id="panel-local-file" class="form-group hidden" style="gap:8px;">
+          <div class="form-row" style="flex-wrap:wrap;">
+            <button id="btn-pick-local-file" class="glass-btn" type="button">Ouvrir un fichier .json</button>
+            <button id="btn-create-local-file" class="glass-btn" type="button">Créer un fichier .json</button>
+          </div>
+          <div id="lbl-kdrive-note" style="font-size:12px; color:var(--text-muted);"></div>
+        </div>
+
+        <!-- Google Drive Client ID -->
+        <div id="panel-google-drive" class="form-group hidden">
+          <label id="lbl-google-cid" class="form-label" for="inp-google-cid">Google OAuth Client ID</label>
+          <input id="inp-google-cid" class="glass-input" type="text" placeholder="123456-xxx.apps.googleusercontent.com" />
+        </div>
+
+        <!-- OneDrive Client ID -->
+        <div id="panel-onedrive" class="form-group hidden">
+          <label id="lbl-onedrive-cid" class="form-label" for="inp-onedrive-cid">Microsoft Azure App Client ID</label>
+          <input id="inp-onedrive-cid" class="glass-input" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+        </div>
+
+        <div class="form-row" style="flex-wrap:wrap;">
+          <button id="btn-connect-drive" class="glass-btn glass-btn-primary hidden" type="button">Connecter / Vérifier</button>
+          <button id="btn-disconnect-drive" class="glass-btn hidden" type="button">Déconnecter</button>
+          <button id="btn-export-json" class="glass-btn" type="button">Exporter .json</button>
+          <label class="glass-btn">
+            <span id="lbl-import-json">Importer .json</span>
+            <input id="inp-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Security & Identity -->
+      <div class="settings-section">
+        <div id="lbl-tab-security" class="settings-section-title">Sécurité & Identité</div>
+
+        <div class="form-group">
+          <label id="lbl-expected-email" class="form-label" for="inp-expected-email">Email utilisateur attendu</label>
+          <input id="inp-expected-email" class="glass-input" type="email" placeholder="vous@exemple.com" />
+          <div id="lbl-expected-hint" style="font-size:12px; color:var(--text-muted);"></div>
+        </div>
+
+        <div class="form-group">
+          <div id="lbl-bio-title" class="form-label">Biométrie (Windows Hello / Empreinte Android)</div>
+          <div id="lbl-bio-desc" style="font-size:12px; color:var(--text-muted);"></div>
+          <div class="form-row">
+            <button id="btn-register-bio" class="glass-btn glass-btn-primary" type="button">Activer</button>
+            <button id="btn-disable-bio" class="glass-btn glass-btn-danger hidden" type="button">Désactiver</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div id="lbl-pin-title" class="form-label">Code PIN de secours</div>
+          <div class="form-row">
+            <input id="inp-new-pin" class="glass-input" type="password" inputmode="numeric" maxlength="8" placeholder="4 à 8 chiffres" />
+            <button id="btn-set-pin" class="glass-btn" type="button">Définir</button>
+            <button id="btn-clear-pin" class="glass-btn glass-btn-danger hidden" type="button">Supprimer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lock / Identity Screen -->
+  <div id="lock-screen" class="lock-screen hidden">
+    <div class="lock-card glass-panel">
+      <div class="brand-logo" style="width:52px; height:52px; margin:0 auto; border-radius:16px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <h2 id="lbl-lock-title" style="margin:0; font-size:18px;">Accès protégé</h2>
+        <p id="lbl-lock-subtitle" style="margin:6px 0 0; font-size:13px; color:var(--text-muted);"></p>
+        <p id="lbl-lock-expected" style="margin:4px 0 0; font-size:12px; color:var(--text-dim);"></p>
+      </div>
+
+      <button id="btn-unlock-bio" class="glass-btn glass-btn-primary hidden" type="button" style="padding: 12px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>
+        <span id="lbl-unlock-bio">Déverrouiller avec Windows Hello / Empreinte</span>
+      </button>
+
+      <div id="lock-pin-area" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div id="lock-pin-display" class="pin-display">○ ○ ○ ○</div>
+        <div class="pin-pad">
+          <button class="pin-key" data-digit="1" type="button">1</button>
+          <button class="pin-key" data-digit="2" type="button">2</button>
+          <button class="pin-key" data-digit="3" type="button">3</button>
+          <button class="pin-key" data-digit="4" type="button">4</button>
+          <button class="pin-key" data-digit="5" type="button">5</button>
+          <button class="pin-key" data-digit="6" type="button">6</button>
+          <button class="pin-key" data-digit="7" type="button">7</button>
+          <button class="pin-key" data-digit="8" type="button">8</button>
+          <button class="pin-key" data-digit="9" type="button">9</button>
+          <button id="btn-pin-back" class="pin-key" type="button">⌫</button>
+          <button class="pin-key" data-digit="0" type="button">0</button>
+          <button id="btn-pin-submit" class="pin-key" type="button">✓</button>
+        </div>
+      </div>
+
+      <button id="btn-unlock-drive" class="glass-btn hidden" type="button">
+        <span id="lbl-unlock-drive">Vérifier via Drive</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast glass-panel"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

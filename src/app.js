@@ -1,0 +1,979 @@
+import { isWebAuthnSupported, registerBiometric, verifyBiometric } from './auth/auth.js';
+import { hashPin, verifyPinHash } from './core/crypto.js';
+import { createSeedData, DEFAULT_SETTINGS, kvGet, kvSet } from './core/db.js';
+import { fetchLinkPreview, getFaviconUrl, getHost, normalizeUrl, pickTint } from './core/preview.js';
+import { getDictionary, LOCALES, resolveLocale } from './i18n/index.js';
+import { exportJsonDownload } from './storage/localFileProvider.js';
+import {
+  connectStorageProvider,
+  createNewLocalFile,
+  disconnectStorageProvider,
+  getStorageStatus,
+  loadRemoteData,
+  pickExistingLocalFile,
+  saveRemoteData
+} from './storage/provider.js';
+
+const WALLPAPERS = [
+  { id: 'wp-aurora', key: 'aurora', cls: 'wp-aurora' },
+  { id: 'wp-ocean', key: 'ocean', cls: 'wp-ocean' },
+  { id: 'wp-sunset', key: 'sunset', cls: 'wp-sunset' },
+  { id: 'wp-forest', key: 'forest', cls: 'wp-forest' },
+  { id: 'wp-amethyst', key: 'amethyst', cls: 'wp-amethyst' },
+  { id: 'wp-obsidian', key: 'obsidian', cls: 'wp-obsidian' }
+];
+
+const state = {
+  settings: { ...DEFAULT_SETTINGS },
+  data: null,
+  activeCategory: 'all',
+  editingLinkId: null,
+  locked: false,
+  pinEntry: '',
+  deferredInstallPrompt: null
+};
+
+const $ = (id) => document.getElementById(id);
+
+function t() {
+  return getDictionary(state.settings.lang);
+}
+
+let toastTimer = null;
+function showToast(message) {
+  const el = $('toast');
+  el.textContent = message;
+  el.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('visible'), 2600);
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function persistSettings() {
+  await kvSet('settings', state.settings);
+}
+
+async function persistData(syncRemote = true) {
+  state.data.updatedAt = Date.now();
+  await kvSet('data', state.data);
+  if (syncRemote && state.settings.provider !== 'browser') {
+    try {
+      await saveRemoteData(state.settings, state.data);
+    } catch (err) {
+      showToast(t().syncError(err.message));
+    }
+  }
+  await updateStorageBadge();
+}
+
+function applyWallpaper() {
+  const el = $('app-backdrop');
+  WALLPAPERS.forEach((w) => el.classList.remove(w.cls));
+  if (state.settings.customWallpaper) {
+    el.style.backgroundImage = `url("${state.settings.customWallpaper}")`;
+  } else {
+    el.style.backgroundImage = '';
+    el.classList.add(state.settings.wallpaper || 'wp-aurora');
+  }
+}
+
+async function updateStorageBadge() {
+  const dict = t();
+  const status = await getStorageStatus(state.settings, dict);
+  const pill = $('storage-status-pill');
+  pill.classList.toggle('warn', status.warn);
+  $('storage-status-text').textContent = status.label;
+}
+
+function applyTranslations() {
+  const dict = t();
+  const resolved = resolveLocale(state.settings.lang);
+  document.documentElement.lang = resolved;
+
+  $('brand-title').textContent = dict.appName;
+  $('lbl-install').textContent = dict.installApp;
+  $('lbl-categories').textContent = dict.categories;
+  $('lbl-lang-badge').textContent = resolved.toUpperCase();
+  $('search-input').placeholder = dict.searchPlaceholder;
+  $('btn-clear-search').title = dict.clearSearch;
+  $('lbl-view-tiles').textContent = dict.viewTiles;
+  $('lbl-view-list').textContent = dict.viewList;
+  $('lbl-view-compact').textContent = dict.viewCompact;
+  $('lbl-add-link').textContent = dict.addLink;
+  $('lbl-mru-title').textContent = dict.mruTitle;
+  $('btn-lock').title = dict.lockApp;
+  $('btn-sync').title = dict.syncNow;
+  $('btn-settings').title = dict.settingsTitle;
+
+  // Link modal
+  $('lbl-field-name').textContent = dict.fieldName;
+  $('lbl-field-url').textContent = dict.fieldUrl;
+  $('lbl-field-cat').textContent = dict.fieldCategory;
+  $('lbl-field-desc').textContent = dict.fieldDesc;
+  $('lbl-field-img').textContent = dict.fieldPreviewImg;
+  $('btn-fetch-preview').textContent = dict.fetchPreview;
+  $('btn-cancel-link').textContent = dict.cancel;
+  $('btn-save-link').textContent = dict.save;
+
+  // Settings modal
+  $('lbl-settings-title').textContent = dict.settingsTitle;
+  $('lbl-tab-general').textContent = dict.tabGeneral;
+  $('lbl-tab-storage').textContent = dict.tabStorage;
+  $('lbl-tab-security').textContent = dict.tabSecurity;
+  $('lbl-language').textContent = dict.languageLabel;
+  $('lbl-wallpaper').textContent = dict.wallpaperLabel;
+  $('lbl-custom-wp').textContent = dict.customWallpaper;
+  $('btn-clear-custom-wp').textContent = dict.clearCustomWallpaper;
+  $('lbl-auto-preview').textContent = dict.autoPreviewLabel;
+  $('lbl-provider').textContent = dict.providerLabel;
+  $('btn-pick-local-file').textContent = dict.pickLocalFile;
+  $('btn-create-local-file').textContent = dict.createLocalFile;
+  $('lbl-kdrive-note').textContent = dict.providerKDriveNote;
+  $('lbl-google-cid').textContent = dict.googleClientIdLabel;
+  $('lbl-onedrive-cid').textContent = dict.oneDriveClientIdLabel;
+  $('btn-connect-drive').textContent = dict.connectDrive;
+  $('btn-disconnect-drive').textContent = dict.disconnectDrive;
+  $('btn-export-json').textContent = dict.exportJson;
+  $('lbl-import-json').textContent = dict.importJson;
+  $('lbl-expected-email').textContent = dict.expectedEmailLabel;
+  $('lbl-expected-hint').textContent = dict.expectedEmailHint;
+  $('lbl-bio-title').textContent = dict.biometricTitle;
+  $('lbl-bio-desc').textContent = isWebAuthnSupported() ? dict.biometricDesc : dict.biometricUnsupported;
+  $('btn-register-bio').textContent = state.settings.webauthnCredId ? dict.biometricRegistered : dict.biometricRegister;
+  $('btn-disable-bio').textContent = dict.biometricDisable;
+  $('lbl-pin-title').textContent = dict.pinTitle;
+  $('inp-new-pin').placeholder = dict.pinPlaceholder;
+  $('btn-set-pin').textContent = dict.pinSet;
+  $('btn-clear-pin').textContent = dict.pinClear;
+
+  // Provider select options
+  const selProv = $('sel-provider');
+  selProv.options[0].textContent = dict.providerBrowserOnly;
+  selProv.options[1].textContent = dict.providerLocalFile;
+  selProv.options[2].textContent = dict.providerGoogleDrive;
+  selProv.options[3].textContent = dict.providerOneDrive;
+
+  // Lock screen
+  $('lbl-lock-title').textContent = dict.lockTitle;
+  $('lbl-lock-subtitle').textContent = dict.lockSubtitle;
+  $('lbl-lock-expected').textContent = state.settings.expectedEmail
+    ? `${dict.expectedEmailLabel}: ${state.settings.expectedEmail}`
+    : '';
+  $('lbl-unlock-bio').textContent = dict.unlockBiometric;
+  $('lbl-unlock-drive').textContent = dict.unlockWithDrive;
+}
+
+function renderCategories() {
+  const dict = t();
+  const links = state.data.links;
+  const cats = state.data.categories;
+
+  const items = [
+    { key: 'all', label: dict.allCategories, count: links.length, editable: false },
+    ...cats.map((c) => ({
+      key: c,
+      label: c,
+      count: links.filter((l) => l.category === c).length,
+      editable: c !== dict.generalCategory
+    }))
+  ];
+
+  $('sidebar-cats').innerHTML = items
+    .map((c) => {
+      const active = state.activeCategory === c.key ? 'active' : '';
+      const actions = c.editable
+        ? `<span class="cat-actions-mini">
+             <button class="mini-action-btn" data-rename-cat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.renameCategory)}">✎</button>
+             <button class="mini-action-btn" data-del-cat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
+           </span>`
+        : '';
+      return `
+        <div class="cat-btn ${active}" data-select-cat="${escapeHtml(c.key)}">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(c.label)}</span>
+          ${actions}
+          <span class="cat-count">${c.count}</span>
+        </div>
+      `;
+    })
+    .join('');
+
+  $('mobile-cats').innerHTML = items
+    .map((c) => {
+      const active = state.activeCategory === c.key ? 'active' : '';
+      return `
+        <button class="glass-pill mobile-cat-pill ${active}" data-select-cat="${escapeHtml(c.key)}" type="button">
+          ${escapeHtml(c.label)} (${c.count})
+        </button>
+      `;
+    })
+    .join('');
+
+  $('lbl-total-links').textContent = dict.linksCount(links.length);
+}
+
+function renderMru() {
+  const dict = t();
+  const sorted = [...state.data.links]
+    .filter((l) => l.lastUsedAt)
+    .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
+    .slice(0, 6);
+
+  const strip = $('mru-strip');
+  if (sorted.length === 0) {
+    strip.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">${escapeHtml(dict.mruEmpty)}</span>`;
+    return;
+  }
+
+  strip.innerHTML = sorted
+    .map((l, idx) => {
+      const fav = getFaviconUrl(l.url);
+      return `
+        <button class="glass-pill mru-chip" data-open-link="${escapeHtml(l.id)}" type="button">
+          <span class="mru-rank">${idx + 1}</span>
+          ${fav ? `<img class="favicon-img" src="${escapeHtml(fav)}" alt="" onerror="this.style.display='none'" />` : ''}
+          <span>${escapeHtml(l.name)}</span>
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function renderLinks() {
+  const dict = t();
+  const q = $('search-input').value.trim().toLowerCase();
+  $('btn-clear-search').classList.toggle('hidden', q.length === 0);
+
+  ['tiles', 'list', 'compact'].forEach((m) => {
+    $(`view-${m}`).classList.toggle('active', state.settings.viewMode === m);
+  });
+
+  const filtered = state.data.links.filter((l) => {
+    const matchCat = state.activeCategory === 'all' || l.category === state.activeCategory;
+    if (!matchCat) return false;
+    if (!q) return true;
+    return (
+      l.name.toLowerCase().includes(q) ||
+      l.url.toLowerCase().includes(q) ||
+      (l.description || '').toLowerCase().includes(q) ||
+      (l.category || '').toLowerCase().includes(q)
+    );
+  });
+
+  const container = $('links-container');
+  container.className =
+    state.settings.viewMode === 'tiles'
+      ? 'links-grid-tiles'
+      : state.settings.viewMode === 'list'
+      ? 'links-list'
+      : 'links-grid-compact';
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state glass-panel">${escapeHtml(dict.emptyLinks)}</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered
+    .map((l) => {
+      const host = getHost(l.url);
+      const letter = escapeHtml((l.name || host || '?').charAt(0).toUpperCase());
+      const fav = getFaviconUrl(l.url);
+      const tint = pickTint(host + l.name);
+      const previewBg = l.previewImage
+        ? `background-image: url('${escapeHtml(l.previewImage)}'), ${tint};`
+        : `background: ${tint};`;
+
+      if (state.settings.viewMode === 'compact') {
+        return `
+          <div class="glass-card compact-card" data-open-link="${escapeHtml(l.id)}">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <div class="compact-thumb">
+                ${fav ? `<img class="favicon-img" src="${escapeHtml(fav)}" alt="" onerror="this.outerHTML='${letter}'" />` : letter}
+              </div>
+              <div style="min-width:0;">
+                <div class="link-title" style="font-size:13px;">${escapeHtml(l.name)}</div>
+                <div class="link-desc">${escapeHtml(l.category)}</div>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="card-action-btn" data-edit-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.editLink)}">✎</button>
+              <button class="card-action-btn delete" data-del-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.settings.viewMode === 'list') {
+        return `
+          <div class="glass-card list-card" data-open-link="${escapeHtml(l.id)}">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+              <div class="list-thumb" style="${previewBg}">
+                ${l.previewImage ? '' : letter}
+              </div>
+              <div style="min-width:0; flex:1;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="link-title">${escapeHtml(l.name)}</span>
+                  <span style="font-size:12px; color:var(--text-dim);">${escapeHtml(host)}</span>
+                </div>
+                <div class="link-desc">${escapeHtml(l.description || l.url)}</div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              <span class="cat-badge">${escapeHtml(l.category)}</span>
+              <button class="card-action-btn" data-edit-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.editLink)}">✎</button>
+              <button class="card-action-btn delete" data-del-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <article class="glass-card tile-card" data-open-link="${escapeHtml(l.id)}">
+          <div class="tile-preview" style="${previewBg}">
+            <div class="tile-preview-scrim"></div>
+            <div class="tile-top-bar">
+              <div class="host-badge">
+                ${fav ? `<img class="favicon-img" src="${escapeHtml(fav)}" alt="" onerror="this.style.display='none'" />` : `<span class="letter-avatar">${letter}</span>`}
+                <span>${escapeHtml(host)}</span>
+              </div>
+              <div class="card-actions">
+                <button class="card-action-btn" data-edit-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.editLink)}">✎</button>
+                <button class="card-action-btn delete" data-del-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
+              </div>
+            </div>
+            ${
+              l.previewImage
+                ? ''
+                : `<div class="tile-wireframe">
+                     <div class="wf-bar" style="width:52%;"></div>
+                     <div class="wf-bar" style="width:78%; opacity:0.65;"></div>
+                     <div class="wf-bar" style="width:40%; opacity:0.5;"></div>
+                   </div>`
+            }
+          </div>
+          <div class="tile-body">
+            <div class="tile-meta">
+              <div class="link-title">${escapeHtml(l.name)}</div>
+              <div class="link-desc">${escapeHtml(l.description || host)}</div>
+            </div>
+            <span class="cat-badge">${escapeHtml(l.category)}</span>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function renderAll() {
+  applyWallpaper();
+  applyTranslations();
+  renderCategories();
+  renderMru();
+  renderLinks();
+  updateStorageBadge();
+}
+
+async function openLink(id) {
+  const link = state.data.links.find((l) => l.id === id);
+  if (!link) return;
+  link.lastUsedAt = Date.now();
+  window.open(link.url, '_blank', 'noopener,noreferrer');
+  renderMru();
+  await persistData();
+}
+
+function openLinkModal(linkId = null) {
+  const dict = t();
+  state.editingLinkId = linkId;
+  const sel = $('inp-link-cat');
+  sel.innerHTML = state.data.categories
+    .map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+    .join('');
+
+  if (linkId) {
+    const link = state.data.links.find((l) => l.id === linkId);
+    if (!link) return;
+    $('link-modal-title').textContent = dict.modalEditLink;
+    $('inp-link-name').value = link.name;
+    $('inp-link-url').value = link.url;
+    $('inp-link-desc').value = link.description || '';
+    $('inp-link-img').value = link.previewImage || '';
+    sel.value = state.data.categories.includes(link.category)
+      ? link.category
+      : state.data.categories[0];
+  } else {
+    $('link-modal-title').textContent = dict.modalAddLink;
+    $('inp-link-name').value = '';
+    $('inp-link-url').value = '';
+    $('inp-link-desc').value = '';
+    $('inp-link-img').value = '';
+    if (state.activeCategory !== 'all' && state.data.categories.includes(state.activeCategory)) {
+      sel.value = state.activeCategory;
+    }
+  }
+
+  $('link-modal').classList.remove('hidden');
+  $('inp-link-name').focus();
+}
+
+function closeLinkModal() {
+  state.editingLinkId = null;
+  $('link-modal').classList.add('hidden');
+}
+
+async function handleFetchPreview() {
+  const dict = t();
+  const url = normalizeUrl($('inp-link-url').value);
+  if (!url) return;
+  $('inp-link-url').value = url;
+
+  const btn = $('btn-fetch-preview');
+  btn.disabled = true;
+  btn.textContent = dict.fetchingPreview;
+
+  const meta = await fetchLinkPreview(url);
+  btn.disabled = false;
+  btn.textContent = dict.fetchPreview;
+
+  if (!meta) {
+    showToast(dict.previewFailed);
+    return;
+  }
+  if (meta.title && !$('inp-link-name').value.trim()) {
+    $('inp-link-name').value = meta.title;
+  }
+  if (meta.description) {
+    $('inp-link-desc').value = meta.description;
+  }
+  if (meta.image) {
+    $('inp-link-img').value = meta.image;
+  }
+  showToast(dict.previewFetched);
+}
+
+async function handleSaveLink(event) {
+  event.preventDefault();
+  const name = $('inp-link-name').value.trim();
+  const url = normalizeUrl($('inp-link-url').value);
+  const category = $('inp-link-cat').value || t().generalCategory;
+  let description = $('inp-link-desc').value.trim();
+  let previewImage = $('inp-link-img').value.trim();
+
+  if (!name || !url) return;
+
+  // Auto-fetch preview on new links or URL changes if enabled and empty
+  if (state.settings.autoFetchPreview && !previewImage && !description) {
+    const meta = await fetchLinkPreview(url);
+    if (meta) {
+      description = meta.description || description;
+      previewImage = meta.image || previewImage;
+    }
+  }
+
+  if (state.editingLinkId) {
+    const link = state.data.links.find((l) => l.id === state.editingLinkId);
+    if (link) {
+      link.name = name;
+      link.url = url;
+      link.category = category;
+      link.description = description;
+      link.previewImage = previewImage;
+    }
+  } else {
+    state.data.links.unshift({
+      id: 'lnk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      name,
+      url,
+      category,
+      description,
+      previewImage,
+      lastUsedAt: Date.now()
+    });
+  }
+
+  closeLinkModal();
+  renderAll();
+  await persistData();
+}
+
+async function deleteLink(id) {
+  const link = state.data.links.find((l) => l.id === id);
+  if (!link) return;
+  if (!confirm(t().deleteLinkConfirm(link.name))) return;
+  state.data.links = state.data.links.filter((l) => l.id !== id);
+  renderAll();
+  await persistData();
+}
+
+async function addCategory(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return;
+  if (!state.data.categories.includes(clean)) {
+    state.data.categories.push(clean);
+  }
+  state.activeCategory = clean;
+  renderAll();
+  await persistData();
+}
+
+async function renameCategory(oldName) {
+  const next = prompt(t().renameCategory, oldName);
+  const clean = String(next || '').trim();
+  if (!clean || clean === oldName) return;
+  state.data.categories = state.data.categories.map((c) => (c === oldName ? clean : c));
+  state.data.links.forEach((l) => {
+    if (l.category === oldName) l.category = clean;
+  });
+  if (state.activeCategory === oldName) state.activeCategory = clean;
+  renderAll();
+  await persistData();
+}
+
+async function deleteCategory(catName) {
+  const dict = t();
+  if (!confirm(dict.deleteCategoryConfirm)) return;
+  if (!state.data.categories.includes(dict.generalCategory)) {
+    state.data.categories.push(dict.generalCategory);
+  }
+  state.data.categories = state.data.categories.filter((c) => c !== catName);
+  state.data.links.forEach((l) => {
+    if (l.category === catName) l.category = dict.generalCategory;
+  });
+  if (state.activeCategory === catName) state.activeCategory = 'all';
+  renderAll();
+  await persistData();
+}
+
+function renderSettingsModal() {
+  const dict = t();
+  const detected = resolveLocale('auto');
+  const selLang = $('sel-lang');
+  selLang.innerHTML = [
+    `<option value="auto">${escapeHtml(dict.languageAuto(detected))}</option>`,
+    ...Object.values(LOCALES).map(
+      (loc) => `<option value="${escapeHtml(loc.code)}">${escapeHtml(loc.label)}</option>`
+    )
+  ].join('');
+  selLang.value = state.settings.lang;
+
+  $('wallpaper-grid').innerHTML = WALLPAPERS.map((w) => {
+    const active = !state.settings.customWallpaper && state.settings.wallpaper === w.id ? 'active' : '';
+    return `<button class="wp-swatch ${w.cls} ${active}" data-set-wp="${w.id}" type="button">${escapeHtml(dict.wallpapers[w.key])}</button>`;
+  }).join('');
+
+  $('btn-clear-custom-wp').classList.toggle('hidden', !state.settings.customWallpaper);
+  $('chk-auto-preview').checked = Boolean(state.settings.autoFetchPreview);
+  $('sel-provider').value = state.settings.provider;
+  $('inp-google-cid').value = state.settings.googleClientId || '';
+  $('inp-onedrive-cid').value = state.settings.oneDriveClientId || '';
+  $('inp-expected-email').value = state.settings.expectedEmail || '';
+
+  const prov = state.settings.provider;
+  $('panel-local-file').classList.toggle('hidden', prov !== 'localFile');
+  $('panel-google-drive').classList.toggle('hidden', prov !== 'googleDrive');
+  $('panel-onedrive').classList.toggle('hidden', prov !== 'oneDrive');
+  $('btn-connect-drive').classList.toggle('hidden', prov !== 'googleDrive' && prov !== 'oneDrive');
+  $('btn-disconnect-drive').classList.toggle('hidden', prov !== 'googleDrive' && prov !== 'oneDrive');
+
+  $('btn-disable-bio').classList.toggle('hidden', !state.settings.webauthnCredId);
+  $('btn-register-bio').disabled = !isWebAuthnSupported();
+  $('btn-clear-pin').classList.toggle('hidden', !state.settings.pinHash);
+}
+
+function openSettingsModal() {
+  applyTranslations();
+  renderSettingsModal();
+  $('settings-modal').classList.remove('hidden');
+}
+
+function closeSettingsModal() {
+  $('settings-modal').classList.add('hidden');
+}
+
+function showLockScreen() {
+  state.locked = true;
+  state.pinEntry = '';
+  const hasBio = Boolean(state.settings.webauthnCredId && isWebAuthnSupported());
+  const hasPin = Boolean(state.settings.pinHash);
+  const hasDrive = state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive';
+
+  $('btn-unlock-bio').classList.toggle('hidden', !hasBio);
+  $('lock-pin-area').classList.toggle('hidden', !hasPin);
+  $('btn-unlock-drive').classList.toggle('hidden', !hasDrive);
+  updatePinDisplay();
+  $('lock-screen').classList.remove('hidden');
+}
+
+function hideLockScreen() {
+  state.locked = false;
+  state.pinEntry = '';
+  $('lock-screen').classList.add('hidden');
+}
+
+function updatePinDisplay() {
+  const len = Math.max(4, state.pinEntry.length);
+  $('lock-pin-display').textContent = Array.from({ length: len }, (_, i) =>
+    i < state.pinEntry.length ? '●' : '○'
+  ).join(' ');
+}
+
+async function tryUnlockPin() {
+  if (!state.pinEntry) return;
+  const ok = await verifyPinHash(state.pinEntry, state.settings.pinSalt, state.settings.pinHash);
+  if (ok) {
+    hideLockScreen();
+  } else {
+    state.pinEntry = '';
+    updatePinDisplay();
+    showToast(t().wrongPin);
+  }
+}
+
+async function tryUnlockBiometric() {
+  try {
+    const ok = await verifyBiometric(state.settings.webauthnCredId);
+    if (ok) hideLockScreen();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function syncWithProvider(connectIfNeeded = false) {
+  const dict = t();
+  try {
+    if (connectIfNeeded) {
+      const res = await connectStorageProvider(state.settings);
+      if (!res.ok) {
+        showToast(dict.emailMismatch(res.email, state.settings.expectedEmail));
+        return false;
+      }
+      if (res.email) {
+        state.settings.verifiedEmail = res.email;
+        await persistSettings();
+        showToast(dict.authSuccess(res.email));
+      } else if (res.fileName) {
+        showToast(dict.localFileLinked(res.fileName));
+      }
+    }
+
+    const remote = await loadRemoteData(state.settings);
+    if (remote && Array.isArray(remote.links)) {
+      if (!state.data || (remote.updatedAt || 0) >= (state.data.updatedAt || 0)) {
+        state.data = remote;
+        await kvSet('data', state.data);
+      } else {
+        await saveRemoteData(state.settings, state.data);
+      }
+    } else if (state.settings.provider !== 'browser') {
+      await saveRemoteData(state.settings, state.data);
+    }
+
+    renderAll();
+    if (!connectIfNeeded) showToast(dict.syncSuccess);
+    return true;
+  } catch (err) {
+    showToast(dict.syncError(err.message));
+    return false;
+  }
+}
+
+function wireEvents() {
+  // Search
+  $('search-input').addEventListener('input', renderLinks);
+  $('btn-clear-search').addEventListener('click', () => {
+    $('search-input').value = '';
+    $('search-input').focus();
+    renderLinks();
+  });
+
+  // View modes
+  ['tiles', 'list', 'compact'].forEach((mode) => {
+    $(`view-${mode}`).addEventListener('click', async () => {
+      state.settings.viewMode = mode;
+      renderLinks();
+      await persistSettings();
+    });
+  });
+
+  // Categories sidebar & mobile delegation
+  document.addEventListener('click', async (e) => {
+    const catBtn = e.target.closest('[data-select-cat]');
+    const renBtn = e.target.closest('[data-rename-cat]');
+    const delCatBtn = e.target.closest('[data-del-cat]');
+    const editLinkBtn = e.target.closest('[data-edit-link]');
+    const delLinkBtn = e.target.closest('[data-del-link]');
+    const openLinkEl = e.target.closest('[data-open-link]');
+    const wpBtn = e.target.closest('[data-set-wp]');
+
+    if (renBtn) {
+      e.stopPropagation();
+      await renameCategory(renBtn.dataset.renameCat);
+      return;
+    }
+    if (delCatBtn) {
+      e.stopPropagation();
+      await deleteCategory(delCatBtn.dataset.delCat);
+      return;
+    }
+    if (catBtn) {
+      state.activeCategory = catBtn.dataset.selectCat;
+      renderCategories();
+      renderLinks();
+      return;
+    }
+    if (editLinkBtn) {
+      e.stopPropagation();
+      openLinkModal(editLinkBtn.dataset.editLink);
+      return;
+    }
+    if (delLinkBtn) {
+      e.stopPropagation();
+      await deleteLink(delLinkBtn.dataset.delLink);
+      return;
+    }
+    if (openLinkEl) {
+      await openLink(openLinkEl.dataset.openLink);
+      return;
+    }
+    if (wpBtn) {
+      state.settings.wallpaper = wpBtn.dataset.setWp;
+      state.settings.customWallpaper = null;
+      applyWallpaper();
+      renderSettingsModal();
+      await persistSettings();
+    }
+  });
+
+  // Category creation
+  $('btn-toggle-cat-input').addEventListener('click', () => {
+    $('new-cat-form').classList.toggle('hidden');
+    if (!$('new-cat-form').classList.contains('hidden')) {
+      $('inp-new-cat').value = '';
+      $('inp-new-cat').focus();
+    }
+  });
+  $('btn-save-cat').addEventListener('click', async () => {
+    await addCategory($('inp-new-cat').value);
+    $('new-cat-form').classList.add('hidden');
+  });
+  $('inp-new-cat').addEventListener('keydown', async (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      await addCategory($('inp-new-cat').value);
+      $('new-cat-form').classList.add('hidden');
+    }
+  });
+  $('btn-mobile-add-cat').addEventListener('click', async () => {
+    const name = prompt(t().addCategory);
+    if (name) await addCategory(name);
+  });
+
+  // Add / Edit link modal
+  $('btn-add-link').addEventListener('click', () => openLinkModal(null));
+  $('btn-close-link-modal').addEventListener('click', closeLinkModal);
+  $('btn-cancel-link').addEventListener('click', closeLinkModal);
+  $('btn-fetch-preview').addEventListener('click', handleFetchPreview);
+  $('link-form').addEventListener('submit', handleSaveLink);
+
+  // Settings modal
+  $('btn-settings').addEventListener('click', openSettingsModal);
+  $('btn-close-settings').addEventListener('click', closeSettingsModal);
+  $('sel-lang').addEventListener('change', async (e) => {
+    state.settings.lang = e.target.value;
+    await persistSettings();
+    renderAll();
+    renderSettingsModal();
+  });
+  $('chk-auto-preview').addEventListener('change', async (e) => {
+    state.settings.autoFetchPreview = e.target.checked;
+    await persistSettings();
+  });
+  $('inp-custom-wp').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      state.settings.customWallpaper = reader.result;
+      await persistSettings();
+      applyWallpaper();
+      renderSettingsModal();
+    };
+    reader.readAsDataURL(file);
+  });
+  $('btn-clear-custom-wp').addEventListener('click', async () => {
+    state.settings.customWallpaper = null;
+    await persistSettings();
+    applyWallpaper();
+    renderSettingsModal();
+  });
+
+  // Storage settings
+  $('sel-provider').addEventListener('change', async (e) => {
+    state.settings.provider = e.target.value;
+    await persistSettings();
+    renderSettingsModal();
+    await updateStorageBadge();
+  });
+  $('inp-google-cid').addEventListener('change', async (e) => {
+    state.settings.googleClientId = e.target.value.trim();
+    await persistSettings();
+  });
+  $('inp-onedrive-cid').addEventListener('change', async (e) => {
+    state.settings.oneDriveClientId = e.target.value.trim();
+    await persistSettings();
+  });
+  $('inp-expected-email').addEventListener('change', async (e) => {
+    state.settings.expectedEmail = e.target.value.trim();
+    await persistSettings();
+  });
+  $('btn-pick-local-file').addEventListener('click', async () => {
+    try {
+      const handle = await pickExistingLocalFile();
+      showToast(t().localFileLinked(handle.name));
+      await syncWithProvider(false);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+  $('btn-create-local-file').addEventListener('click', async () => {
+    try {
+      const handle = await createNewLocalFile();
+      showToast(t().localFileLinked(handle.name));
+      await persistData(true);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+  $('btn-connect-drive').addEventListener('click', () => syncWithProvider(true));
+  $('btn-disconnect-drive').addEventListener('click', async () => {
+    disconnectStorageProvider(state.settings.provider);
+    await updateStorageBadge();
+    showToast(t().statusPending);
+  });
+  $('btn-sync').addEventListener('click', () => syncWithProvider(false));
+  $('btn-export-json').addEventListener('click', () => exportJsonDownload(state.data));
+  $('inp-import-json').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const imported = JSON.parse(await file.text());
+      if (!Array.isArray(imported.links)) throw new Error('Invalid JSON format');
+      state.data = imported;
+      renderAll();
+      await persistData(true);
+      showToast(t().syncSuccess);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  // Biometrics & PIN
+  $('btn-register-bio').addEventListener('click', async () => {
+    try {
+      const label = state.settings.expectedEmail || 'glasslinks-user';
+      const credId = await registerBiometric(label);
+      state.settings.webauthnCredId = credId;
+      await persistSettings();
+      renderSettingsModal();
+      showToast(t().biometricRegistered);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+  $('btn-disable-bio').addEventListener('click', async () => {
+    state.settings.webauthnCredId = null;
+    await persistSettings();
+    renderSettingsModal();
+  });
+  $('btn-set-pin').addEventListener('click', async () => {
+    const pin = $('inp-new-pin').value.trim();
+    if (!/^\d{4,8}$/.test(pin)) {
+      showToast(t().pinPlaceholder);
+      return;
+    }
+    const { salt, hash } = await hashPin(pin);
+    state.settings.pinSalt = salt;
+    state.settings.pinHash = hash;
+    $('inp-new-pin').value = '';
+    await persistSettings();
+    renderSettingsModal();
+    showToast(t().pinActive);
+  });
+  $('btn-clear-pin').addEventListener('click', async () => {
+    state.settings.pinSalt = null;
+    state.settings.pinHash = null;
+    await persistSettings();
+    renderSettingsModal();
+  });
+
+  // Lock screen
+  $('btn-lock').addEventListener('click', () => {
+    if (!state.settings.webauthnCredId && !state.settings.pinHash) {
+      openSettingsModal();
+      return;
+    }
+    showLockScreen();
+  });
+  $('btn-unlock-bio').addEventListener('click', tryUnlockBiometric);
+  $('btn-unlock-drive').addEventListener('click', async () => {
+    const ok = await syncWithProvider(true);
+    if (ok) hideLockScreen();
+  });
+  document.querySelectorAll('[data-digit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (state.pinEntry.length >= 8) return;
+      state.pinEntry += btn.dataset.digit;
+      updatePinDisplay();
+    });
+  });
+  $('btn-pin-back').addEventListener('click', () => {
+    state.pinEntry = state.pinEntry.slice(0, -1);
+    updatePinDisplay();
+  });
+  $('btn-pin-submit').addEventListener('click', tryUnlockPin);
+
+  // PWA install prompt
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    state.deferredInstallPrompt = e;
+    $('btn-install').classList.remove('hidden');
+  });
+  $('btn-install').addEventListener('click', async () => {
+    if (!state.deferredInstallPrompt) return;
+    state.deferredInstallPrompt.prompt();
+    await state.deferredInstallPrompt.userChoice;
+    state.deferredInstallPrompt = null;
+    $('btn-install').classList.add('hidden');
+  });
+}
+
+async function init() {
+  const savedSettings = await kvGet('settings', null);
+  state.settings = { ...DEFAULT_SETTINGS, ...(savedSettings || {}) };
+
+  const dict = t();
+  const savedData = await kvGet('data', null);
+  state.data = savedData || createSeedData(dict.generalCategory);
+  if (!savedData) {
+    await kvSet('data', state.data);
+  }
+
+  wireEvents();
+  renderAll();
+
+  if (state.settings.webauthnCredId || state.settings.pinHash) {
+    showLockScreen();
+  }
+
+  if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+init();
