@@ -1,3 +1,4 @@
+import { ensureHierarchy } from './categories.js';
 import { getHost, normalizeUrl } from './preview.js';
 
 /**
@@ -101,7 +102,7 @@ export function importFromJson(text, fallbackCategory = 'Général') {
   return {
     version: 1,
     updatedAt: Date.now(),
-    categories: Array.from(categorySet),
+    categories: ensureHierarchy(Array.from(categorySet)),
     links
   };
 }
@@ -171,7 +172,7 @@ export function importFromCsv(text, fallbackCategory = 'Général') {
   return {
     version: 1,
     updatedAt: Date.now(),
-    categories: Array.from(categorySet),
+    categories: ensureHierarchy(Array.from(categorySet)),
     links
   };
 }

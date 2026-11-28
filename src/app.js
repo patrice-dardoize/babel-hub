@@ -1,4 +1,15 @@
 import { isWebAuthnSupported, registerBiometric, verifyBiometric } from './auth/auth.js';
+import {
+  buildCategoryTree,
+  deleteCategoryPath,
+  ensureHierarchy,
+  getCategoryLeaf,
+  isDescendantOrSelf,
+  matchesCategoryFilter,
+  moveCategory,
+  normalizeCategoryPath,
+  renameCategoryPath
+} from './core/categories.js';
 import { importByFormat } from './core/dataImport.js';
 import { hashPin, verifyPinHash } from './core/crypto.js';
 import { createSeedData, DEFAULT_SETTINGS, kvGet, kvSet } from './core/db.js';
@@ -28,6 +39,8 @@ const state = {
   settings: { ...DEFAULT_SETTINGS },
   data: null,
   activeCategory: 'all',
+  collapsedCats: new Set(),
+  dragSourceCat: null,
   editingLinkId: null,
   importFormat: 'json',
   locked: false,
@@ -181,38 +194,77 @@ function applyTranslations() {
 function renderCategories() {
   const dict = t();
   const links = state.data.links;
-  const cats = state.data.categories;
+  state.data.categories = ensureHierarchy(state.data.categories);
+  const tree = buildCategoryTree(state.data.categories);
 
-  const items = [
-    { key: 'all', label: dict.allCategories, count: links.length, editable: false },
-    ...cats.map((c) => ({
-      key: c,
-      label: c,
-      count: links.filter((l) => l.category === c).length,
-      editable: c !== dict.generalCategory
-    }))
-  ];
+  const visibleNodes = [];
+  function flattenVisible(nodes) {
+    for (const node of nodes) {
+      visibleNodes.push(node);
+      if (node.children.length > 0 && !state.collapsedCats.has(node.path)) {
+        flattenVisible(node.children);
+      }
+    }
+  }
+  flattenVisible(tree);
 
-  $('sidebar-cats').innerHTML = items
-    .map((c) => {
-      const active = state.activeCategory === c.key ? 'active' : '';
-      const actions = c.editable
+  const allActive = state.activeCategory === 'all' ? 'active' : '';
+  const rootRow = `
+    <div class="cat-btn ${allActive}" data-select-cat="all" data-drop-root="true" title="${escapeHtml(dict.categoryDropRootHint)}">
+      <span class="cat-spacer"></span>
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(dict.allCategories)}</span>
+      <span class="cat-count">${links.length}</span>
+    </div>
+  `;
+
+  const treeRows = visibleNodes
+    .map((node) => {
+      const active = state.activeCategory === node.path ? 'active' : '';
+      const count = links.filter((l) => isDescendantOrSelf(l.category, node.path)).length;
+      const hasChildren = node.children.length > 0;
+      const isCollapsed = state.collapsedCats.has(node.path);
+      const chevron = hasChildren
+        ? `<button class="cat-chevron" data-toggle-cat="${escapeHtml(node.path)}" type="button">${isCollapsed ? '▸' : '▾'}</button>`
+        : `<span class="cat-spacer"></span>`;
+
+      const editable = node.path !== dict.generalCategory;
+      const actions = editable
         ? `<span class="cat-actions-mini">
-             <button class="mini-action-btn" data-rename-cat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.renameCategory)}">✎</button>
-             <button class="mini-action-btn" data-del-cat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
+             <button class="mini-action-btn" data-add-subcat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
+             <button class="mini-action-btn" data-rename-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.renameCategory)}">✎</button>
+             <button class="mini-action-btn" data-del-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
            </span>`
-        : '';
+        : `<span class="cat-actions-mini">
+             <button class="mini-action-btn" data-add-subcat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
+           </span>`;
+
       return `
-        <div class="cat-btn ${active}" data-select-cat="${escapeHtml(c.key)}">
-          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(c.label)}</span>
+        <div class="cat-btn ${active}" style="--depth: ${node.depth};" draggable="true" data-cat-path="${escapeHtml(node.path)}" data-select-cat="${escapeHtml(node.path)}">
+          ${chevron}
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;" title="${escapeHtml(node.path)}">${escapeHtml(node.leaf)}</span>
           ${actions}
-          <span class="cat-count">${c.count}</span>
+          <span class="cat-count">${count}</span>
         </div>
       `;
     })
     .join('');
 
-  $('mobile-cats').innerHTML = items
+  $('sidebar-cats').innerHTML = rootRow + treeRows;
+
+  const mobileItems = [
+    { key: 'all', label: dict.allCategories, count: links.length },
+    ...state.data.categories.map((c) => {
+      const depth = c.split(' / ').length - 1;
+      const prefix = depth > 0 ? `${'› '.repeat(depth)}` : '';
+      return {
+        key: c,
+        label: prefix + getCategoryLeaf(c),
+        count: links.filter((l) => isDescendantOrSelf(l.category, c)).length
+      };
+    })
+  ];
+
+  $('mobile-cats').innerHTML = mobileItems
     .map((c) => {
       const active = state.activeCategory === c.key ? 'active' : '';
       return `
@@ -263,7 +315,7 @@ function renderLinks() {
   });
 
   const filtered = state.data.links.filter((l) => {
-    const matchCat = state.activeCategory === 'all' || l.category === state.activeCategory;
+    const matchCat = matchesCategoryFilter(l.category, state.activeCategory);
     if (!matchCat) return false;
     if (!q) return true;
     return (
@@ -519,41 +571,41 @@ async function deleteLink(id) {
   await persistData();
 }
 
-async function addCategory(name) {
-  const clean = String(name || '').trim();
-  if (!clean) return;
-  if (!state.data.categories.includes(clean)) {
-    state.data.categories.push(clean);
+async function addCategory(name, parentPath = '') {
+  const leaf = String(name || '').replace(/\//g, '-').trim();
+  if (!leaf) return;
+  const fullPath = parentPath ? normalizeCategoryPath(`${parentPath} / ${leaf}`) : leaf;
+  state.data.categories = ensureHierarchy([...state.data.categories, fullPath]);
+  if (parentPath) state.collapsedCats.delete(parentPath);
+  state.activeCategory = fullPath;
+  renderAll();
+  await persistData();
+}
+
+async function renameCategory(oldPath) {
+  const dict = t();
+  const currentLeaf = getCategoryLeaf(oldPath);
+  const next = prompt(dict.renameCategory, currentLeaf);
+  if (!next) return;
+  const res = renameCategoryPath(state.data, oldPath, next);
+  if (!res.renamed) {
+    if (res.reason === 'duplicate') showToast(dict.categoryDuplicate);
+    return;
   }
-  state.activeCategory = clean;
+  if (state.activeCategory === oldPath || isDescendantOrSelf(state.activeCategory, oldPath)) {
+    state.activeCategory = res.newPath;
+  }
   renderAll();
   await persistData();
 }
 
-async function renameCategory(oldName) {
-  const next = prompt(t().renameCategory, oldName);
-  const clean = String(next || '').trim();
-  if (!clean || clean === oldName) return;
-  state.data.categories = state.data.categories.map((c) => (c === oldName ? clean : c));
-  state.data.links.forEach((l) => {
-    if (l.category === oldName) l.category = clean;
-  });
-  if (state.activeCategory === oldName) state.activeCategory = clean;
-  renderAll();
-  await persistData();
-}
-
-async function deleteCategory(catName) {
+async function deleteCategory(catPath) {
   const dict = t();
   if (!confirm(dict.deleteCategoryConfirm)) return;
-  if (!state.data.categories.includes(dict.generalCategory)) {
-    state.data.categories.push(dict.generalCategory);
+  deleteCategoryPath(state.data, catPath, dict.generalCategory);
+  if (state.activeCategory === catPath || isDescendantOrSelf(state.activeCategory, catPath)) {
+    state.activeCategory = 'all';
   }
-  state.data.categories = state.data.categories.filter((c) => c !== catName);
-  state.data.links.forEach((l) => {
-    if (l.category === catName) l.category = dict.generalCategory;
-  });
-  if (state.activeCategory === catName) state.activeCategory = 'all';
   renderAll();
   await persistData();
 }
@@ -711,6 +763,8 @@ function wireEvents() {
 
   // Categories sidebar & mobile delegation
   document.addEventListener('click', async (e) => {
+    const toggleBtn = e.target.closest('[data-toggle-cat]');
+    const addSubBtn = e.target.closest('[data-add-subcat]');
     const catBtn = e.target.closest('[data-select-cat]');
     const renBtn = e.target.closest('[data-rename-cat]');
     const delCatBtn = e.target.closest('[data-del-cat]');
@@ -719,6 +773,24 @@ function wireEvents() {
     const openLinkEl = e.target.closest('[data-open-link]');
     const wpBtn = e.target.closest('[data-set-wp]');
 
+    if (toggleBtn) {
+      e.stopPropagation();
+      const path = toggleBtn.dataset.toggleCat;
+      if (state.collapsedCats.has(path)) {
+        state.collapsedCats.delete(path);
+      } else {
+        state.collapsedCats.add(path);
+      }
+      renderCategories();
+      return;
+    }
+    if (addSubBtn) {
+      e.stopPropagation();
+      const parentPath = addSubBtn.dataset.addSubcat;
+      const name = prompt(`${t().addSubcategory} (${parentPath})`);
+      if (name) await addCategory(name, parentPath);
+      return;
+    }
     if (renBtn) {
       e.stopPropagation();
       await renameCategory(renBtn.dataset.renameCat);
@@ -756,6 +828,89 @@ function wireEvents() {
       renderSettingsModal();
       await persistSettings();
     }
+  });
+
+  // Category Drag & Drop (reorder & nest subcategories)
+  const sidebarCats = $('sidebar-cats');
+
+  function clearDropIndicators() {
+    sidebarCats.querySelectorAll('.drop-before, .drop-after, .drop-inside').forEach((el) => {
+      el.classList.remove('drop-before', 'drop-after', 'drop-inside');
+    });
+  }
+
+  function getDropTargetInfo(e) {
+    const rootEl = e.target.closest('[data-drop-root]');
+    if (rootEl) return { el: rootEl, targetPath: '', position: 'root' };
+    const row = e.target.closest('[data-cat-path]');
+    if (!row) return null;
+    const targetPath = row.dataset.catPath;
+    if (!state.dragSourceCat || isDescendantOrSelf(targetPath, state.dragSourceCat)) {
+      return null;
+    }
+    const rect = row.getBoundingClientRect();
+    const relY = (e.clientY - rect.top) / Math.max(rect.height, 1);
+    const position = relY < 0.25 ? 'before' : relY > 0.75 ? 'after' : 'inside';
+    return { el: row, targetPath, position };
+  }
+
+  sidebarCats.addEventListener('dragstart', (e) => {
+    const row = e.target.closest('[data-cat-path]');
+    if (!row) return;
+    state.dragSourceCat = row.dataset.catPath;
+    row.classList.add('dragging');
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', state.dragSourceCat);
+    }
+  });
+
+  sidebarCats.addEventListener('dragover', (e) => {
+    if (!state.dragSourceCat) return;
+    const info = getDropTargetInfo(e);
+    clearDropIndicators();
+    if (!info) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    if (info.position === 'before') info.el.classList.add('drop-before');
+    else if (info.position === 'after') info.el.classList.add('drop-after');
+    else info.el.classList.add('drop-inside');
+  });
+
+  sidebarCats.addEventListener('dragleave', (e) => {
+    if (!sidebarCats.contains(e.relatedTarget)) {
+      clearDropIndicators();
+    }
+  });
+
+  sidebarCats.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    const info = getDropTargetInfo(e);
+    const src = state.dragSourceCat;
+    clearDropIndicators();
+    state.dragSourceCat = null;
+    if (!src || !info) return;
+
+    const res = moveCategory(state.data, src, info.targetPath, info.position);
+    if (!res.moved) {
+      if (res.reason === 'duplicate') showToast(t().categoryDuplicate);
+      return;
+    }
+    if (info.position === 'inside' && info.targetPath) {
+      state.collapsedCats.delete(info.targetPath);
+    }
+    if (state.activeCategory === src || isDescendantOrSelf(state.activeCategory, src)) {
+      state.activeCategory = res.newPath;
+    }
+    renderAll();
+    await persistData();
+    showToast(t().categoryMoved(res.newPath));
+  });
+
+  sidebarCats.addEventListener('dragend', () => {
+    state.dragSourceCat = null;
+    clearDropIndicators();
+    sidebarCats.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
   });
 
   // Category creation

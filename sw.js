@@ -1,4 +1,4 @@
-const CACHE_NAME = 'glasslinks-v3';
+const CACHE_NAME = 'glasslinks-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const APP_SHELL = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './src/app.js',
+  './src/core/categories.js',
   './src/core/dataImport.js',
   './src/core/db.js',
   './src/core/preview.js',
