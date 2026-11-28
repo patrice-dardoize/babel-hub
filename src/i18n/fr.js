@@ -58,7 +58,43 @@ export default {
   createLocalFile: 'Créer / lier un nouveau fichier .json',
   syncNow: 'Synchroniser maintenant',
   exportJson: 'Exporter .json',
-  importJson: 'Importer .json / .html',
+  importBtn: 'Importer',
+  importModalTitle: 'Importer des liens',
+  importFormatLabel: 'Format du fichier à importer',
+  importReplaceLabel: 'Remplacer mes liens actuels (sinon fusionner)',
+  importChooseFile: 'Choisir le fichier et importer',
+  importExpectedTitle: 'Structure attendue :',
+  importFormats: {
+    json: {
+      title: 'JSON (sauvegarde GlassLinks)',
+      desc: 'Fichier JSON contenant un tableau "categories" et un tableau "links" (ou directement un tableau de liens).',
+      example: `{
+  "categories": ["Travail", "Perso"],
+  "links": [
+    {
+      "name": "GitHub",
+      "url": "https://github.com",
+      "category": "Travail",
+      "description": "Optionnel",
+      "previewImage": "https://... (optionnel)"
+    }
+  ]
+}`
+    },
+    csv: {
+      title: 'CSV (export Raindrop.io / WebCull / tableur)',
+      desc: 'Séparateur virgule (,) ou point-virgule (;), avec ligne d’en-tête. Colonne "url" obligatoire ; colonnes reconnues : title/name, url, folder/category, note, excerpt, cover, created, tags.',
+      example: `id,title,note,excerpt,url,folder,tags,created,cover
+1,Doctolib,Santé,,https://www.doctolib.fr,Perso,,2025-05-06T07:44:52Z,https://.../logo.png`
+    },
+    txt: {
+      title: 'TXT (liste d’URLs)',
+      desc: 'Une adresse internet par ligne (ou "Nom | URL"). Les lignes vides ou commençant par # sont ignorées. Les liens sont placés dans « Général ».',
+      example: `https://www.doctolib.fr
+https://github.com
+Mon site préféré | https://exemple.fr`
+    }
+  },
   importedCount: (n) => `${n} lien(s) importé(s).`,
   expectedEmailLabel: 'Email utilisateur attendu (vérification d’identité)',
   expectedEmailHint: 'Si renseigné, seuls ce compte Google/Microsoft et cette identité sont autorisés.',

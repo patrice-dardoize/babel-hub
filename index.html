@@ -273,10 +273,7 @@
           <button id="btn-connect-drive" class="glass-btn glass-btn-primary hidden" type="button">Connecter / Vérifier</button>
           <button id="btn-disconnect-drive" class="glass-btn hidden" type="button">Déconnecter</button>
           <button id="btn-export-json" class="glass-btn" type="button">Exporter .json</button>
-          <label class="glass-btn">
-            <span id="lbl-import-json">Importer .json / .html</span>
-            <input id="inp-import-json" type="file" accept=".json,.html,.htm,application/json,text/html" class="hidden" />
-          </label>
+          <button id="btn-open-import" class="glass-btn" type="button">Importer</button>
         </div>
       </div>
 
@@ -307,6 +304,45 @@
             <button id="btn-clear-pin" class="glass-btn glass-btn-danger hidden" type="button">Supprimer</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal (JSON / CSV / TXT) -->
+  <div id="import-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel" style="max-width: 540px;">
+      <div class="modal-header">
+        <h2 id="lbl-import-title" class="modal-title">Importer des liens</h2>
+        <button id="btn-close-import" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <div class="form-group">
+        <span id="lbl-import-format" class="form-label">Format du fichier à importer</span>
+        <div class="import-format-tabs">
+          <button class="glass-pill import-tab active" data-import-fmt="json" type="button">JSON</button>
+          <button class="glass-pill import-tab" data-import-fmt="csv" type="button">CSV</button>
+          <button class="glass-pill import-tab" data-import-fmt="txt" type="button">TXT</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div id="lbl-import-fmt-title" class="settings-section-title">JSON</div>
+        <div id="lbl-import-fmt-desc" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+        <div id="lbl-import-expected" style="font-size:12px; font-weight:600; color:var(--text-muted);">Structure attendue :</div>
+        <pre id="pre-import-example" class="import-example"></pre>
+      </div>
+
+      <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+        <input id="chk-import-replace" type="checkbox" />
+        <span id="lbl-import-replace">Remplacer mes liens actuels (sinon fusionner)</span>
+      </label>
+
+      <div class="modal-footer">
+        <button id="btn-cancel-import" class="glass-btn" type="button">Annuler</button>
+        <label class="glass-btn glass-btn-primary">
+          <span id="lbl-import-choose">Choisir le fichier et importer</span>
+          <input id="inp-import-file" type="file" accept=".json,application/json" class="hidden" />
+        </label>
       </div>
     </div>
   </div>

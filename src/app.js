@@ -1,5 +1,5 @@
 import { isWebAuthnSupported, registerBiometric, verifyBiometric } from './auth/auth.js';
-import { parseBookmarkHtml } from './core/bookmarkImport.js';
+import { importByFormat } from './core/dataImport.js';
 import { hashPin, verifyPinHash } from './core/crypto.js';
 import { createSeedData, DEFAULT_SETTINGS, kvGet, kvSet } from './core/db.js';
 import { fetchLinkPreview, getFaviconUrl, getHost, normalizeUrl, pickTint } from './core/preview.js';
@@ -29,6 +29,7 @@ const state = {
   data: null,
   activeCategory: 'all',
   editingLinkId: null,
+  importFormat: 'json',
   locked: false,
   pinEntry: '',
   deferredInstallPrompt: null
@@ -142,7 +143,13 @@ function applyTranslations() {
   $('btn-connect-drive').textContent = dict.connectDrive;
   $('btn-disconnect-drive').textContent = dict.disconnectDrive;
   $('btn-export-json').textContent = dict.exportJson;
-  $('lbl-import-json').textContent = dict.importJson;
+  $('btn-open-import').textContent = dict.importBtn;
+  $('lbl-import-title').textContent = dict.importModalTitle;
+  $('lbl-import-format').textContent = dict.importFormatLabel;
+  $('lbl-import-expected').textContent = dict.importExpectedTitle;
+  $('lbl-import-replace').textContent = dict.importReplaceLabel;
+  $('btn-cancel-import').textContent = dict.cancel;
+  $('lbl-import-choose').textContent = dict.importChooseFile;
   $('lbl-expected-email').textContent = dict.expectedEmailLabel;
   $('lbl-expected-hint').textContent = dict.expectedEmailHint;
   $('lbl-bio-title').textContent = dict.biometricTitle;
@@ -859,25 +866,60 @@ function wireEvents() {
   });
   $('btn-sync').addEventListener('click', () => syncWithProvider(false));
   $('btn-export-json').addEventListener('click', () => exportJsonDownload(state.data));
-  $('inp-import-json').addEventListener('change', async (e) => {
+
+  function updateImportModalView() {
+    const dict = t();
+    const info = dict.importFormats[state.importFormat];
+    $('lbl-import-fmt-title').textContent = info.title;
+    $('lbl-import-fmt-desc').textContent = info.desc;
+    $('pre-import-example').textContent = info.example;
+    document.querySelectorAll('[data-import-fmt]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.importFmt === state.importFormat);
+    });
+    const acceptMap = {
+      json: '.json,application/json',
+      csv: '.csv,text/csv',
+      txt: '.txt,text/plain'
+    };
+    $('inp-import-file').accept = acceptMap[state.importFormat] || '.json,.csv,.txt';
+  }
+
+  function openImportModal() {
+    const onlySeedLinks =
+      state.data.links.length > 0 &&
+      state.data.links.every((l) => String(l.id).startsWith('seed-'));
+    $('chk-import-replace').checked = onlySeedLinks;
+    applyTranslations();
+    updateImportModalView();
+    $('import-modal').classList.remove('hidden');
+  }
+
+  function closeImportModal() {
+    $('import-modal').classList.add('hidden');
+  }
+
+  $('btn-open-import').addEventListener('click', openImportModal);
+  $('btn-close-import').addEventListener('click', closeImportModal);
+  $('btn-cancel-import').addEventListener('click', closeImportModal);
+  document.querySelectorAll('[data-import-fmt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.importFormat = btn.dataset.importFmt;
+      updateImportModalView();
+    });
+  });
+
+  $('inp-import-file').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const text = await file.text();
-      const isHtml = /\.html?$/i.test(file.name) || /^\s*</.test(text);
-      const imported = isHtml
-        ? parseBookmarkHtml(text, t().generalCategory)
-        : JSON.parse(text);
+      const imported = importByFormat(state.importFormat, text, t().generalCategory);
 
       if (!Array.isArray(imported.links) || imported.links.length === 0) {
         throw new Error('No links found in file');
       }
 
-      const onlySeedLinks =
-        state.data.links.length > 0 &&
-        state.data.links.every((l) => String(l.id).startsWith('seed-'));
-
-      if (onlySeedLinks) {
+      if ($('chk-import-replace').checked) {
         state.data = imported;
       } else {
         const existingUrls = new Set(state.data.links.map((l) => l.url));
@@ -888,6 +930,7 @@ function wireEvents() {
       }
 
       state.activeCategory = 'all';
+      closeImportModal();
       renderAll();
       await persistData(true);
       showToast(t().importedCount(imported.links.length));

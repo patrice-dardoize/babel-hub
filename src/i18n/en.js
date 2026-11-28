@@ -58,7 +58,43 @@ export default {
   createLocalFile: 'Create / link new .json file',
   syncNow: 'Sync now',
   exportJson: 'Export .json',
-  importJson: 'Import .json / .html',
+  importBtn: 'Import',
+  importModalTitle: 'Import links',
+  importFormatLabel: 'File format to import',
+  importReplaceLabel: 'Replace current links (otherwise merge)',
+  importChooseFile: 'Choose file & import',
+  importExpectedTitle: 'Expected structure:',
+  importFormats: {
+    json: {
+      title: 'JSON (GlassLinks backup)',
+      desc: 'JSON file with a "categories" array and a "links" array (or a plain array of link objects).',
+      example: `{
+  "categories": ["Work", "Personal"],
+  "links": [
+    {
+      "name": "GitHub",
+      "url": "https://github.com",
+      "category": "Work",
+      "description": "Optional",
+      "previewImage": "https://... (optional)"
+    }
+  ]
+}`
+    },
+    csv: {
+      title: 'CSV (Raindrop.io / WebCull / spreadsheet)',
+      desc: 'Comma (,) or semicolon (;) separated with header row. "url" column required; recognized columns: title/name, url, folder/category, note, excerpt, cover, created, tags.',
+      example: `id,title,note,excerpt,url,folder,tags,created,cover
+1,Doctolib,Health,,https://www.doctolib.fr,Personal,,2025-05-06T07:44:52Z,https://.../logo.png`
+    },
+    txt: {
+      title: 'TXT (URL list)',
+      desc: 'One URL per line (or "Name | URL"). Blank lines and # comments are ignored. Imported into "General".',
+      example: `https://www.doctolib.fr
+https://github.com
+My favorite site | https://example.com`
+    }
+  },
   importedCount: (n) => `Imported ${n} link(s).`,
   expectedEmailLabel: 'Expected user email (identity check)',
   expectedEmailHint: 'When set, only this Google/Microsoft account is allowed to unlock and sync.',
