@@ -1,4 +1,5 @@
 import { isWebAuthnSupported, registerBiometric, verifyBiometric } from './auth/auth.js';
+import { parseBookmarkHtml } from './core/bookmarkImport.js';
 import { hashPin, verifyPinHash } from './core/crypto.js';
 import { createSeedData, DEFAULT_SETTINGS, kvGet, kvSet } from './core/db.js';
 import { fetchLinkPreview, getFaviconUrl, getHost, normalizeUrl, pickTint } from './core/preview.js';
@@ -862,14 +863,38 @@ function wireEvents() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const imported = JSON.parse(await file.text());
-      if (!Array.isArray(imported.links)) throw new Error('Invalid JSON format');
-      state.data = imported;
+      const text = await file.text();
+      const isHtml = /\.html?$/i.test(file.name) || /^\s*</.test(text);
+      const imported = isHtml
+        ? parseBookmarkHtml(text, t().generalCategory)
+        : JSON.parse(text);
+
+      if (!Array.isArray(imported.links) || imported.links.length === 0) {
+        throw new Error('No links found in file');
+      }
+
+      const onlySeedLinks =
+        state.data.links.length > 0 &&
+        state.data.links.every((l) => String(l.id).startsWith('seed-'));
+
+      if (onlySeedLinks) {
+        state.data = imported;
+      } else {
+        const existingUrls = new Set(state.data.links.map((l) => l.url));
+        const newLinks = imported.links.filter((l) => !existingUrls.has(l.url));
+        const catSet = new Set([...state.data.categories, ...(imported.categories || [])]);
+        state.data.categories = Array.from(catSet);
+        state.data.links = [...newLinks, ...state.data.links];
+      }
+
+      state.activeCategory = 'all';
       renderAll();
       await persistData(true);
-      showToast(t().syncSuccess);
+      showToast(t().importedCount(imported.links.length));
     } catch (err) {
       showToast(err.message);
+    } finally {
+      e.target.value = '';
     }
   });
 
