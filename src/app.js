@@ -99,6 +99,17 @@ function applyWallpaper() {
   }
 }
 
+function clampSidebarWidth(w) {
+  const maxAllowed = Math.min(540, Math.max(280, Math.floor(window.innerWidth * 0.48)));
+  return Math.max(190, Math.min(maxAllowed, Math.round(Number(w) || 270)));
+}
+
+function applySidebarWidth(width = state.settings.sidebarWidth) {
+  const clamped = clampSidebarWidth(width);
+  document.documentElement.style.setProperty('--sidebar-width', `${clamped}px`);
+  return clamped;
+}
+
 async function updateStorageBadge() {
   const dict = t();
   const status = await getStorageStatus(state.settings, dict);
@@ -431,6 +442,7 @@ function renderLinks() {
 }
 
 function renderAll() {
+  applySidebarWidth();
   applyWallpaper();
   applyTranslations();
   renderCategories();
@@ -829,6 +841,53 @@ function wireEvents() {
       await persistSettings();
     }
   });
+
+  // Sidebar width resizer (persisted across launches)
+  const resizer = $('sidebar-resizer');
+  const workspaceEl = document.querySelector('.workspace');
+  let resizing = false;
+
+  resizer.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    resizing = true;
+    resizer.classList.add('resizing');
+    resizer.setPointerCapture(e.pointerId);
+    document.body.style.userSelect = 'none';
+  });
+
+  resizer.addEventListener('pointermove', (e) => {
+    if (!resizing || !workspaceEl) return;
+    const rect = workspaceEl.getBoundingClientRect();
+    const nextWidth = applySidebarWidth(e.clientX - rect.left);
+    state.settings.sidebarWidth = nextWidth;
+  });
+
+  const finishResize = async (e) => {
+    if (!resizing) return;
+    resizing = false;
+    resizer.classList.remove('resizing');
+    document.body.style.userSelect = '';
+    if (e?.pointerId !== undefined && resizer.hasPointerCapture(e.pointerId)) {
+      resizer.releasePointerCapture(e.pointerId);
+    }
+    state.settings.sidebarWidth = applySidebarWidth(state.settings.sidebarWidth);
+    await persistSettings();
+  };
+
+  resizer.addEventListener('pointerup', finishResize);
+  resizer.addEventListener('pointercancel', finishResize);
+  resizer.addEventListener('dblclick', async () => {
+    state.settings.sidebarWidth = applySidebarWidth(DEFAULT_SETTINGS.sidebarWidth);
+    await persistSettings();
+  });
+  resizer.addEventListener('keydown', async (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const delta = e.key === 'ArrowRight' ? 16 : -16;
+    state.settings.sidebarWidth = applySidebarWidth((state.settings.sidebarWidth || 270) + delta);
+    await persistSettings();
+  });
+  window.addEventListener('resize', () => applySidebarWidth());
 
   // Category Drag & Drop (reorder & nest subcategories)
   const sidebarCats = $('sidebar-cats');

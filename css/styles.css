@@ -324,9 +324,38 @@ select {
 .workspace {
   flex: 1;
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: var(--sidebar-width, 270px) 10px minmax(0, 1fr);
+  gap: 4px;
   align-items: start;
+}
+
+.sidebar-resizer {
+  width: 10px;
+  align-self: stretch;
+  min-height: 180px;
+  cursor: col-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  outline: none;
+}
+
+.sidebar-resizer::after {
+  content: "";
+  width: 3px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background 0.15s ease, height 0.15s ease, width 0.15s ease;
+}
+
+.sidebar-resizer:hover::after,
+.sidebar-resizer.resizing::after,
+.sidebar-resizer:focus-visible::after {
+  width: 4px;
+  height: 72px;
+  background: rgba(125, 211, 252, 0.85);
 }
 
 .sidebar {
@@ -1112,7 +1141,8 @@ select {
     grid-template-columns: 1fr;
   }
 
-  .sidebar {
+  .sidebar,
+  .sidebar-resizer {
     display: none;
   }
 

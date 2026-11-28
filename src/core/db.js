@@ -51,6 +51,7 @@ export const DEFAULT_SETTINGS = {
   wallpaper: 'wp-aurora',
   customWallpaper: null,
   viewMode: 'tiles',
+  sidebarWidth: 270,
   autoFetchPreview: true,
   provider: 'browser',
   expectedEmail: '',
