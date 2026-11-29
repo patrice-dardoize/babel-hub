@@ -276,7 +276,7 @@ export function exportByFormat(format, data) {
   throw new Error(`Unsupported format: ${format}`);
 }
 
-export function downloadExportFile(format, data, baseName = 'glasslinks-backup') {
+export function downloadExportFile(format, data, baseName = 'babel-hub-backup') {
   const { content, mime, ext } = exportByFormat(format, data);
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);

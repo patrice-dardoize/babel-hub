@@ -14,7 +14,7 @@ export function isWebAuthnSupported() {
  * Registers a platform authenticator (Windows Hello on Windows 10+,
  * Fingerprint / Biometrics on Android).
  */
-export async function registerBiometric(userLabel = 'glasslinks-user') {
+export async function registerBiometric(userLabel = 'babel-hub-user') {
   if (!isWebAuthnSupported()) {
     throw new Error('WebAuthn unavailable in this context');
   }
@@ -27,7 +27,7 @@ export async function registerBiometric(userLabel = 'glasslinks-user') {
     publicKey: {
       challenge,
       rp: {
-        name: 'GlassLinks',
+        name: 'Babel Hub',
         id: rpId
       },
       user: {

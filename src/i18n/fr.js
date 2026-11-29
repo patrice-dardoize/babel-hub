@@ -1,7 +1,7 @@
 export default {
   code: 'fr',
   label: 'Français',
-  appName: 'GlassLinks',
+  appName: 'Babel Hub',
   statusBrowser: 'Navigateur',
   statusLocalFile: 'Fichier local',
   statusSynced: 'Synchronisé',
@@ -136,7 +136,7 @@ export default {
   importExpectedTitle: 'Structure / Aperçu du format :',
   importFormats: {
     json: {
-      title: 'JSON (sauvegarde GlassLinks)',
+      title: 'JSON (sauvegarde Babel Hub)',
       desc: 'Sauvegarde complète contenant "categories" et "links" (catégories, notes, aperçus, dates).',
       example: `{
   "categories": ["Travail", "Perso"],

@@ -38,7 +38,7 @@ export async function pickExistingLocalFile() {
     multiple: false,
     types: [
       {
-        description: 'GlassLinks JSON',
+        description: 'Babel Hub JSON',
         accept: { 'application/json': ['.json'] }
       }
     ]
@@ -55,7 +55,7 @@ export async function createNewLocalFile() {
     suggestedName: 'glasslinks-data.json',
     types: [
       {
-        description: 'GlassLinks JSON',
+        description: 'Babel Hub JSON',
         accept: { 'application/json': ['.json'] }
       }
     ]

@@ -1,7 +1,7 @@
 export default {
   code: 'en',
   label: 'English',
-  appName: 'GlassLinks',
+  appName: 'Babel Hub',
   statusBrowser: 'Browser',
   statusLocalFile: 'Local file',
   statusSynced: 'Synced',
@@ -136,7 +136,7 @@ export default {
   importExpectedTitle: 'Format structure / preview:',
   importFormats: {
     json: {
-      title: 'JSON (GlassLinks backup)',
+      title: 'JSON (Babel Hub backup)',
       desc: 'Full backup containing "categories" and "links" (categories, notes, previews, timestamps).',
       example: `{
   "categories": ["Work", "Personal"],

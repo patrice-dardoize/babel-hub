@@ -66,7 +66,7 @@ const state = {
   dragLinkId: null,
   editingLinkId: null,
   transferMode: 'export',
-  transferFormat: 'json',
+  transferFormat: 'txt',
   locked: false,
   pinEntry: '',
   deferredInstallPrompt: null
@@ -796,6 +796,16 @@ async function deleteCategory(catPath) {
   await persistData();
 }
 
+function getFormatIconSvg(fmt, size = 16) {
+  if (fmt === 'csv') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="8" y="12" width="8" height="6" rx="1"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="12" y1="12" x2="12" y2="18"/></svg>`;
+  }
+  if (fmt === 'json') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10 12c-1 0-1.2.6-1.2 1.3 0 .8-.3 1.4-.8 1.7.5.3.8.9.8 1.7 0 .7.2 1.3 1.2 1.3"/><path d="M14 12c1 0 1.2.6 1.2 1.3 0 .8.3 1.4.8 1.7-.5.3-.8.9-.8 1.7 0 .7-.2 1.3-1.2 1.3"/></svg>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`;
+}
+
 function renderTransferPane() {
   const dict = t();
   const fmt = state.transferFormat;
@@ -806,9 +816,12 @@ function renderTransferPane() {
   $('btn-transfer-export').classList.toggle('active', !isImport);
 
   document.querySelectorAll('[data-transfer-fmt]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.transferFmt === fmt);
+    const f = btn.dataset.transferFmt;
+    btn.classList.toggle('active', f === fmt);
+    btn.innerHTML = `${getFormatIconSvg(f, 16)}<span>${f.toUpperCase()}</span>`;
   });
 
+  $('transfer-fmt-icon').innerHTML = getFormatIconSvg(fmt, 20);
   $('lbl-import-fmt-title').textContent = info.title;
   $('lbl-import-fmt-desc').textContent = info.desc;
   $('pre-import-example').textContent = info.example;
@@ -2118,7 +2131,7 @@ function wireEvents() {
   // Biometrics & PIN
   $('btn-register-bio').addEventListener('click', async () => {
     try {
-      const label = state.settings.expectedEmail || 'glasslinks-user';
+      const label = state.settings.expectedEmail || 'babel-hub-user';
       const credId = await registerBiometric(label);
       state.settings.webauthnCredId = credId;
       await persistSettings();
@@ -2179,6 +2192,27 @@ function wireEvents() {
     updatePinDisplay();
   });
   $('btn-pin-submit').addEventListener('click', tryUnlockPin);
+
+  // Escape closes modals, Sync view, or Settings view back to Links
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (state.openDropdown) {
+      state.openDropdown = null;
+      if (state.settingsOpen) renderSettingsDropdowns();
+      renderLinkCategoryDropdown();
+      return;
+    }
+    if (!$('link-modal').classList.contains('hidden')) {
+      closeLinkModal();
+      return;
+    }
+    if (state.locked) return;
+    if (state.syncOpen) {
+      closeSyncView();
+    } else if (state.settingsOpen) {
+      closeSettingsPage();
+    }
+  });
 
   // PWA install prompt
   window.addEventListener('beforeinstallprompt', (e) => {

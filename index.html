@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111c3a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>GlassLinks</title>
+  <title>Babel Hub</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
@@ -49,7 +49,7 @@
             </svg>
           </div>
           <div>
-            <div id="brand-title" class="brand-title">GlassLinks</div>
+            <div id="brand-title" class="brand-title">Babel Hub</div>
           </div>
           <button type="button" id="storage-status-pill" class="status-pill danger">
             <span class="status-dot"></span>
@@ -208,7 +208,7 @@
           <!-- Settings Right Scrollable Content -->
           <div class="settings-scroll-pane glass-panel">
             <!-- Pane 1: Appearance & Language -->
-            <div id="settings-pane-general" class="settings-section">
+            <div id="settings-pane-general" class="settings-pane">
               <h2 id="lbl-pane-general-title" class="settings-pane-title">Apparence & Langue</h2>
 
               <div class="form-row">
@@ -235,7 +235,7 @@
             </div>
 
             <!-- Pane 2: Storage & Cloud -->
-            <div id="settings-pane-storage" class="settings-section hidden">
+            <div id="settings-pane-storage" class="settings-pane hidden">
               <h2 id="lbl-pane-storage-title" class="settings-pane-title">Stockage</h2>
 
               <div class="form-group">
@@ -243,7 +243,7 @@
                 <div id="provider-badges-grid" class="provider-badges-grid"></div>
               </div>
 
-              <div class="settings-section" style="gap:10px;">
+              <div class="settings-subsection">
                 <div id="lbl-storage-conn-title" class="settings-section-title">Connexion & Fichier</div>
                 <div id="lbl-storage-hint" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
 
@@ -266,8 +266,8 @@
               </div>
             </div>
 
-            <!-- Pane 3: Import & Export (3 formats: JSON / CSV / TXT) -->
-            <div id="settings-pane-transfer" class="settings-section hidden">
+            <!-- Pane 3: Import & Export (3 formats: TXT / CSV / JSON) -->
+            <div id="settings-pane-transfer" class="settings-pane hidden">
               <h2 id="lbl-pane-transfer-title" class="settings-pane-title">Import & Export</h2>
 
               <div class="transfer-mode-tabs">
@@ -278,15 +278,20 @@
               <div class="form-group">
                 <span id="lbl-import-format" class="form-label">Format du fichier</span>
                 <div class="import-format-tabs">
-                  <button class="glass-pill import-tab active" data-transfer-fmt="json" type="button">JSON</button>
+                  <button class="glass-pill import-tab active" data-transfer-fmt="txt" type="button">TXT</button>
                   <button class="glass-pill import-tab" data-transfer-fmt="csv" type="button">CSV</button>
-                  <button class="glass-pill import-tab" data-transfer-fmt="txt" type="button">TXT</button>
+                  <button class="glass-pill import-tab" data-transfer-fmt="json" type="button">JSON</button>
                 </div>
               </div>
 
-              <div class="settings-section">
-                <div id="lbl-import-fmt-title" class="settings-section-title">JSON</div>
-                <div id="lbl-import-fmt-desc" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+              <div class="settings-subsection">
+                <div class="transfer-fmt-header">
+                  <div id="transfer-fmt-icon" class="sync-side-icon"></div>
+                  <div style="min-width:0;">
+                    <div id="lbl-import-fmt-title" class="settings-section-title">TXT</div>
+                    <div id="lbl-import-fmt-desc" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+                  </div>
+                </div>
                 <div id="lbl-import-expected" style="font-size:12px; font-weight:600; color:var(--text-muted);">Structure attendue :</div>
                 <pre id="pre-import-example" class="import-example"></pre>
               </div>
@@ -297,16 +302,16 @@
               </label>
 
               <div class="modal-footer">
-                <button id="btn-transfer-export-action" class="glass-btn glass-btn-primary" type="button">Télécharger .json</button>
+                <button id="btn-transfer-export-action" class="glass-btn glass-btn-primary" type="button">Télécharger .txt</button>
                 <label id="lbl-transfer-import-wrap" class="glass-btn glass-btn-primary hidden">
-                  <span id="lbl-import-choose">Choisir un fichier .json et importer</span>
-                  <input id="inp-import-file" type="file" accept=".json,application/json" class="hidden" />
+                  <span id="lbl-import-choose">Choisir un fichier .txt et importer</span>
+                  <input id="inp-import-file" type="file" accept=".txt,text/plain" class="hidden" />
                 </label>
               </div>
             </div>
 
             <!-- Pane 4: Security & Identity -->
-            <div id="settings-pane-security" class="settings-section hidden">
+            <div id="settings-pane-security" class="settings-pane hidden">
               <h2 id="lbl-pane-security-title" class="settings-pane-title">Sécurité & Identité</h2>
 
               <div class="form-group">

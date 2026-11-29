@@ -1,6 +1,6 @@
 {
-  "name": "GlassLinks — Gestionnaire de liens",
-  "short_name": "GlassLinks",
+  "name": "Babel Hub — Gestionnaire de liens",
+  "short_name": "Babel Hub",
   "description": "Gestionnaire de liens internet Liquid Glass avec catégories, MRU, biométrie et synchronisation cloud ou locale.",
   "start_url": "./",
   "scope": "./",

@@ -337,6 +337,10 @@ select {
   border-color: rgba(15, 23, 42, 0.1);
 }
 
+:root[data-theme="light"] .settings-subsection {
+  border-top-color: rgba(15, 23, 42, 0.12);
+}
+
 :root[data-theme="light"] .settings-section-title {
   color: #0f172a;
 }
@@ -1339,6 +1343,20 @@ select {
   padding-top: 4px;
 }
 
+.settings-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
 .settings-section {
   padding: 12px;
   border-radius: var(--radius-lg);
@@ -1594,11 +1612,21 @@ select {
 }
 
 .import-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 9px 12px;
   border-radius: var(--radius-md);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.transfer-fmt-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .import-example {
