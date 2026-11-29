@@ -223,3 +223,68 @@ export function importByFormat(format, text, fallbackCategory) {
   if (format === 'txt') return importFromTxt(text, fallbackCategory);
   throw new Error(`Unsupported format: ${format}`);
 }
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function exportToJson(data) {
+  return JSON.stringify(data, null, 2);
+}
+
+export function exportToCsv(data) {
+  const header = 'id,title,note,excerpt,url,folder,tags,created,cover';
+  const rows = (data?.links || []).map((l) => {
+    const created = l.lastUsedAt ? new Date(l.lastUsedAt).toISOString() : '';
+    return [
+      l.id || '',
+      l.name || '',
+      l.description || '',
+      '',
+      l.url || '',
+      l.category || '',
+      '',
+      created,
+      l.previewImage || ''
+    ]
+      .map(escapeCsvCell)
+      .join(',');
+  });
+  return '\uFEFF' + [header, ...rows].join('\r\n');
+}
+
+export function exportToTxt(data) {
+  return (data?.links || [])
+    .map((l) => (l.name ? `${l.name} | ${l.url}` : l.url))
+    .join('\r\n');
+}
+
+export function exportByFormat(format, data) {
+  if (format === 'json') {
+    return { content: exportToJson(data), mime: 'application/json;charset=utf-8', ext: 'json' };
+  }
+  if (format === 'csv') {
+    return { content: exportToCsv(data), mime: 'text/csv;charset=utf-8', ext: 'csv' };
+  }
+  if (format === 'txt') {
+    return { content: exportToTxt(data), mime: 'text/plain;charset=utf-8', ext: 'txt' };
+  }
+  throw new Error(`Unsupported format: ${format}`);
+}
+
+export function downloadExportFile(format, data, baseName = 'glasslinks-backup') {
+  const { content, mime, ext } = exportByFormat(format, data);
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${baseName}.${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

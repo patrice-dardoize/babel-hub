@@ -11,17 +11,17 @@ import {
   normalizeCategoryPath,
   renameCategoryPath
 } from './core/categories.js';
-import { importByFormat } from './core/dataImport.js';
+import { downloadExportFile, importByFormat } from './core/dataImport.js';
 import { hashPin, verifyPinHash } from './core/crypto.js';
 import { createSeedData, DEFAULT_SETTINGS, kvGet, kvSet } from './core/db.js';
 import { fetchLinkPreview, getFaviconUrl, getHost, normalizeUrl, pickTint } from './core/preview.js';
 import { getDictionary, LOCALES, resolveLocale } from './i18n/index.js';
-import { exportJsonDownload } from './storage/localFileProvider.js';
 import {
   connectStorageProvider,
   createNewLocalFile,
   disconnectStorageProvider,
   getStorageStatus,
+  isFileSystemAccessSupported,
   loadRemoteData,
   pickExistingLocalFile,
   saveRemoteData
@@ -50,13 +50,17 @@ const state = {
   settings: { ...DEFAULT_SETTINGS },
   data: null,
   activeCategory: 'recent',
+  settingsOpen: false,
   settingsTab: 'general',
+  openDropdown: null,
+  modalLinkCategory: '',
   collapsedCats: new Set(),
   bingImageUrl: null,
   dragSourceCat: null,
   dragLinkId: null,
   editingLinkId: null,
-  importFormat: 'json',
+  transferMode: 'export',
+  transferFormat: 'json',
   locked: false,
   pinEntry: '',
   deferredInstallPrompt: null
@@ -182,8 +186,8 @@ function applyWallpaper() {
     fetchBingDailyImage().then((url) => {
       if (url && !state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
         el.style.backgroundImage = `url("${url}")`;
-        if (!$('settings-modal').classList.contains('hidden')) {
-          renderSettingsModal();
+        if (state.settingsOpen && state.settingsTab === 'general') {
+          renderSettingsView();
         }
       }
     });
@@ -209,8 +213,18 @@ async function updateStorageBadge() {
   const dict = t();
   const status = await getStorageStatus(state.settings, dict);
   const pill = $('storage-status-pill');
-  pill.classList.toggle('warn', status.warn);
+  const banner = $('storage-alert-banner');
+  pill.classList.toggle('danger', status.tone === 'danger');
+  pill.classList.toggle('warn', status.tone === 'warn');
   $('storage-status-text').textContent = status.label;
+
+  if (status.banner) {
+    $('storage-alert-text').textContent = status.banner;
+    banner.classList.toggle('warn', status.tone === 'warn');
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
 }
 
 function applyTranslations() {
@@ -221,7 +235,8 @@ function applyTranslations() {
   $('brand-title').textContent = dict.appName;
   $('lbl-install').textContent = dict.installApp;
   $('lbl-categories').textContent = dict.categories;
-  $('lbl-lang-badge').textContent = resolved.toUpperCase();
+  $('lbl-lang-badge').textContent =
+    state.settings.lang === 'auto' ? `AUTO (${resolved.toUpperCase()})` : resolved.toUpperCase();
   $('search-input').placeholder = dict.searchPlaceholder;
   $('btn-clear-search').title = dict.clearSearch;
   $('lbl-view-tiles').textContent = dict.viewTiles;
@@ -242,29 +257,41 @@ function applyTranslations() {
   $('btn-cancel-link').textContent = dict.cancel;
   $('btn-save-link').textContent = dict.save;
 
-  // Settings modal
+  // Settings integrated navigation & panes
+  $('lbl-back-links').textContent = dict.backToLinks;
+  $('lbl-mobile-back').textContent = dict.backShort;
   $('lbl-settings-title').textContent = dict.settingsTitle;
+  $('lbl-mobile-settings-title').textContent = dict.settingsTitle;
+  $('lbl-side-general').textContent = dict.sideGeneral;
+  $('lbl-side-storage').textContent = dict.sideStorage;
+  $('lbl-side-transfer').textContent = dict.sideTransfer;
+  $('lbl-side-security').textContent = dict.sideSecurity;
   $('lbl-tab-general').textContent = dict.tabGeneral;
   $('lbl-tab-storage').textContent = dict.tabStorage;
+  $('lbl-tab-transfer').textContent = dict.tabTransfer;
   $('lbl-tab-security').textContent = dict.tabSecurity;
+  $('lbl-pane-general-title').textContent = dict.sideGeneral;
+  $('lbl-pane-storage-title').textContent = dict.sideStorage;
+  $('lbl-pane-transfer-title').textContent = dict.sideTransfer;
+  $('lbl-pane-security-title').textContent = dict.sideSecurity;
   $('lbl-theme').textContent = dict.themeLabel;
   $('lbl-language').textContent = dict.languageLabel;
   $('lbl-wallpaper').textContent = dict.wallpaperLabel;
   $('lbl-auto-preview').textContent = dict.autoPreviewLabel;
   $('lbl-provider').textContent = dict.providerLabel;
+  $('lbl-storage-conn-title').textContent = dict.storageConnectionTitle;
+  $('lbl-storage-hint').textContent = dict.storageHint;
+  $('lbl-local-unsupported').textContent = dict.localFileUnsupportedNote;
   $('btn-pick-local-file').textContent = dict.pickLocalFile;
   $('btn-create-local-file').textContent = dict.createLocalFile;
   $('lbl-kdrive-note').textContent = dict.providerKDriveNote;
   $('btn-connect-drive').textContent = dict.connectDrive;
   $('btn-disconnect-drive').textContent = dict.disconnectDrive;
-  $('btn-export-json').textContent = dict.exportJson;
-  $('btn-open-import').textContent = dict.importBtn;
-  $('lbl-import-title').textContent = dict.importModalTitle;
+  $('btn-transfer-import').textContent = dict.transferModeImport;
+  $('btn-transfer-export').textContent = dict.transferModeExport;
   $('lbl-import-format').textContent = dict.importFormatLabel;
   $('lbl-import-expected').textContent = dict.importExpectedTitle;
   $('lbl-import-replace').textContent = dict.importReplaceLabel;
-  $('btn-cancel-import').textContent = dict.cancel;
-  $('lbl-import-choose').textContent = dict.importChooseFile;
   $('lbl-expected-email').textContent = dict.expectedEmailLabel;
   $('lbl-expected-hint').textContent = dict.expectedEmailHint;
   $('lbl-bio-title').textContent = dict.biometricTitle;
@@ -275,13 +302,6 @@ function applyTranslations() {
   $('inp-new-pin').placeholder = dict.pinPlaceholder;
   $('btn-set-pin').textContent = dict.pinSet;
   $('btn-clear-pin').textContent = dict.pinClear;
-
-  // Provider select options
-  const selProv = $('sel-provider');
-  selProv.options[0].textContent = dict.providerBrowserOnly;
-  selProv.options[1].textContent = dict.providerLocalFile;
-  selProv.options[2].textContent = dict.providerGoogleDrive;
-  selProv.options[3].textContent = dict.providerOneDrive;
 
   // Lock screen
   $('lbl-lock-title').textContent = dict.lockTitle;
@@ -544,6 +564,9 @@ function renderAll() {
   applyTranslations();
   renderCategories();
   renderLinks();
+  if (state.settingsOpen) {
+    renderSettingsView();
+  }
   updateStorageBadge();
 }
 
@@ -559,13 +582,47 @@ async function openLink(id) {
   await persistData();
 }
 
+function renderGlassDropdown(containerId, ddId, options, currentVal) {
+  const host = $(containerId);
+  if (!host) return;
+  const current = options.find((o) => o.value === currentVal) || options[0] || { label: '' };
+  const isOpen = state.openDropdown === ddId;
+  host.innerHTML = `
+    <button type="button" class="glass-dd-btn" data-dd-toggle="${escapeHtml(ddId)}">
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(current.label)}</span>
+      <span style="opacity:0.75; font-size:12px;">▾</span>
+    </button>
+    ${
+      isOpen
+        ? `<div class="glass-dd-menu">
+            ${options
+              .map(
+                (o) => `
+              <button type="button" class="glass-dd-item ${o.value === currentVal ? 'active' : ''}" data-dd-pick="${escapeHtml(ddId)}" data-dd-val="${escapeHtml(o.value)}">
+                <span>${escapeHtml(o.label)}</span>
+                <span>${o.value === currentVal ? '✓' : ''}</span>
+              </button>
+            `
+              )
+              .join('')}
+          </div>`
+        : ''
+    }
+  `;
+}
+
+function renderLinkCategoryDropdown() {
+  const options = state.data.categories.map((c) => ({ value: c, label: c }));
+  if (!state.data.categories.includes(state.modalLinkCategory)) {
+    state.modalLinkCategory = state.data.categories[0] || t().generalCategory;
+  }
+  renderGlassDropdown('dd-link-cat', 'linkCat', options, state.modalLinkCategory);
+}
+
 function openLinkModal(linkId = null) {
   const dict = t();
   state.editingLinkId = linkId;
-  const sel = $('inp-link-cat');
-  sel.innerHTML = state.data.categories
-    .map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
-    .join('');
+  state.openDropdown = null;
 
   if (linkId) {
     const link = state.data.links.find((l) => l.id === linkId);
@@ -575,7 +632,7 @@ function openLinkModal(linkId = null) {
     $('inp-link-url').value = link.url;
     $('inp-link-desc').value = link.description || '';
     $('inp-link-img').value = link.previewImage || '';
-    sel.value = state.data.categories.includes(link.category)
+    state.modalLinkCategory = state.data.categories.includes(link.category)
       ? link.category
       : state.data.categories[0];
   } else {
@@ -584,21 +641,22 @@ function openLinkModal(linkId = null) {
     $('inp-link-url').value = '';
     $('inp-link-desc').value = '';
     $('inp-link-img').value = '';
-    if (
+    state.modalLinkCategory =
       state.activeCategory !== 'all' &&
       state.activeCategory !== 'recent' &&
       state.data.categories.includes(state.activeCategory)
-    ) {
-      sel.value = state.activeCategory;
-    }
+        ? state.activeCategory
+        : state.data.categories[0];
   }
 
+  renderLinkCategoryDropdown();
   $('link-modal').classList.remove('hidden');
   $('inp-link-name').focus();
 }
 
 function closeLinkModal() {
   state.editingLinkId = null;
+  if (state.openDropdown === 'linkCat') state.openDropdown = null;
   $('link-modal').classList.add('hidden');
 }
 
@@ -636,7 +694,7 @@ async function handleSaveLink(event) {
   event.preventDefault();
   const name = $('inp-link-name').value.trim();
   const url = normalizeUrl($('inp-link-url').value);
-  const category = $('inp-link-cat').value || t().generalCategory;
+  const category = state.modalLinkCategory || state.data.categories[0] || t().generalCategory;
   let description = $('inp-link-desc').value.trim();
   let previewImage = $('inp-link-img').value.trim();
 
@@ -725,27 +783,82 @@ async function deleteCategory(catPath) {
   await persistData();
 }
 
-function renderSettingsModal() {
+function renderTransferPane() {
+  const dict = t();
+  const fmt = state.transferFormat;
+  const info = dict.importFormats[fmt];
+  const isImport = state.transferMode === 'import';
+
+  $('btn-transfer-import').classList.toggle('active', isImport);
+  $('btn-transfer-export').classList.toggle('active', !isImport);
+
+  document.querySelectorAll('[data-transfer-fmt]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.transferFmt === fmt);
+  });
+
+  $('lbl-import-fmt-title').textContent = info.title;
+  $('lbl-import-fmt-desc').textContent = info.desc;
+  $('pre-import-example').textContent = info.example;
+
+  $('wrap-import-replace').classList.toggle('hidden', !isImport);
+  $('btn-transfer-export-action').classList.toggle('hidden', isImport);
+  $('lbl-transfer-import-wrap').classList.toggle('hidden', !isImport);
+
+  if (isImport) {
+    $('lbl-import-choose').textContent = dict.importChooseFile(fmt);
+    const acceptMap = {
+      json: '.json,application/json',
+      csv: '.csv,text/csv',
+      txt: '.txt,text/plain'
+    };
+    $('inp-import-file').accept = acceptMap[fmt] || '.json,.csv,.txt';
+  } else {
+    $('btn-transfer-export-action').textContent = dict.exportAction(fmt);
+  }
+}
+
+function renderSettingsDropdowns() {
   const dict = t();
   const detected = resolveLocale('auto');
   const resolvedTheme = resolveTheme('auto');
 
-  const selTheme = $('sel-theme');
-  selTheme.innerHTML = [
-    `<option value="auto">${escapeHtml(dict.themeAuto(resolvedTheme))}</option>`,
-    `<option value="light">${escapeHtml(dict.themeLight)}</option>`,
-    `<option value="dark">${escapeHtml(dict.themeDark)}</option>`
-  ].join('');
-  selTheme.value = state.settings.theme || 'auto';
+  renderGlassDropdown(
+    'dd-theme',
+    'theme',
+    [
+      { value: 'auto', label: dict.themeAuto(resolvedTheme) },
+      { value: 'dark', label: dict.themeDark },
+      { value: 'light', label: dict.themeLight }
+    ],
+    state.settings.theme || 'auto'
+  );
 
-  const selLang = $('sel-lang');
-  selLang.innerHTML = [
-    `<option value="auto">${escapeHtml(dict.languageAuto(detected))}</option>`,
-    ...Object.values(LOCALES).map(
-      (loc) => `<option value="${escapeHtml(loc.code)}">${escapeHtml(loc.label)}</option>`
-    )
-  ].join('');
-  selLang.value = state.settings.lang;
+  renderGlassDropdown(
+    'dd-lang',
+    'lang',
+    [
+      { value: 'auto', label: dict.languageAuto(detected) },
+      ...Object.values(LOCALES).map((loc) => ({ value: loc.code, label: loc.label }))
+    ],
+    state.settings.lang || 'auto'
+  );
+
+  renderGlassDropdown(
+    'dd-provider',
+    'provider',
+    [
+      { value: 'browser', label: dict.providerBrowserOnly },
+      { value: 'localFile', label: dict.providerLocalFile },
+      { value: 'googleDrive', label: dict.providerGoogleDrive },
+      { value: 'oneDrive', label: dict.providerOneDrive }
+    ],
+    state.settings.provider || 'browser'
+  );
+}
+
+function renderSettingsView() {
+  const dict = t();
+  renderSettingsDropdowns();
 
   const wpTiles = WALLPAPERS.map((w) => {
     const active = !state.settings.customWallpaper && state.settings.wallpaper === w.id ? 'active' : '';
@@ -773,15 +886,19 @@ function renderSettingsModal() {
   $('wallpaper-grid').innerHTML = wpTiles + customTile;
 
   $('chk-auto-preview').checked = Boolean(state.settings.autoFetchPreview);
-  $('sel-provider').value = state.settings.provider;
   $('inp-expected-email').value = state.settings.expectedEmail || '';
 
   const prov = state.settings.provider;
   const isOAuth = prov === 'googleDrive' || prov === 'oneDrive';
   const hasGoogleId = Boolean(APP_CONFIG.googleClientId);
   const hasOneDriveId = Boolean(APP_CONFIG.oneDriveClientId);
+  const fsSupported = isFileSystemAccessSupported();
 
   $('panel-local-file').classList.toggle('hidden', prov !== 'localFile');
+  $('lbl-local-unsupported').classList.toggle('hidden', prov !== 'localFile' || fsSupported);
+  $('btn-pick-local-file').disabled = !fsSupported;
+  $('btn-create-local-file').disabled = !fsSupported;
+
   $('btn-connect-drive').classList.toggle('hidden', !isOAuth || (prov === 'oneDrive' && !hasOneDriveId));
   $('btn-disconnect-drive').classList.toggle('hidden', !isOAuth || (prov === 'oneDrive' && !hasOneDriveId));
 
@@ -803,19 +920,39 @@ function renderSettingsModal() {
   document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.settingsTab === state.settingsTab);
   });
-  ['general', 'storage', 'security'].forEach((tab) => {
+  ['general', 'storage', 'transfer', 'security'].forEach((tab) => {
     $(`settings-pane-${tab}`).classList.toggle('hidden', state.settingsTab !== tab);
   });
+
+  renderTransferPane();
 }
 
-function openSettingsModal() {
+function openSettingsPage(tab = null) {
+  if (tab) state.settingsTab = tab;
+  state.settingsOpen = true;
+  state.openDropdown = null;
+
+  const onlySeedLinks =
+    state.data.links.length > 0 &&
+    state.data.links.every((l) => String(l.id).startsWith('seed-'));
+  $('chk-import-replace').checked = onlySeedLinks;
+
+  $('sidebar-links-mode').classList.add('hidden');
+  $('sidebar-settings-mode').classList.remove('hidden');
+  $('main-links-view').classList.add('hidden');
+  $('main-settings-view').classList.remove('hidden');
+
   applyTranslations();
-  renderSettingsModal();
-  $('settings-modal').classList.remove('hidden');
+  renderSettingsView();
 }
 
-function closeSettingsModal() {
-  $('settings-modal').classList.add('hidden');
+function closeSettingsPage() {
+  state.settingsOpen = false;
+  state.openDropdown = null;
+  $('sidebar-settings-mode').classList.add('hidden');
+  $('sidebar-links-mode').classList.remove('hidden');
+  $('main-settings-view').classList.add('hidden');
+  $('main-links-view').classList.remove('hidden');
 }
 
 function showLockScreen() {
@@ -924,8 +1061,50 @@ function wireEvents() {
     });
   });
 
-  // Categories sidebar & mobile delegation
+  // Categories sidebar, dropdowns, wallpapers & mobile delegation
   document.addEventListener('click', async (e) => {
+    const ddToggle = e.target.closest('[data-dd-toggle]');
+    const ddPick = e.target.closest('[data-dd-pick]');
+    if (ddToggle) {
+      e.stopPropagation();
+      const id = ddToggle.dataset.ddToggle;
+      state.openDropdown = state.openDropdown === id ? null : id;
+      if (state.settingsOpen) renderSettingsDropdowns();
+      renderLinkCategoryDropdown();
+      return;
+    }
+    if (ddPick) {
+      e.stopPropagation();
+      const id = ddPick.dataset.ddPick;
+      const val = ddPick.dataset.ddVal;
+      state.openDropdown = null;
+      if (id === 'theme') {
+        state.settings.theme = val;
+        await persistSettings();
+        applyTheme();
+        renderSettingsView();
+      } else if (id === 'lang') {
+        state.settings.lang = val;
+        await persistSettings();
+        renderAll();
+      } else if (id === 'provider') {
+        state.settings.provider = val;
+        await persistSettings();
+        renderSettingsView();
+        await updateStorageBadge();
+      } else if (id === 'linkCat') {
+        state.modalLinkCategory = val;
+        renderLinkCategoryDropdown();
+      }
+      return;
+    }
+
+    if (state.openDropdown && !e.target.closest('.glass-dd')) {
+      state.openDropdown = null;
+      if (state.settingsOpen) renderSettingsDropdowns();
+      renderLinkCategoryDropdown();
+    }
+
     const toggleBtn = e.target.closest('[data-toggle-cat]');
     const addSubBtn = e.target.closest('[data-add-subcat]');
     const catBtn = e.target.closest('[data-select-cat]');
@@ -991,7 +1170,7 @@ function wireEvents() {
       state.settings.customWallpaper = null;
       await persistSettings();
       applyWallpaper();
-      renderSettingsModal();
+      renderSettingsView();
       return;
     }
     if (pickCustomWpBtn) {
@@ -1002,7 +1181,7 @@ function wireEvents() {
       state.settings.wallpaper = wpBtn.dataset.setWp;
       state.settings.customWallpaper = null;
       applyWallpaper();
-      renderSettingsModal();
+      renderSettingsView();
       await persistSettings();
     }
   });
@@ -1357,35 +1536,24 @@ function wireEvents() {
   $('btn-fetch-preview').addEventListener('click', handleFetchPreview);
   $('link-form').addEventListener('submit', handleSaveLink);
 
-  // Settings modal
-  $('btn-settings').addEventListener('click', openSettingsModal);
-  $('btn-close-settings').addEventListener('click', closeSettingsModal);
+  // Integrated 2-column Settings & Header storage triggers
+  $('storage-status-pill').addEventListener('click', () => openSettingsPage('storage'));
+  $('storage-alert-banner').addEventListener('click', () => openSettingsPage('storage'));
+  $('btn-settings').addEventListener('click', () => {
+    if (state.settingsOpen) closeSettingsPage();
+    else openSettingsPage();
+  });
+  $('btn-settings-back').addEventListener('click', closeSettingsPage);
+  $('btn-mobile-settings-back').addEventListener('click', closeSettingsPage);
   document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.settingsTab = btn.dataset.settingsTab;
-      renderSettingsModal();
+      state.openDropdown = null;
+      renderSettingsView();
     });
-  });
-  $('settings-modal').addEventListener('click', (e) => {
-    if (e.target === $('settings-modal')) closeSettingsModal();
   });
   $('link-modal').addEventListener('click', (e) => {
     if (e.target === $('link-modal')) closeLinkModal();
-  });
-  $('import-modal').addEventListener('click', (e) => {
-    if (e.target === $('import-modal')) closeImportModal();
-  });
-  $('sel-theme').addEventListener('change', async (e) => {
-    state.settings.theme = e.target.value;
-    await persistSettings();
-    applyTheme();
-    renderSettingsModal();
-  });
-  $('sel-lang').addEventListener('change', async (e) => {
-    state.settings.lang = e.target.value;
-    await persistSettings();
-    renderAll();
-    renderSettingsModal();
   });
   $('chk-auto-preview').addEventListener('change', async (e) => {
     state.settings.autoFetchPreview = e.target.checked;
@@ -1399,7 +1567,7 @@ function wireEvents() {
       state.settings.customWallpaper = reader.result;
       await persistSettings();
       applyWallpaper();
-      renderSettingsModal();
+      renderSettingsView();
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -1407,7 +1575,7 @@ function wireEvents() {
   themeMediaQuery.addEventListener('change', () => {
     if (state.settings.theme === 'auto') {
       applyTheme();
-      if (!$('settings-modal').classList.contains('hidden')) renderSettingsModal();
+      if (state.settingsOpen) renderSettingsView();
     }
   });
   document.addEventListener('visibilitychange', () => {
@@ -1417,12 +1585,6 @@ function wireEvents() {
   });
 
   // Storage settings
-  $('sel-provider').addEventListener('change', async (e) => {
-    state.settings.provider = e.target.value;
-    await persistSettings();
-    renderSettingsModal();
-    await updateStorageBadge();
-  });
   $('inp-expected-email').addEventListener('change', async (e) => {
     state.settings.expectedEmail = e.target.value.trim();
     await persistSettings();
@@ -1452,47 +1614,23 @@ function wireEvents() {
     showToast(t().statusPending);
   });
   $('btn-sync').addEventListener('click', () => syncWithProvider(false));
-  $('btn-export-json').addEventListener('click', () => exportJsonDownload(state.data));
 
-  function updateImportModalView() {
-    const dict = t();
-    const info = dict.importFormats[state.importFormat];
-    $('lbl-import-fmt-title').textContent = info.title;
-    $('lbl-import-fmt-desc').textContent = info.desc;
-    $('pre-import-example').textContent = info.example;
-    document.querySelectorAll('[data-import-fmt]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.importFmt === state.importFormat);
-    });
-    const acceptMap = {
-      json: '.json,application/json',
-      csv: '.csv,text/csv',
-      txt: '.txt,text/plain'
-    };
-    $('inp-import-file').accept = acceptMap[state.importFormat] || '.json,.csv,.txt';
-  }
-
-  function openImportModal() {
-    const onlySeedLinks =
-      state.data.links.length > 0 &&
-      state.data.links.every((l) => String(l.id).startsWith('seed-'));
-    $('chk-import-replace').checked = onlySeedLinks;
-    applyTranslations();
-    updateImportModalView();
-    $('import-modal').classList.remove('hidden');
-  }
-
-  function closeImportModal() {
-    $('import-modal').classList.add('hidden');
-  }
-
-  $('btn-open-import').addEventListener('click', openImportModal);
-  $('btn-close-import').addEventListener('click', closeImportModal);
-  $('btn-cancel-import').addEventListener('click', closeImportModal);
-  document.querySelectorAll('[data-import-fmt]').forEach((btn) => {
+  // Dedicated Import / Export pane (JSON, CSV, TXT)
+  document.querySelectorAll('[data-transfer-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.importFormat = btn.dataset.importFmt;
-      updateImportModalView();
+      state.transferMode = btn.dataset.transferMode;
+      renderTransferPane();
     });
+  });
+  document.querySelectorAll('[data-transfer-fmt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.transferFormat = btn.dataset.transferFmt;
+      renderTransferPane();
+    });
+  });
+  $('btn-transfer-export-action').addEventListener('click', () => {
+    downloadExportFile(state.transferFormat, state.data);
+    showToast(t().exportSuccess(state.transferFormat, state.data.links.length));
   });
 
   $('inp-import-file').addEventListener('change', async (e) => {
@@ -1500,7 +1638,7 @@ function wireEvents() {
     if (!file) return;
     try {
       const text = await file.text();
-      const imported = importByFormat(state.importFormat, text, t().generalCategory);
+      const imported = importByFormat(state.transferFormat, text, t().generalCategory);
 
       if (!Array.isArray(imported.links) || imported.links.length === 0) {
         throw new Error('No links found in file');
@@ -1518,7 +1656,7 @@ function wireEvents() {
 
       state.activeCategory = 'recent';
       collapseAllParents();
-      closeImportModal();
+      closeSettingsPage();
       renderAll();
       await persistData(true);
       showToast(t().importedCount(imported.links.length));
@@ -1536,7 +1674,7 @@ function wireEvents() {
       const credId = await registerBiometric(label);
       state.settings.webauthnCredId = credId;
       await persistSettings();
-      renderSettingsModal();
+      renderSettingsView();
       showToast(t().biometricRegistered);
     } catch (err) {
       showToast(err.message);
@@ -1545,7 +1683,7 @@ function wireEvents() {
   $('btn-disable-bio').addEventListener('click', async () => {
     state.settings.webauthnCredId = null;
     await persistSettings();
-    renderSettingsModal();
+    renderSettingsView();
   });
   $('btn-set-pin').addEventListener('click', async () => {
     const pin = $('inp-new-pin').value.trim();
@@ -1558,20 +1696,20 @@ function wireEvents() {
     state.settings.pinHash = hash;
     $('inp-new-pin').value = '';
     await persistSettings();
-    renderSettingsModal();
+    renderSettingsView();
     showToast(t().pinActive);
   });
   $('btn-clear-pin').addEventListener('click', async () => {
     state.settings.pinSalt = null;
     state.settings.pinHash = null;
     await persistSettings();
-    renderSettingsModal();
+    renderSettingsView();
   });
 
   // Lock screen
   $('btn-lock').addEventListener('click', () => {
     if (!state.settings.webauthnCredId && !state.settings.pinHash) {
-      openSettingsModal();
+      openSettingsPage('security');
       return;
     }
     showLockScreen();

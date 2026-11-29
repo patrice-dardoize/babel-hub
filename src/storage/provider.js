@@ -10,6 +10,7 @@ import {
 import {
   createNewLocalFile,
   getLinkedFileHandle,
+  isFileSystemAccessSupported,
   pickExistingLocalFile,
   readFromLocalFile,
   writeToLocalFile
@@ -57,27 +58,43 @@ export function disconnectStorageProvider(provider) {
 
 export async function getStorageStatus(settings, t) {
   if (settings.provider === 'browser') {
-    return { connected: true, label: t.statusLocal, warn: false };
+    return {
+      tone: 'danger',
+      label: t.statusBrowser,
+      banner: t.storageBannerBrowser
+    };
   }
   if (settings.provider === 'localFile') {
     const handle = await getLinkedFileHandle();
     return handle
-      ? { connected: true, label: handle.name, warn: false }
-      : { connected: false, label: t.statusPending, warn: true };
+      ? {
+          tone: 'danger',
+          label: t.statusLocalFile,
+          banner: t.storageBannerLocalLinked(handle.name)
+        }
+      : {
+          tone: 'danger',
+          label: t.statusLocalFile,
+          banner: t.storageBannerLocalUnlinked
+        };
   }
   if (settings.provider === 'googleDrive') {
     const sess = getGoogleSession();
     return sess.connected
-      ? { connected: true, label: `Google Drive • ${sess.email || t.statusSynced}`, warn: false }
-      : { connected: false, label: `Google Drive • ${t.statusPending}`, warn: true };
+      ? { tone: 'ok', label: `Google Drive • ${sess.email || t.statusSynced}`, banner: '' }
+      : { tone: 'warn', label: `Google Drive • ${t.statusPending}`, banner: t.storageBannerDriveDisconnected };
   }
   if (settings.provider === 'oneDrive') {
     const sess = getOneDriveSession();
     return sess.connected
-      ? { connected: true, label: `OneDrive • ${sess.email || t.statusSynced}`, warn: false }
-      : { connected: false, label: `OneDrive • ${t.statusPending}`, warn: true };
+      ? { tone: 'ok', label: `OneDrive • ${sess.email || t.statusSynced}`, banner: '' }
+      : { tone: 'warn', label: `OneDrive • ${t.statusPending}`, banner: t.storageBannerDriveDisconnected };
   }
-  return { connected: true, label: t.statusLocal, warn: false };
+  return {
+    tone: 'danger',
+    label: t.statusBrowser,
+    banner: t.storageBannerBrowser
+  };
 }
 
 export async function loadRemoteData(settings) {
@@ -117,4 +134,4 @@ export async function saveRemoteData(settings, data) {
   return true;
 }
 
-export { pickExistingLocalFile, createNewLocalFile };
+export { pickExistingLocalFile, createNewLocalFile, isFileSystemAccessSupported };
