@@ -165,7 +165,7 @@ select {
   color: #020617;
 }
 
-:root[data-theme="light"] .glass-pill:hover {
+:root[data-theme="light"] .glass-pill:not(.active):hover {
   background: rgba(255, 255, 255, 0.96);
 }
 
@@ -198,13 +198,21 @@ select {
   color: #020617;
 }
 
-:root[data-theme="light"] .glass-btn:hover {
+:root[data-theme="light"] .glass-btn:not(.glass-btn-primary):not(.glass-btn-danger):hover {
   background: rgba(255, 255, 255, 0.96);
+  color: #020617;
 }
 
 :root[data-theme="light"] .glass-btn-primary {
   background: linear-gradient(135deg, #0284c7, #4f46e5);
   border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .glass-btn-primary:hover,
+:root[data-theme="light"] .glass-btn-primary:focus-visible {
+  background: linear-gradient(135deg, #0369a1, #4338ca);
+  border-color: rgba(255, 255, 255, 0.65);
   color: #ffffff;
 }
 
@@ -216,6 +224,7 @@ select {
 
 :root[data-theme="light"] .glass-btn-danger:hover {
   background: rgba(239, 68, 68, 0.26);
+  color: #7f1d1d;
 }
 
 :root[data-theme="light"] .glass-input,
@@ -302,7 +311,7 @@ select {
   color: #020617;
 }
 
-:root[data-theme="light"] .settings-nav-btn:hover {
+:root[data-theme="light"] .settings-nav-btn:not(.active):hover {
   background: rgba(255, 255, 255, 0.65);
   color: #020617;
 }
@@ -333,7 +342,7 @@ select {
   color: #020617;
 }
 
-:root[data-theme="light"] .provider-badge-card:hover {
+:root[data-theme="light"] .provider-badge-card:not(.active):hover {
   background: rgba(255, 255, 255, 0.96);
 }
 
@@ -379,7 +388,7 @@ select {
   color: #020617;
 }
 
-:root[data-theme="light"] .icon-btn:hover {
+:root[data-theme="light"] .icon-btn:not(.active):hover {
   background: rgba(255, 255, 255, 0.96);
 }
 
@@ -431,7 +440,7 @@ select {
   color: #020617;
 }
 
-:root[data-theme="light"] .cat-btn:hover {
+:root[data-theme="light"] .cat-btn:not(.active):hover {
   background: rgba(255, 255, 255, 0.65);
   color: #020617;
 }
