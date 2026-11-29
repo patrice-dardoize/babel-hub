@@ -25,7 +25,9 @@ import {
   isFileSystemAccessSupported,
   loadRemoteData,
   pickExistingLocalFile,
-  saveRemoteData
+  restoreStorageSessions,
+  saveRemoteData,
+  trySilentProviderRefresh
 } from './storage/provider.js';
 
 const WALLPAPERS = [
@@ -1691,9 +1693,16 @@ async function refreshSyncComparison() {
   renderSyncView();
 
   try {
-    const status = await getStorageStatus(state.settings, dict);
-    state.syncRemoteReady = Boolean(status.ready);
-    state.syncRemoteData = status.ready ? await loadRemoteData(state.settings) : null;
+    let status = await getStorageStatus(state.settings, dict);
+    if (!status.ready && state.settings.provider === 'googleDrive' && (state.settings.verifiedEmail || state.settings.expectedEmail)) {
+      const remoteData = await loadRemoteData(state.settings);
+      status = await getStorageStatus(state.settings, dict);
+      state.syncRemoteReady = Boolean(status.ready);
+      state.syncRemoteData = status.ready ? remoteData : null;
+    } else {
+      state.syncRemoteReady = Boolean(status.ready);
+      state.syncRemoteData = status.ready ? await loadRemoteData(state.settings) : null;
+    }
   } catch (err) {
     state.syncRemoteError = err.message;
     state.syncRemoteData = null;
@@ -2433,6 +2442,11 @@ function wireEvents() {
     if (!document.hidden && !state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
       applyWallpaper();
     }
+    if (!document.hidden && state.settings.provider === 'googleDrive') {
+      trySilentProviderRefresh(state.settings).then((ok) => {
+        if (ok) updateStorageBadge();
+      });
+    }
   });
 
   // Storage settings
@@ -2462,7 +2476,11 @@ function wireEvents() {
   });
   $('btn-connect-drive').addEventListener('click', () => connectProviderOnly());
   $('btn-disconnect-drive').addEventListener('click', async () => {
-    disconnectStorageProvider(state.settings.provider);
+    await disconnectStorageProvider(state.settings.provider);
+    if (state.settings.provider === 'googleDrive') {
+      state.settings.verifiedEmail = null;
+      await persistSettings();
+    }
     state.syncRemoteData = null;
     state.syncRemoteReady = false;
     await updateStorageBadge();
@@ -2673,6 +2691,7 @@ function wireEvents() {
 async function init() {
   const savedSettings = await kvGet('settings', null);
   state.settings = { ...DEFAULT_SETTINGS, ...(savedSettings || {}) };
+  await restoreStorageSessions();
 
   const dict = t();
   const savedData = await kvGet('data', null);
@@ -2684,6 +2703,12 @@ async function init() {
 
   wireEvents();
   renderAll();
+
+  if (state.settings.provider === 'googleDrive') {
+    trySilentProviderRefresh(state.settings).then((ok) => {
+      if (ok) updateStorageBadge();
+    });
+  }
 
   if (state.settings.webauthnCredId || state.settings.pinHash) {
     showLockScreen();
@@ -2700,6 +2725,15 @@ async function init() {
     });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+
+  // Automatic silent Google Drive token renewal before expiration
+  setInterval(() => {
+    if (!document.hidden && state.settings.provider === 'googleDrive') {
+      trySilentProviderRefresh(state.settings).then((ok) => {
+        if (ok) updateStorageBadge();
+      });
+    }
+  }, 5 * 60 * 1000);
 
   // Automatic daily check for Bing Image of the Day when active
   setInterval(() => {

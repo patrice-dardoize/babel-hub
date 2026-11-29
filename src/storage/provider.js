@@ -3,8 +3,11 @@ import { APP_CONFIG } from '../config.js';
 import {
   connectGoogle,
   disconnectGoogle,
+  ensureGoogleToken,
   getGoogleSession,
+  isGoogleTokenExpiringSoon,
   readFromGoogleDrive,
+  restoreGoogleSession,
   writeToGoogleDrive
 } from './googleDriveProvider.js';
 import {
@@ -23,11 +26,42 @@ import {
   writeToOneDrive
 } from './oneDriveProvider.js';
 
+export async function restoreStorageSessions() {
+  await restoreGoogleSession();
+}
+
+export async function trySilentProviderRefresh(settings) {
+  if (settings.provider !== 'googleDrive') return false;
+  const hint = settings.verifiedEmail || settings.expectedEmail || getGoogleSession().knownEmail || '';
+  if (!hint || !APP_CONFIG.googleClientId) return false;
+  if (!isGoogleTokenExpiringSoon(10 * 60 * 1000)) return true;
+
+  try {
+    const res = await ensureGoogleToken(APP_CONFIG.googleClientId, {
+      interactive: false,
+      hintEmail: hint
+    });
+    if (!res.token) return false;
+    if (!matchesExpectedEmail(res.email, settings.expectedEmail)) {
+      await disconnectGoogle();
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function connectStorageProvider(settings) {
   if (settings.provider === 'googleDrive') {
-    const email = await connectGoogle(APP_CONFIG.googleClientId);
+    const hint = settings.verifiedEmail || settings.expectedEmail || getGoogleSession().knownEmail || '';
+    const email = await connectGoogle(APP_CONFIG.googleClientId, {
+      interactive: true,
+      forceSelectAccount: !hint,
+      hintEmail: hint
+    });
     if (!matchesExpectedEmail(email, settings.expectedEmail)) {
-      disconnectGoogle();
+      await disconnectGoogle();
       return { ok: false, reason: 'email_mismatch', email };
     }
     return { ok: true, email };
@@ -51,8 +85,8 @@ export async function connectStorageProvider(settings) {
   return { ok: true };
 }
 
-export function disconnectStorageProvider(provider) {
-  if (provider === 'googleDrive') disconnectGoogle();
+export async function disconnectStorageProvider(provider) {
+  if (provider === 'googleDrive') await disconnectGoogle();
   if (provider === 'oneDrive') disconnectOneDrive();
 }
 
@@ -108,7 +142,19 @@ export async function loadRemoteData(settings) {
     return await readFromLocalFile();
   }
   if (settings.provider === 'googleDrive') {
-    if (!getGoogleSession().connected) return null;
+    if (!getGoogleSession().connected) {
+      const hint = settings.verifiedEmail || settings.expectedEmail || getGoogleSession().knownEmail || '';
+      const res = await ensureGoogleToken(APP_CONFIG.googleClientId, {
+        interactive: true,
+        forceSelectAccount: false,
+        hintEmail: hint
+      });
+      if (!res.token) return null;
+      if (!matchesExpectedEmail(res.email, settings.expectedEmail)) {
+        await disconnectGoogle();
+        throw new Error(`Unauthorized Google account: ${res.email || 'unknown'}`);
+      }
+    }
     return await readFromGoogleDrive();
   }
   if (settings.provider === 'oneDrive') {
@@ -126,7 +172,19 @@ export async function saveRemoteData(settings, data) {
     return true;
   }
   if (settings.provider === 'googleDrive') {
-    if (!getGoogleSession().connected) return false;
+    if (!getGoogleSession().connected) {
+      const hint = settings.verifiedEmail || settings.expectedEmail || getGoogleSession().knownEmail || '';
+      const res = await ensureGoogleToken(APP_CONFIG.googleClientId, {
+        interactive: true,
+        forceSelectAccount: false,
+        hintEmail: hint
+      });
+      if (!res.token) return false;
+      if (!matchesExpectedEmail(res.email, settings.expectedEmail)) {
+        await disconnectGoogle();
+        throw new Error(`Unauthorized Google account: ${res.email || 'unknown'}`);
+      }
+    }
     await writeToGoogleDrive(data);
     return true;
   }
