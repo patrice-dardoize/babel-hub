@@ -1073,7 +1073,7 @@ function renderSettingsView() {
   renderTransferPane();
 }
 
-function openSettingsPage(tab = null, returnToSync = false) {
+function openSettingsPage(tab = null, returnToSync = false, focusProvider = null) {
   if (state.syncOpen) closeSyncView();
   if (tab) state.settingsTab = tab;
   state.settingsReturnToSync = Boolean(returnToSync);
@@ -1092,6 +1092,12 @@ function openSettingsPage(tab = null, returnToSync = false) {
 
   applyTranslations();
   renderSettingsView();
+
+  if (tab === 'storage' && focusProvider) {
+    const targetBadge = document.querySelector(`[data-set-provider="${focusProvider}"]`);
+    targetBadge?.scrollIntoView({ block: 'nearest' });
+    targetBadge?.focus({ preventScroll: true });
+  }
 }
 
 function closeSettingsPage() {
@@ -1130,6 +1136,30 @@ function normalizeSnapshotForCompare(snap) {
       previewImage: l.previewImage || ''
     }))
   });
+}
+
+function renderSyncIdentityHeader({ svg, title, subtitle, action, hint, unconfigured = false }) {
+  if (unconfigured) {
+    return `
+      <button type="button" class="sync-side-header-btn unconfigured" data-sync-action="${action}" title="${escapeHtml(hint)}" aria-label="${escapeHtml(`${title} — ${hint}`)}">
+        <div class="sync-side-icon unconfigured">${svg}</div>
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <div style="font-size:13.5px; font-weight:700;">${escapeHtml(title)}</div>
+          <div style="font-size:12.5px; color:var(--text-muted); max-width:260px;">${escapeHtml(subtitle)}</div>
+        </div>
+      </button>
+    `;
+  }
+  return `
+    <button type="button" class="sync-side-header sync-side-header-btn" data-sync-action="${action}" title="${escapeHtml(hint)}" aria-label="${escapeHtml(`${title} — ${hint}`)}">
+      <div class="sync-side-icon">${svg}</div>
+      <div style="min-width:0;">
+        <div style="font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(title)}</div>
+        <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(subtitle)}</div>
+      </div>
+      <span class="sync-side-chevron" aria-hidden="true">›</span>
+    </button>
+  `;
 }
 
 function renderSyncView() {
@@ -1201,13 +1231,13 @@ function renderSyncView() {
   const localCardHtml = `
     <div class="glass-card sync-side-card">
       <div style="display:flex; flex-direction:column; gap:12px;">
-        <div class="sync-side-header">
-          <div class="sync-side-icon">${browser.svg}</div>
-          <div style="min-width:0;">
-            <div style="font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(dict.syncBrowserSideTitle(browser.name))}</div>
-            <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(dict.syncLocalSideSub)}</div>
-          </div>
-        </div>
+        ${renderSyncIdentityHeader({
+          svg: browser.svg,
+          title: dict.syncBrowserSideTitle(browser.name),
+          subtitle: dict.syncLocalSideSub,
+          action: 'setup-local',
+          hint: dict.syncConfigureHint
+        })}
         <div class="sync-stats-list">
           <div class="sync-stat-row ${catDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncCatsLabel)}</span><span>${localCats}</span></div>
           <div class="sync-stat-row ${linkDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncLinksLabel)}</span><span>${localLinks}</span></div>
@@ -1222,25 +1252,31 @@ function renderSyncView() {
   if (prov === 'browser') {
     remoteCardHtml = `
       <div class="glass-card sync-side-card unconfigured" style="align-items:center; justify-content:center; text-align:center;">
-        <div class="sync-side-icon unconfigured">${remoteMeta.svg}</div>
-        <div style="display:flex; flex-direction:column; gap:4px;">
-          <div style="font-size:13.5px; font-weight:700;">${escapeHtml(dict.syncNoCloudTitle)}</div>
-          <div style="font-size:12.5px; color:var(--text-muted); max-width:260px;">${escapeHtml(dict.syncSubtitleNoRemote)}</div>
-        </div>
+        ${renderSyncIdentityHeader({
+          svg: remoteMeta.svg,
+          title: dict.syncNoCloudTitle,
+          subtitle: dict.syncSubtitleNoRemote,
+          action: 'setup',
+          hint: dict.syncConfigureHint,
+          unconfigured: true
+        })}
         <button type="button" class="glass-btn glass-btn-primary" data-sync-action="setup">${escapeHtml(dict.syncSetupBtn)}</button>
       </div>
     `;
   } else if (!state.syncLoading && !state.syncRemoteReady) {
     remoteCardHtml = `
       <div class="glass-card sync-side-card unconfigured" style="align-items:center; justify-content:center; text-align:center;">
-        <div class="sync-side-icon unconfigured">${remoteMeta.svg}</div>
-        <div style="display:flex; flex-direction:column; gap:4px;">
-          <div style="font-size:13.5px; font-weight:700;">${escapeHtml(remoteMeta.title)}</div>
-          <div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(dict.statusPending)}</div>
-        </div>
+        ${renderSyncIdentityHeader({
+          svg: remoteMeta.svg,
+          title: remoteMeta.title,
+          subtitle: dict.statusPending,
+          action: 'setup-remote',
+          hint: dict.syncConfigureHint,
+          unconfigured: true
+        })}
         <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">
           <button type="button" class="glass-btn glass-btn-primary" data-sync-action="connect">${escapeHtml(dict.syncConnectPickBtn)}</button>
-          <button type="button" class="glass-btn" data-sync-action="setup">${escapeHtml(dict.syncSetupBtn)}</button>
+          <button type="button" class="glass-btn" data-sync-action="setup-remote">${escapeHtml(dict.syncSetupBtn)}</button>
         </div>
       </div>
     `;
@@ -1248,13 +1284,13 @@ function renderSyncView() {
     remoteCardHtml = `
       <div class="glass-card sync-side-card">
         <div style="display:flex; flex-direction:column; gap:12px;">
-          <div class="sync-side-header">
-            <div class="sync-side-icon">${remoteMeta.svg}</div>
-            <div style="min-width:0;">
-              <div style="font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(remoteMeta.title)}</div>
-              <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(dict.syncRemoteSideSub)}</div>
-            </div>
-          </div>
+          ${renderSyncIdentityHeader({
+            svg: remoteMeta.svg,
+            title: remoteMeta.title,
+            subtitle: dict.syncRemoteSideSub,
+            action: 'setup-remote',
+            hint: dict.syncConfigureHint
+          })}
           <div class="sync-stats-list">
             <div class="sync-stat-row ${catDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncCatsLabel)}</span><span>${state.syncLoading ? '…' : remoteCats}</span></div>
             <div class="sync-stat-row ${linkDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncLinksLabel)}</span><span>${state.syncLoading ? '…' : remoteLinks}</span></div>
@@ -1466,6 +1502,10 @@ function wireEvents() {
         closeSyncView();
       } else if (action === 'setup') {
         openSettingsPage('storage', true);
+      } else if (action === 'setup-local') {
+        openSettingsPage('storage', true, 'browser');
+      } else if (action === 'setup-remote') {
+        openSettingsPage('storage', true, state.settings.provider || 'browser');
       } else if (action === 'connect') {
         const ok = await connectProviderOnly();
         if (ok) await refreshSyncComparison();

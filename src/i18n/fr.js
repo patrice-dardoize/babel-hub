@@ -119,6 +119,7 @@ export default {
   syncDiscardBtn: 'Annuler les modifications',
   syncCloseBtn: 'Fermer',
   syncSetupBtn: 'Choisir un fournisseur',
+  syncConfigureHint: 'Configurer cet emplacement',
   syncNoCloudTitle: 'Aucun Drive connecté',
   syncConnectPickBtn: 'Connecter / Choisir',
   syncNeverSaved: 'Jamais enregistré',

@@ -1899,6 +1899,59 @@ select {
   gap: 12px;
 }
 
+.sync-side-header-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 6px;
+  margin: -6px;
+  border-radius: 14px;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.sync-side-header-btn:hover,
+.sync-side-header-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  outline: none;
+}
+
+.sync-side-header-btn.unconfigured {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  gap: 10px;
+  padding: 10px;
+  margin: -4px 0;
+}
+
+.sync-side-chevron {
+  margin-left: auto;
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.sync-side-header-btn:hover .sync-side-chevron,
+.sync-side-header-btn:focus-visible .sync-side-chevron {
+  opacity: 0.95;
+  transform: translateX(2px);
+}
+
+:root[data-theme="light"] .sync-side-header-btn:hover,
+:root[data-theme="light"] .sync-side-header-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.42);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
 .sync-side-icon {
   width: 44px;
   height: 44px;

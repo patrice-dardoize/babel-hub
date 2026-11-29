@@ -119,6 +119,7 @@ export default {
   syncDiscardBtn: 'Discard changes',
   syncCloseBtn: 'Close',
   syncSetupBtn: 'Choose a provider',
+  syncConfigureHint: 'Configure this storage location',
   syncNoCloudTitle: 'No Drive connected',
   syncConnectPickBtn: 'Connect / Choose',
   syncNeverSaved: 'Never saved',
