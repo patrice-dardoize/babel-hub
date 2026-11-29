@@ -586,9 +586,9 @@ function renderLinks() {
                 ${l.previewImage ? '' : letter}
               </div>
               <div style="min-width:0; flex:1;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <span class="link-title">${escapeHtml(l.name)}</span>
-                  <span style="font-size:12px; color:var(--text-dim);">${escapeHtml(host)}</span>
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                  <span class="link-title" style="flex:0 1 auto; min-width:0;">${escapeHtml(l.name)}</span>
+                  <span style="font-size:12px; color:var(--text-dim); flex:1 999 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(host)}</span>
                 </div>
                 <div class="link-desc">${escapeHtml(l.description || l.url)}</div>
               </div>

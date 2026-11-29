@@ -1493,6 +1493,8 @@ label.glass-btn:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
   cursor: pointer;
 }
 
@@ -1557,6 +1559,7 @@ label.glass-btn:hover {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .form-label {
@@ -2521,23 +2524,51 @@ label.glass-btn:hover {
   }
 
   .topbar-row {
-    padding: 10px 12px;
-    gap: 8px;
+    padding: 9px 10px;
+    gap: 6px;
     flex-wrap: nowrap;
   }
 
   .brand {
-    gap: 7px;
+    gap: 6px;
     min-width: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .brand-app-icon,
+  .brand-app-icon img {
+    width: 28px;
+    height: 28px;
   }
 
   .brand-title {
-    font-size: 14.5px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  .status-pill {
+    padding: 3px 8px;
+    font-size: 11px;
+    gap: 4px;
+    min-width: 0;
+    max-width: 96px;
+  }
+
+  #storage-status-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .topbar-actions {
-    gap: 6px;
+    gap: 4px;
     flex-shrink: 0;
+  }
+
+  .topbar-actions .icon-btn {
+    width: 31px;
+    height: 31px;
   }
 
   .topbar #btn-install,
@@ -2572,11 +2603,30 @@ label.glass-btn:hover {
     display: flex;
   }
 
+  .settings-scroll-pane {
+    padding: 14px;
+    overflow-x: hidden;
+  }
+
+  .settings-pane .form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .list-card {
+    padding: 10px 10px;
+    gap: 8px;
+  }
+
+  .list-card .cat-badge {
+    display: none;
+  }
+
   .links-grid-tiles {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .links-grid-compact {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
