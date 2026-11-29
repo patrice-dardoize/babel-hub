@@ -1,21 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="45%" stop-color="#1e3a8a"/>
+    <linearGradient id="babel-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b132b"/>
+      <stop offset="50%" stop-color="#1e3a8a"/>
       <stop offset="100%" stop-color="#0d9488"/>
     </linearGradient>
-    <linearGradient id="glass" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.45)"/>
-      <stop offset="100%" stop-color="rgba(255,255,255,0.12)"/>
+    <linearGradient id="babel-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.68)"/>
+      <stop offset="50%" stop-color="rgba(125,211,252,0.35)"/>
+      <stop offset="100%" stop-color="rgba(196,181,253,0.55)"/>
     </linearGradient>
+    <clipPath id="babel-hex-clip">
+      <path d="M224 38 Q256 20 288 38 L442 126 Q474 144 474 180 L474 332 Q474 368 442 386 L288 474 Q256 492 224 474 L70 386 Q38 368 38 332 L38 180 Q38 144 70 126 Z"/>
+    </clipPath>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <circle cx="130" cy="130" r="110" fill="#38bdf8" opacity="0.35"/>
-  <circle cx="390" cy="380" r="130" fill="#a855f7" opacity="0.35"/>
-  <rect x="64" y="64" width="384" height="384" rx="88" fill="url(#glass)" stroke="rgba(255,255,255,0.45)" stroke-width="6"/>
-  <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M220 292a64 64 0 0 1 0-90l38-38a64 64 0 0 1 90 90l-22 22"/>
-    <path d="M292 220a64 64 0 0 1 0 90l-38 38a64 64 0 0 1-90-90l22-22"/>
+
+  <!-- Common Babel Underlay (soft hexagon Liquid Glass) -->
+  <g id="babel-underlay">
+    <g clip-path="url(#babel-hex-clip)">
+      <path d="M224 38 Q256 20 288 38 L442 126 Q474 144 474 180 L474 332 Q474 368 442 386 L288 474 Q256 492 224 474 L70 386 Q38 368 38 332 L38 180 Q38 144 70 126 Z" fill="url(#babel-bg)"/>
+      <circle cx="135" cy="130" r="145" fill="#38bdf8" opacity="0.34"/>
+      <circle cx="385" cy="390" r="155" fill="#a855f7" opacity="0.32"/>
+      <path d="M230 74 Q256 59 282 74 L412 148 Q438 163 438 192 L438 320 Q438 349 412 364 L282 438 Q256 453 230 438 L100 364 Q74 349 74 320 L74 192 Q74 163 100 148 Z" fill="rgba(255,255,255,0.09)" stroke="rgba(255,255,255,0.28)" stroke-width="5"/>
+    </g>
+    <path d="M224 38 Q256 20 288 38 L442 126 Q474 144 474 180 L474 332 Q474 368 442 386 L288 474 Q256 492 224 474 L70 386 Q38 368 38 332 L38 180 Q38 144 70 126 Z" fill="none" stroke="url(#babel-rim)" stroke-width="10"/>
+  </g>
+
+  <!-- Babel Hub Overlay (Hub Maillon) -->
+  <g id="babel-hub-overlay" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="256" r="106" stroke="rgba(255,255,255,0.32)" stroke-width="8" stroke-dasharray="18 16"/>
+    <circle cx="150" cy="256" r="14" fill="#38bdf8" stroke="#ffffff" stroke-width="6"/>
+    <circle cx="362" cy="256" r="14" fill="#34d399" stroke="#ffffff" stroke-width="6"/>
+    <g stroke-width="26">
+      <path d="M226 286a46 46 0 0 1 0-65l24-24a46 46 0 0 1 65 65l-13 13"/>
+      <path d="M286 226a46 46 0 0 1 0 65l-24 24a46 46 0 0 1-65-65l13-13"/>
+    </g>
   </g>
 </svg>
