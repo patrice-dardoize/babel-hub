@@ -139,17 +139,6 @@
           <button id="btn-mobile-add-cat" class="glass-pill mobile-cat-pill" type="button">+</button>
         </div>
 
-        <!-- MRU Strip -->
-        <section class="mru-panel glass-panel">
-          <div class="mru-header">
-            <span style="display:inline-flex; align-items:center; gap:6px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              <span id="lbl-mru-title">Récemment utilisés (MRU)</span>
-            </span>
-          </div>
-          <div id="mru-strip" class="mru-strip"></div>
-        </section>
-
         <!-- Links Container -->
         <section id="links-container" class="links-grid-tiles"></section>
       </main>
@@ -203,15 +192,20 @@
 
   <!-- Settings Modal -->
   <div id="settings-modal" class="modal-backdrop hidden">
-    <div class="modal-card glass-panel" style="max-width: 560px;">
+    <div class="modal-card glass-panel" style="max-width: 540px;">
       <div class="modal-header">
         <h2 id="lbl-settings-title" class="modal-title">Paramètres & Synchronisation</h2>
         <button id="btn-close-settings" class="icon-btn" type="button">✕</button>
       </div>
 
+      <div class="import-format-tabs">
+        <button class="glass-pill import-tab active" data-settings-tab="general" id="lbl-tab-general" type="button">Apparence</button>
+        <button class="glass-pill import-tab" data-settings-tab="storage" id="lbl-tab-storage" type="button">Stockage</button>
+        <button class="glass-pill import-tab" data-settings-tab="security" id="lbl-tab-security" type="button">Sécurité</button>
+      </div>
+
       <!-- Appearance & Language -->
-      <div class="settings-section">
-        <div id="lbl-tab-general" class="settings-section-title">Apparence & Langue</div>
+      <div id="settings-pane-general" class="settings-section">
 
         <div class="form-group">
           <label id="lbl-language" class="form-label" for="sel-lang">Langue de l’interface</label>
@@ -237,8 +231,7 @@
       </div>
 
       <!-- Storage & Cloud -->
-      <div class="settings-section">
-        <div id="lbl-tab-storage" class="settings-section-title">Stockage & Drive</div>
+      <div id="settings-pane-storage" class="settings-section hidden">
 
         <div class="form-group">
           <label id="lbl-provider" class="form-label" for="sel-provider">Destination des données</label>
@@ -270,8 +263,7 @@
       </div>
 
       <!-- Security & Identity -->
-      <div class="settings-section">
-        <div id="lbl-tab-security" class="settings-section-title">Sécurité & Identité</div>
+      <div id="settings-pane-security" class="settings-section hidden">
 
         <div class="form-group">
           <label id="lbl-expected-email" class="form-label" for="inp-expected-email">Email utilisateur attendu</label>

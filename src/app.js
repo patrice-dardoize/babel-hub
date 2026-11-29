@@ -36,10 +36,13 @@ const WALLPAPERS = [
   { id: 'wp-obsidian', key: 'obsidian', cls: 'wp-obsidian' }
 ];
 
+const RECENT_LIMIT = 10;
+
 const state = {
   settings: { ...DEFAULT_SETTINGS },
   data: null,
   activeCategory: 'all',
+  settingsTab: 'general',
   collapsedCats: new Set(),
   dragSourceCat: null,
   dragLinkId: null,
@@ -135,7 +138,6 @@ function applyTranslations() {
   $('lbl-view-list').textContent = dict.viewList;
   $('lbl-view-compact').textContent = dict.viewCompact;
   $('lbl-add-link').textContent = dict.addLink;
-  $('lbl-mru-title').textContent = dict.mruTitle;
   $('btn-lock').title = dict.lockApp;
   $('btn-sync').title = dict.syncNow;
   $('btn-settings').title = dict.settingsTitle;
@@ -202,9 +204,17 @@ function applyTranslations() {
   $('lbl-unlock-drive').textContent = dict.unlockWithDrive;
 }
 
+function getRecentLinks() {
+  return [...state.data.links]
+    .filter((l) => l.lastUsedAt)
+    .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
+    .slice(0, RECENT_LIMIT);
+}
+
 function renderCategories() {
   const dict = t();
   const links = state.data.links;
+  const recentCount = getRecentLinks().length;
   state.data.categories = ensureHierarchy(state.data.categories);
   const tree = buildCategoryTree(state.data.categories);
 
@@ -220,11 +230,19 @@ function renderCategories() {
   flattenVisible(tree);
 
   const allActive = state.activeCategory === 'all' ? 'active' : '';
+  const recentActive = state.activeCategory === 'recent' ? 'active' : '';
   const rootRow = `
     <div class="cat-btn ${allActive}" data-select-cat="all" data-drop-root="true" title="${escapeHtml(dict.categoryDropRootHint)}">
       <span class="cat-spacer"></span>
       <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(dict.allCategories)}</span>
       <span class="cat-count">${links.length}</span>
+    </div>
+    <div class="cat-btn ${recentActive}" data-select-cat="recent">
+      <span class="cat-spacer" style="display:inline-flex; align-items:center; justify-content:center;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </span>
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(dict.recentCategory)}</span>
+      <span class="cat-count">${recentCount}</span>
     </div>
   `;
 
@@ -264,6 +282,7 @@ function renderCategories() {
 
   const mobileItems = [
     { key: 'all', label: dict.allCategories, count: links.length },
+    { key: 'recent', label: `🕒 ${dict.recentCategory}`, count: recentCount },
     ...state.data.categories.map((c) => {
       const depth = c.split(' / ').length - 1;
       const prefix = depth > 0 ? `${'› '.repeat(depth)}` : '';
@@ -289,33 +308,6 @@ function renderCategories() {
   $('lbl-total-links').textContent = dict.linksCount(links.length);
 }
 
-function renderMru() {
-  const dict = t();
-  const sorted = [...state.data.links]
-    .filter((l) => l.lastUsedAt)
-    .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
-    .slice(0, 6);
-
-  const strip = $('mru-strip');
-  if (sorted.length === 0) {
-    strip.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">${escapeHtml(dict.mruEmpty)}</span>`;
-    return;
-  }
-
-  strip.innerHTML = sorted
-    .map((l, idx) => {
-      const fav = getFaviconUrl(l.url);
-      return `
-        <button class="glass-pill mru-chip" data-open-link="${escapeHtml(l.id)}" type="button">
-          <span class="mru-rank">${idx + 1}</span>
-          ${fav ? `<img class="favicon-img" src="${escapeHtml(fav)}" alt="" onerror="this.style.display='none'" />` : ''}
-          <span>${escapeHtml(l.name)}</span>
-        </button>
-      `;
-    })
-    .join('');
-}
-
 function renderLinks() {
   const dict = t();
   const q = $('search-input').value.trim().toLowerCase();
@@ -325,9 +317,12 @@ function renderLinks() {
     $(`view-${m}`).classList.toggle('active', state.settings.viewMode === m);
   });
 
-  const filtered = state.data.links.filter((l) => {
-    const matchCat = matchesCategoryFilter(l.category, state.activeCategory);
-    if (!matchCat) return false;
+  const baseLinks =
+    state.activeCategory === 'recent'
+      ? getRecentLinks()
+      : state.data.links.filter((l) => matchesCategoryFilter(l.category, state.activeCategory));
+
+  const filtered = baseLinks.filter((l) => {
     if (!q) return true;
     return (
       l.name.toLowerCase().includes(q) ||
@@ -446,7 +441,6 @@ function renderAll() {
   applyWallpaper();
   applyTranslations();
   renderCategories();
-  renderMru();
   renderLinks();
   updateStorageBadge();
 }
@@ -456,7 +450,10 @@ async function openLink(id) {
   if (!link) return;
   link.lastUsedAt = Date.now();
   window.open(link.url, '_blank', 'noopener,noreferrer');
-  renderMru();
+  renderCategories();
+  if (state.activeCategory === 'recent') {
+    renderLinks();
+  }
   await persistData();
 }
 
@@ -485,7 +482,11 @@ function openLinkModal(linkId = null) {
     $('inp-link-url').value = '';
     $('inp-link-desc').value = '';
     $('inp-link-img').value = '';
-    if (state.activeCategory !== 'all' && state.data.categories.includes(state.activeCategory)) {
+    if (
+      state.activeCategory !== 'all' &&
+      state.activeCategory !== 'recent' &&
+      state.data.categories.includes(state.activeCategory)
+    ) {
       sel.value = state.activeCategory;
     }
   }
@@ -667,6 +668,13 @@ function renderSettingsModal() {
   $('btn-disable-bio').classList.toggle('hidden', !state.settings.webauthnCredId);
   $('btn-register-bio').disabled = !isWebAuthnSupported();
   $('btn-clear-pin').classList.toggle('hidden', !state.settings.pinHash);
+
+  document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.settingsTab === state.settingsTab);
+  });
+  ['general', 'storage', 'security'].forEach((tab) => {
+    $(`settings-pane-${tab}`).classList.toggle('hidden', state.settingsTab !== tab);
+  });
 }
 
 function openSettingsModal() {
@@ -970,7 +978,7 @@ function wireEvents() {
   }
 
   function getLinkReorderInfo(e) {
-    if (!state.dragLinkId) return null;
+    if (!state.dragLinkId || state.activeCategory === 'recent') return null;
     const card = e.target.closest('[data-open-link]');
     if (!card) return null;
     const targetId = card.dataset.openLink;
@@ -1154,7 +1162,7 @@ function wireEvents() {
     if (!state.dragLinkId) return;
     const pill = e.target.closest('[data-select-cat]');
     clearDropIndicators();
-    if (!pill || pill.dataset.selectCat === 'all') return;
+    if (!pill || pill.dataset.selectCat === 'all' || pill.dataset.selectCat === 'recent') return;
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     pill.classList.add('drop-inside');
@@ -1167,7 +1175,7 @@ function wireEvents() {
     const linkId = state.dragLinkId;
     clearDropIndicators();
     state.dragLinkId = null;
-    if (pill && pill.dataset.selectCat !== 'all') {
+    if (pill && pill.dataset.selectCat !== 'all' && pill.dataset.selectCat !== 'recent') {
       await assignLinkCategory(linkId, pill.dataset.selectCat);
     }
   });
@@ -1206,6 +1214,21 @@ function wireEvents() {
   // Settings modal
   $('btn-settings').addEventListener('click', openSettingsModal);
   $('btn-close-settings').addEventListener('click', closeSettingsModal);
+  document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.settingsTab = btn.dataset.settingsTab;
+      renderSettingsModal();
+    });
+  });
+  $('settings-modal').addEventListener('click', (e) => {
+    if (e.target === $('settings-modal')) closeSettingsModal();
+  });
+  $('link-modal').addEventListener('click', (e) => {
+    if (e.target === $('link-modal')) closeLinkModal();
+  });
+  $('import-modal').addEventListener('click', (e) => {
+    if (e.target === $('import-modal')) closeImportModal();
+  });
   $('sel-lang').addEventListener('change', async (e) => {
     state.settings.lang = e.target.value;
     await persistSettings();

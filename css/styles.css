@@ -252,7 +252,9 @@ select {
   z-index: 2;
   max-width: 1360px;
   margin: 0 auto;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -260,6 +262,7 @@ select {
 }
 
 .topbar {
+  flex-shrink: 0;
   border-radius: var(--radius-xl);
   padding: 12px 16px;
   display: flex;
@@ -349,10 +352,12 @@ select {
 /* Main Workspace */
 .workspace {
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
   display: grid;
   grid-template-columns: var(--sidebar-width, 270px) 10px minmax(0, 1fr);
   gap: 4px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .sidebar-resizer {
@@ -390,8 +395,9 @@ select {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  position: sticky;
-  top: 16px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sidebar-header {
@@ -403,12 +409,17 @@ select {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .cat-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .cat-btn {
@@ -530,6 +541,17 @@ select {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+#links-container {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 4px;
 }
 
 /* Search + View Switcher + Add */
@@ -538,6 +560,7 @@ select {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .search-wrap {
@@ -1164,7 +1187,18 @@ select {
   }
 
   .workspace {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .main-col {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .mobile-cats {
+    flex-shrink: 0;
   }
 
   .sidebar,
