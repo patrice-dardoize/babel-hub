@@ -16,14 +16,14 @@
 }
 
 :root[data-theme="light"] {
-  --glass-bg: rgba(255, 255, 255, 0.58);
-  --glass-bg-hover: rgba(255, 255, 255, 0.76);
-  --glass-bg-strong: rgba(255, 255, 255, 0.84);
-  --glass-border: rgba(255, 255, 255, 0.78);
-  --glass-border-strong: rgba(255, 255, 255, 0.96);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-hover: rgba(255, 255, 255, 0.88);
+  --glass-bg-strong: rgba(255, 255, 255, 0.94);
+  --glass-border: rgba(15, 23, 42, 0.16);
+  --glass-border-strong: rgba(15, 23, 42, 0.28);
   --glass-shadow: 0 10px 34px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --glass-card-shadow: 0 6px 20px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --text-main: #090e1a;
+  --text-main: #020617;
   --text-muted: #1e293b;
   --text-dim: #334155;
 }
@@ -154,51 +154,52 @@ select {
 }
 
 :root[data-theme="light"] .glass-card {
-  background: rgba(255, 255, 255, 0.56);
-  border-color: rgba(255, 255, 255, 0.80);
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #020617;
 }
 
 :root[data-theme="light"] .glass-pill {
-  background: rgba(255, 255, 255, 0.62);
-  border-color: rgba(15, 23, 42, 0.20);
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.80);
+  border-color: rgba(15, 23, 42, 0.24);
+  color: #020617;
 }
 
 :root[data-theme="light"] .glass-pill:hover {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.96);
 }
 
 :root[data-theme="light"] .glass-pill.active {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(14, 165, 233, 0.72);
-  color: #090e1a;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+  background: rgba(224, 242, 254, 0.96);
+  border-color: #0284c7;
+  color: #0c4a6e;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.18);
 }
 
 :root[data-theme="light"] .transfer-mode-tabs {
-  background: rgba(15, 23, 42, 0.08);
-  border-color: rgba(15, 23, 42, 0.15);
+  background: rgba(15, 23, 42, 0.09);
+  border-color: rgba(15, 23, 42, 0.16);
 }
 
 :root[data-theme="light"] .transfer-mode-tabs .glass-pill:not(.active) {
   background: transparent;
   border-color: transparent;
-  color: #1e293b;
+  color: #020617;
 }
 
 :root[data-theme="light"] .transfer-mode-tabs .glass-pill:not(.active):hover {
-  background: rgba(255, 255, 255, 0.55);
-  color: #090e1a;
+  background: rgba(255, 255, 255, 0.65);
+  color: #020617;
 }
 
 :root[data-theme="light"] .glass-btn {
-  background: rgba(255, 255, 255, 0.72);
-  border-color: rgba(15, 23, 42, 0.22);
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.80);
+  border-color: rgba(15, 23, 42, 0.24);
+  color: #020617;
 }
 
 :root[data-theme="light"] .glass-btn:hover {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.96);
 }
 
 :root[data-theme="light"] .glass-btn-primary {
@@ -298,41 +299,42 @@ select {
 }
 
 :root[data-theme="light"] .settings-nav-btn {
-  color: #1e293b;
+  color: #020617;
 }
 
 :root[data-theme="light"] .settings-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.55);
-  color: #090e1a;
+  background: rgba(255, 255, 255, 0.65);
+  color: #020617;
 }
 
 :root[data-theme="light"] .settings-nav-btn.active {
-  background: rgba(255, 255, 255, 0.90);
-  border-color: rgba(14, 165, 233, 0.55);
-  color: #090e1a;
+  background: rgba(224, 242, 254, 0.96);
+  border-color: #0284c7;
+  color: #0c4a6e;
 }
 
 :root[data-theme="light"] .view-btn {
-  color: #1e293b;
+  color: #020617;
 }
 
 :root[data-theme="light"] .view-btn:hover,
 :root[data-theme="light"] .view-btn.active {
-  color: #090e1a;
+  color: #0c4a6e;
 }
 
 :root[data-theme="light"] .view-btn.active {
-  background: rgba(255, 255, 255, 0.90);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
+  background: rgba(224, 242, 254, 0.96);
+  box-shadow: 0 1px 4px rgba(2, 132, 199, 0.14);
 }
 
 :root[data-theme="light"] .provider-badge-card {
-  background: rgba(255, 255, 255, 0.56);
-  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.22);
+  color: #020617;
 }
 
 :root[data-theme="light"] .provider-badge-card:hover {
-  background: rgba(255, 255, 255, 0.80);
+  background: rgba(255, 255, 255, 0.96);
 }
 
 :root[data-theme="light"] .provider-badge-card.active.danger {
@@ -372,23 +374,23 @@ select {
 }
 
 :root[data-theme="light"] .icon-btn {
-  background: rgba(255, 255, 255, 0.66);
-  border-color: rgba(15, 23, 42, 0.18);
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.80);
+  border-color: rgba(15, 23, 42, 0.22);
+  color: #020617;
 }
 
 :root[data-theme="light"] .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.96);
 }
 
 :root[data-theme="light"] .icon-btn.active {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: rgba(14, 165, 233, 0.65);
-  color: #090e1a;
+  background: rgba(224, 242, 254, 0.96);
+  border-color: #0284c7;
+  color: #0c4a6e;
 }
 
 :root[data-theme="light"] .modal-card {
-  background: rgba(248, 250, 252, 0.90);
+  background: rgba(248, 250, 252, 0.92);
 }
 
 :root[data-theme="light"] .settings-section {
@@ -401,24 +403,24 @@ select {
 }
 
 :root[data-theme="light"] .settings-section-title {
-  color: #0f172a;
+  color: #020617;
 }
 
 :root[data-theme="light"] .import-example {
-  background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(15, 23, 42, 0.16);
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #020617;
 }
 
 :root[data-theme="light"] .pin-display,
 :root[data-theme="light"] .pin-key {
-  background: rgba(255, 255, 255, 0.74);
-  border-color: rgba(15, 23, 42, 0.18);
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(15, 23, 42, 0.22);
+  color: #020617;
 }
 
 :root[data-theme="light"] .pin-key:hover {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.96);
 }
 
 :root[data-theme="light"] .lock-screen {
@@ -426,23 +428,23 @@ select {
 }
 
 :root[data-theme="light"] .cat-btn {
-  color: #1e293b;
+  color: #020617;
 }
 
 :root[data-theme="light"] .cat-btn:hover {
-  background: rgba(255, 255, 255, 0.52);
-  color: #090e1a;
+  background: rgba(255, 255, 255, 0.65);
+  color: #020617;
 }
 
 :root[data-theme="light"] .cat-chevron:hover {
   background: rgba(15, 23, 42, 0.10);
-  color: #0f172a;
+  color: #020617;
 }
 
 :root[data-theme="light"] .cat-btn.active {
-  background: rgba(255, 255, 255, 0.90);
-  border-color: rgba(14, 165, 233, 0.55);
-  color: #090e1a;
+  background: rgba(224, 242, 254, 0.96);
+  border-color: #0284c7;
+  color: #0c4a6e;
 }
 
 :root[data-theme="light"] .cat-count,
