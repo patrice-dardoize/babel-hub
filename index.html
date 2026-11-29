@@ -391,6 +391,23 @@
     </div>
   </div>
 
+  <!-- Security Not Configured Modal -->
+  <div id="security-setup-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel" style="max-width:420px;">
+      <div class="modal-header">
+        <h2 id="lbl-sec-modal-title" class="modal-title">Verrouillage non configuré</h2>
+        <button id="btn-close-sec-modal" class="icon-btn" type="button">✕</button>
+      </div>
+      <p id="lbl-sec-modal-desc" style="margin:0; font-size:13.5px; color:var(--text-muted); line-height:1.5;">
+        Aucune option de sécurité (biométrie ou code PIN de secours) n’est encore configurée. Rendez-vous dans Sécurité &amp; Identité pour en activer au moins une.
+      </p>
+      <div class="modal-footer">
+        <button id="btn-sec-modal-close" class="glass-btn" type="button">Fermer</button>
+        <button id="btn-sec-modal-go" class="glass-btn glass-btn-primary" type="button">Configurer la sécurité</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Lock / Identity Screen -->
   <div id="lock-screen" class="lock-screen hidden">
     <div class="lock-card glass-panel">

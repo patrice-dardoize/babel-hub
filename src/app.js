@@ -263,6 +263,12 @@ function applyTranslations() {
   $('btn-cancel-link').textContent = dict.cancel;
   $('btn-save-link').textContent = dict.save;
 
+  // Security setup modal
+  $('lbl-sec-modal-title').textContent = dict.securityModalTitle;
+  $('lbl-sec-modal-desc').textContent = dict.securityModalDesc;
+  $('btn-sec-modal-close').textContent = dict.securityModalCloseBtn;
+  $('btn-sec-modal-go').textContent = dict.securityModalGoBtn;
+
   // Settings integrated navigation & panes
   $('lbl-back-links').textContent = state.settingsReturnToSync ? dict.backToSync : dict.backToLinks;
   $('lbl-mobile-back').textContent = state.settingsReturnToSync ? dict.backToSync : dict.backShort;
@@ -671,6 +677,15 @@ function closeLinkModal() {
   state.editingLinkId = null;
   if (state.openDropdown === 'linkCat') state.openDropdown = null;
   $('link-modal').classList.add('hidden');
+}
+
+function openSecuritySetupModal() {
+  $('security-setup-modal').classList.remove('hidden');
+  $('btn-sec-modal-go').focus();
+}
+
+function closeSecuritySetupModal() {
+  $('security-setup-modal').classList.add('hidden');
 }
 
 async function handleFetchPreview() {
@@ -2170,10 +2185,19 @@ function wireEvents() {
   // Lock screen
   $('btn-lock').addEventListener('click', () => {
     if (!state.settings.webauthnCredId && !state.settings.pinHash) {
-      openSettingsPage('security');
+      openSecuritySetupModal();
       return;
     }
     showLockScreen();
+  });
+  $('btn-close-sec-modal').addEventListener('click', closeSecuritySetupModal);
+  $('btn-sec-modal-close').addEventListener('click', closeSecuritySetupModal);
+  $('security-setup-modal').addEventListener('click', (e) => {
+    if (e.target === $('security-setup-modal')) closeSecuritySetupModal();
+  });
+  $('btn-sec-modal-go').addEventListener('click', () => {
+    closeSecuritySetupModal();
+    openSettingsPage('security');
   });
   $('btn-unlock-bio').addEventListener('click', tryUnlockBiometric);
   $('btn-unlock-drive').addEventListener('click', async () => {
@@ -2200,6 +2224,10 @@ function wireEvents() {
       state.openDropdown = null;
       if (state.settingsOpen) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
+      return;
+    }
+    if (!$('security-setup-modal').classList.contains('hidden')) {
+      closeSecuritySetupModal();
       return;
     }
     if (!$('link-modal').classList.contains('hidden')) {
