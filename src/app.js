@@ -904,6 +904,11 @@ function wireEvents() {
     mobileCats.querySelectorAll('.drop-inside').forEach((el) => {
       el.classList.remove('drop-inside');
     });
+    linksContainer
+      .querySelectorAll('.drop-link-before, .drop-link-after, .drop-link-before-x, .drop-link-after-x')
+      .forEach((el) => {
+        el.classList.remove('drop-link-before', 'drop-link-after', 'drop-link-before-x', 'drop-link-after-x');
+      });
   }
 
   function resetHoverExpand() {
@@ -954,6 +959,37 @@ function wireEvents() {
     showToast(t().linkMovedToCategory(link.name, getCategoryLeaf(targetPath)));
   }
 
+  function getLinkReorderInfo(e) {
+    if (!state.dragLinkId) return null;
+    const card = e.target.closest('[data-open-link]');
+    if (!card) return null;
+    const targetId = card.dataset.openLink;
+    if (!targetId || targetId === state.dragLinkId) return null;
+
+    const rect = card.getBoundingClientRect();
+    const isVertical = state.settings.viewMode === 'list';
+    const ratio = isVertical
+      ? (e.clientY - rect.top) / Math.max(rect.height, 1)
+      : (e.clientX - rect.left) / Math.max(rect.width, 1);
+    const position = ratio < 0.5 ? 'before' : 'after';
+    return { el: card, targetId, position, isVertical };
+  }
+
+  async function reorderLink(sourceId, targetId, position) {
+    const srcIdx = state.data.links.findIndex((l) => l.id === sourceId);
+    if (srcIdx === -1) return;
+    const [moved] = state.data.links.splice(srcIdx, 1);
+    const tgtIdx = state.data.links.findIndex((l) => l.id === targetId);
+    if (tgtIdx === -1) {
+      state.data.links.splice(srcIdx, 0, moved);
+      return;
+    }
+    const insertIdx = position === 'after' ? tgtIdx + 1 : tgtIdx;
+    state.data.links.splice(insertIdx, 0, moved);
+    renderLinks();
+    await persistData();
+  }
+
   linksContainer.addEventListener('dragstart', (e) => {
     if (e.target.closest('button')) {
       e.preventDefault();
@@ -968,6 +1004,38 @@ function wireEvents() {
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', `link:${state.dragLinkId}`);
     }
+  });
+
+  linksContainer.addEventListener('dragover', (e) => {
+    const info = getLinkReorderInfo(e);
+    clearDropIndicators();
+    if (!info) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    const cls = info.isVertical
+      ? info.position === 'before'
+        ? 'drop-link-before'
+        : 'drop-link-after'
+      : info.position === 'before'
+      ? 'drop-link-before-x'
+      : 'drop-link-after-x';
+    info.el.classList.add(cls);
+  });
+
+  linksContainer.addEventListener('dragleave', (e) => {
+    if (!linksContainer.contains(e.relatedTarget)) {
+      clearDropIndicators();
+    }
+  });
+
+  linksContainer.addEventListener('drop', async (e) => {
+    const info = getLinkReorderInfo(e);
+    if (!info) return;
+    e.preventDefault();
+    const sourceId = state.dragLinkId;
+    clearDropIndicators();
+    state.dragLinkId = null;
+    await reorderLink(sourceId, info.targetId, info.position);
   });
 
   linksContainer.addEventListener('dragend', () => {
