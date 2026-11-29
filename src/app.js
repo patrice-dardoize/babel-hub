@@ -462,7 +462,14 @@ function renderLinks() {
       : 'links-grid-compact';
 
   if (filtered.length === 0) {
-    container.innerHTML = `<div class="empty-state glass-panel">${escapeHtml(dict.emptyLinks)}</div>`;
+    const msg = q ? dict.emptySearch : dict.emptyLinks;
+    const badge = !q
+      ? `<button type="button" class="glass-btn glass-btn-primary empty-state-badge" data-empty-add-link="true">
+           <span>+</span>
+           <span>${escapeHtml(dict.newLinkBadge)}</span>
+         </button>`
+      : '';
+    container.innerHTML = `<div class="empty-state glass-panel"><span>${escapeHtml(msg)}</span>${badge}</div>`;
     return;
   }
 
@@ -817,6 +824,127 @@ function renderTransferPane() {
   }
 }
 
+function detectBrowserInfo(dict) {
+  const ua = navigator.userAgent || '';
+  if (/Edg\//i.test(ua)) {
+    return {
+      name: 'Edge',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M20.5 13.5c0 4.4-3.8 8-8.5 8-4.7 0-8.5-3.6-8.5-8 0-4.9 4.2-9 9.5-9 3.6 0 6.8 2 8.2 5-.9-1.2-2.7-2-4.7-2-3 0-5.4 2-5.4 4.5 0 2.1 1.7 3.8 4 4.3-1.4-.5-2.3-1.6-2.3-2.9 0-1.6 1.4-2.9 3.2-2.9 2.4 0 4.5 1.3 4.5 3z" fill="#38bdf8"/></svg>'
+    };
+  }
+  if (/OPR\/|Opera/i.test(ua)) {
+    return {
+      name: 'Opera',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="8" ry="9.5" stroke="#fb7185" stroke-width="3.2"/></svg>'
+    };
+  }
+  if (/Firefox\//i.test(ua)) {
+    return {
+      name: 'Firefox',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" fill="#6366f1"/><path d="M18 7.5c1 2.2.8 5.2-.8 7.4-2 2.8-5.8 3.6-8.8 2.1-2.5-1.2-4-4-3.6-6.8.5 1.8 1.9 3.1 3.7 3.4 2.3.4 4.4-1.2 4.8-3.4.3-1.7-.4-3.3-1.6-4.3 2.4-.2 4.9.4 6.3 1.6z" fill="#fb923c"/></svg>'
+    };
+  }
+  if (/Chrome\/|CriOS\//i.test(ua)) {
+    return {
+      name: 'Chrome',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 0 1 7.8 4.5H12a4.5 4.5 0 0 0-3.9 2.25L4.2 7.5A9 9 0 0 1 12 3z" fill="#ef4444"/><path d="M4.2 7.5 8.1 9.75A4.5 4.5 0 0 0 12 16.5l-3.9 3.9A9 9 0 0 1 4.2 7.5z" fill="#22c55e"/><path d="M19.8 7.5A9 9 0 0 1 8.1 20.4L12 16.5a4.5 4.5 0 0 0 0-9h7.8z" fill="#facc15"/><circle cx="12" cy="12" r="3.4" fill="#38bdf8" stroke="#fff" stroke-width="1.2"/></svg>'
+    };
+  }
+  if (/Safari\//i.test(ua)) {
+    return {
+      name: 'Safari',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#0ea5e9"/><polygon points="15.5,8.5 13,13 8.5,15.5 11,11" fill="#fff"/></svg>'
+    };
+  }
+  return {
+    name: dict.providerBrowserGeneric,
+    svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>'
+  };
+}
+
+function detectOsInfo(dict) {
+  const ua = navigator.userAgent || '';
+  if (/Android/i.test(ua)) {
+    return {
+      name: 'Android',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#34d399"><path d="M7.5 9.5A4.5 4.5 0 0 1 12 5a4.5 4.5 0 0 1 4.5 4.5V10h-9v-.5zm1.3-5L7.6 3.2a.5.5 0 1 1 .7-.7l1.3 1.4A4.7 4.7 0 0 1 12 3.5c.9 0 1.7.2 2.4.4l1.3-1.4a.5.5 0 1 1 .7.7l-1.2 1.3A4.8 4.8 0 0 1 17.5 9v1.5H6.5V9c0-1.9.9-3.5 2.3-4.5zM10 7.7a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4zm4 0a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4zM6.5 11.5h11V17a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 17v-5.5z"/></svg>'
+    };
+  }
+  if (/Win/i.test(ua)) {
+    return {
+      name: 'Windows',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#38bdf8"><path d="M3 5.5 10.8 4.4v7H3v-5.9zm8.8-1.2L21 3v8.4h-9.2V4.3zM3 12.6h7.8v7L3 18.5v-5.9zm8.8 0H21V21l-9.2-1.3v-7.1z"/></svg>'
+    };
+  }
+  if (/Mac|iPhone|iPad|iPod/i.test(ua)) {
+    return {
+      name: 'Apple',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.7 0-1.6-.7-2.7-.7-1.4 0-2.7.8-3.4 2-1.5 2.5-.4 6.2 1 8.2.7 1 1.5 2.1 2.6 2 1 0 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.7 1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4 0 0-2.3-.9-2.3-3.1zM14.4 6.5c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.5-1.2z"/></svg>'
+    };
+  }
+  return {
+    name: dict.providerDeviceGeneric,
+    svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>'
+  };
+}
+
+function renderProviderBadges() {
+  const dict = t();
+  const host = $('provider-badges-grid');
+  if (!host) return;
+
+  const browser = detectBrowserInfo(dict);
+  const os = detectOsInfo(dict);
+  const current = state.settings.provider || 'browser';
+
+  const cards = [
+    {
+      id: 'browser',
+      title: dict.providerTitleBrowser(browser.name),
+      sub: dict.providerSubBrowser,
+      tone: 'danger',
+      svg: browser.svg
+    },
+    {
+      id: 'localFile',
+      title: dict.providerTitleLocalFile(os.name),
+      sub: dict.providerSubLocal,
+      tone: 'danger',
+      svg: os.svg
+    },
+    {
+      id: 'googleDrive',
+      title: 'Google Drive',
+      sub: dict.providerSubDrive,
+      tone: 'ok',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8.5 4h7l5 8.5h-7L8.5 4z" fill="#facc15"/><path d="M3.5 12.5 8.5 4l3.5 6-5 8.5-3.5-6z" fill="#22c55e"/><path d="M7 18.5h13.5l-3.5-6H10.5L7 18.5z" fill="#3b82f6"/></svg>'
+    },
+    {
+      id: 'oneDrive',
+      title: 'Microsoft OneDrive',
+      sub: dict.providerSubOneDrive,
+      tone: 'ok',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9.5 18H18a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 9 9.5a4.5 4.5 0 0 0 .5 8.5z" fill="#38bdf8"/><path d="M7 18h8.5a3 3 0 0 0 0-6h-.4A4.5 4.5 0 0 0 6.5 13 2.5 2.5 0 0 0 7 18z" fill="#0284c7" opacity="0.85"/></svg>'
+    }
+  ];
+
+  host.innerHTML = cards
+    .map((c) => {
+      const isActive = current === c.id;
+      return `
+        <button type="button" class="provider-badge-card ${c.tone} ${isActive ? 'active' : ''}" data-set-provider="${c.id}">
+          <div class="provider-badge-icon">${c.svg}</div>
+          <div class="provider-badge-meta">
+            <div class="provider-badge-title">${escapeHtml(c.title)}</div>
+            <div class="provider-badge-sub">${escapeHtml(c.sub)}</div>
+          </div>
+          ${isActive ? `<span class="provider-badge-check ${c.tone}">✓</span>` : ''}
+        </button>
+      `;
+    })
+    .join('');
+}
+
 function renderSettingsDropdowns() {
   const dict = t();
   const detected = resolveLocale('auto');
@@ -842,23 +970,12 @@ function renderSettingsDropdowns() {
     ],
     state.settings.lang || 'auto'
   );
-
-  renderGlassDropdown(
-    'dd-provider',
-    'provider',
-    [
-      { value: 'browser', label: dict.providerBrowserOnly },
-      { value: 'localFile', label: dict.providerLocalFile },
-      { value: 'googleDrive', label: dict.providerGoogleDrive },
-      { value: 'oneDrive', label: dict.providerOneDrive }
-    ],
-    state.settings.provider || 'browser'
-  );
 }
 
 function renderSettingsView() {
   const dict = t();
   renderSettingsDropdowns();
+  renderProviderBadges();
 
   const wpTiles = WALLPAPERS.map((w) => {
     const active = !state.settings.customWallpaper && state.settings.wallpaper === w.id ? 'active' : '';
@@ -1087,15 +1204,27 @@ function wireEvents() {
         state.settings.lang = val;
         await persistSettings();
         renderAll();
-      } else if (id === 'provider') {
-        state.settings.provider = val;
-        await persistSettings();
-        renderSettingsView();
-        await updateStorageBadge();
       } else if (id === 'linkCat') {
         state.modalLinkCategory = val;
         renderLinkCategoryDropdown();
       }
+      return;
+    }
+
+    const providerBadge = e.target.closest('[data-set-provider]');
+    if (providerBadge) {
+      e.stopPropagation();
+      state.settings.provider = providerBadge.dataset.setProvider;
+      await persistSettings();
+      renderSettingsView();
+      await updateStorageBadge();
+      return;
+    }
+
+    const emptyAddBtn = e.target.closest('[data-empty-add-link]');
+    if (emptyAddBtn) {
+      e.stopPropagation();
+      openLinkModal(null);
       return;
     }
 
