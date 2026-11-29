@@ -1767,6 +1767,14 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost')) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !swReloaded) {
+        swReloaded = true;
+        location.reload();
+      }
+    });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
