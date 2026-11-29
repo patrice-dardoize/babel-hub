@@ -55,7 +55,7 @@
         </div>
 
         <div class="topbar-actions">
-          <button id="btn-install" class="glass-btn hidden" type="button">
+          <button id="btn-install" class="glass-btn" type="button">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span id="lbl-install">Installer l’appli</span>
           </button>
@@ -404,6 +404,61 @@
       <div class="modal-footer">
         <button id="btn-sec-modal-close" class="glass-btn" type="button">Fermer</button>
         <button id="btn-sec-modal-go" class="glass-btn glass-btn-primary" type="button">Configurer la sécurité</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install App Modal (Windows / Android QR) -->
+  <div id="install-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 id="lbl-install-modal-title" class="modal-title">Installer Babel Hub</h2>
+        <button id="btn-close-install-modal" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <p id="lbl-install-modal-desc" style="margin:0; font-size:13px; color:var(--text-muted); line-height:1.45;">
+        Choisissez l’appareil sur lequel installer l’application :
+      </p>
+
+      <div class="install-target-grid">
+        <button id="btn-install-target-win" class="install-target-btn active" data-install-target="windows" type="button">
+          <span class="install-target-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#38bdf8"><path d="M3 5.5 10.8 4.4v7H3v-5.9zm8.8-1.2L21 3v8.4h-9.2V4.3zM3 12.6h7.8v7L3 18.5v-5.9zm8.8 0H21V21l-9.2-1.3v-7.1z"/></svg>
+          </span>
+          <span class="install-target-meta">
+            <strong id="lbl-install-win-title">Windows</strong>
+            <small id="lbl-install-win-sub">Cet ordinateur</small>
+          </span>
+        </button>
+
+        <button id="btn-install-target-and" class="install-target-btn" data-install-target="android" type="button">
+          <span class="install-target-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#34d399"><path d="M7.5 9.5A4.5 4.5 0 0 1 12 5a4.5 4.5 0 0 1 4.5 4.5V10h-9v-.5zm1.3-5L7.6 3.2a.5.5 0 1 1 .7-.7l1.3 1.4A4.7 4.7 0 0 1 12 3.5c.9 0 1.7.2 2.4.4l1.3-1.4a.5.5 0 1 1 .7.7l-1.2 1.3A4.8 4.8 0 0 1 17.5 9v1.5H6.5V9c0-1.9.9-3.5 2.3-4.5zM10 7.7a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4zm4 0a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4zM6.5 11.5h11V17a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 17v-5.5z"/></svg>
+          </span>
+          <span class="install-target-meta">
+            <strong id="lbl-install-and-title">Android</strong>
+            <small id="lbl-install-and-sub">Téléphone / tablette</small>
+          </span>
+        </button>
+      </div>
+
+      <!-- Windows Install Pane -->
+      <div id="install-pane-windows" class="settings-subsection">
+        <div id="lbl-install-win-note" style="font-size:13px; color:var(--text-muted); line-height:1.5;"></div>
+        <div class="modal-footer">
+          <button id="btn-install-win-close" class="glass-btn" type="button">Fermer</button>
+          <button id="btn-install-win-go" class="glass-btn glass-btn-primary" type="button">Installer sur Windows</button>
+        </div>
+      </div>
+
+      <!-- Android QR Install Pane -->
+      <div id="install-pane-android" class="settings-subsection hidden" style="align-items:center; text-align:center;">
+        <div id="install-qr-box" class="install-qr-box"></div>
+        <div id="lbl-install-and-note" style="font-size:12.5px; color:var(--text-muted); line-height:1.5; max-width:360px;"></div>
+        <div class="modal-footer" style="width:100%; justify-content:space-between; flex-wrap:wrap;">
+          <button id="btn-install-copy-url" class="glass-btn" type="button">Copier le lien</button>
+          <button id="btn-install-modal-close" class="glass-btn" type="button">Fermer</button>
+        </div>
       </div>
     </div>
   </div>

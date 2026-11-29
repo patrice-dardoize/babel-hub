@@ -15,6 +15,7 @@ import { downloadExportFile, importByFormat } from './core/dataImport.js';
 import { hashPin, verifyPinHash } from './core/crypto.js';
 import { createSeedData, DEFAULT_SETTINGS, kvGet, kvSet } from './core/db.js';
 import { fetchLinkPreview, getFaviconUrl, getHost, normalizeUrl, pickTint } from './core/preview.js';
+import { renderQrSvg } from './core/qr.js';
 import { getDictionary, LOCALES, resolveLocale } from './i18n/index.js';
 import {
   connectStorageProvider,
@@ -69,7 +70,8 @@ const state = {
   transferFormat: 'txt',
   locked: false,
   pinEntry: '',
-  deferredInstallPrompt: null
+  deferredInstallPrompt: null,
+  installTarget: 'windows'
 };
 
 const $ = (id) => document.getElementById(id);
@@ -268,6 +270,20 @@ function applyTranslations() {
   $('lbl-sec-modal-desc').textContent = dict.securityModalDesc;
   $('btn-sec-modal-close').textContent = dict.securityModalCloseBtn;
   $('btn-sec-modal-go').textContent = dict.securityModalGoBtn;
+
+  // Install modal
+  $('lbl-install-modal-title').textContent = dict.installModalTitle;
+  $('lbl-install-modal-desc').textContent = dict.installModalDesc;
+  $('lbl-install-win-title').textContent = dict.installWinTitle;
+  $('lbl-install-win-sub').textContent = dict.installWinSub;
+  $('lbl-install-and-title').textContent = dict.installAndTitle;
+  $('lbl-install-and-sub').textContent = dict.installAndSub;
+  $('btn-install-win-go').textContent = dict.installWinBtn;
+  $('btn-install-win-close').textContent = dict.securityModalCloseBtn;
+  $('lbl-install-and-note').textContent = dict.installAndNote;
+  $('btn-install-copy-url').textContent = dict.installCopyBtn;
+  $('btn-install-modal-close').textContent = dict.securityModalCloseBtn;
+  if (!$('install-modal').classList.contains('hidden')) renderInstallModal();
 
   // Settings integrated navigation & panes
   $('lbl-back-links').textContent = state.settingsReturnToSync ? dict.backToSync : dict.backToLinks;
@@ -686,6 +702,47 @@ function openSecuritySetupModal() {
 
 function closeSecuritySetupModal() {
   $('security-setup-modal').classList.add('hidden');
+}
+
+function getInstallAppUrl() {
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
+function renderInstallModal() {
+  const dict = t();
+  const target = state.installTarget === 'android' ? 'android' : 'windows';
+  $('btn-install-target-win').classList.toggle('active', target === 'windows');
+  $('btn-install-target-and').classList.toggle('active', target === 'android');
+  $('install-pane-windows').classList.toggle('hidden', target !== 'windows');
+  $('install-pane-android').classList.toggle('hidden', target !== 'android');
+
+  const hasPrompt = Boolean(state.deferredInstallPrompt);
+  $('lbl-install-win-note').textContent = hasPrompt ? dict.installWinReadyNote : dict.installWinManualNote;
+  $('btn-install-win-go').disabled = !hasPrompt;
+  $('btn-install-win-go').classList.toggle('hidden', !hasPrompt);
+
+  if (target === 'android') {
+    const url = getInstallAppUrl();
+    const box = $('install-qr-box');
+    if (box.dataset.qrUrl !== url) {
+      box.innerHTML = renderQrSvg(url, 196);
+      box.dataset.qrUrl = url;
+    }
+  }
+}
+
+function openInstallModal() {
+  const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches;
+  state.installTarget = state.deferredInstallPrompt || !isStandalone ? 'windows' : 'android';
+  if (!state.deferredInstallPrompt && isStandalone) {
+    state.installTarget = 'android';
+  }
+  renderInstallModal();
+  $('install-modal').classList.remove('hidden');
+}
+
+function closeInstallModal() {
+  $('install-modal').classList.add('hidden');
 }
 
 async function handleFetchPreview() {
@@ -2226,6 +2283,10 @@ function wireEvents() {
       renderLinkCategoryDropdown();
       return;
     }
+    if (!$('install-modal').classList.contains('hidden')) {
+      closeInstallModal();
+      return;
+    }
     if (!$('security-setup-modal').classList.contains('hidden')) {
       closeSecuritySetupModal();
       return;
@@ -2242,18 +2303,41 @@ function wireEvents() {
     }
   });
 
-  // PWA install prompt
+  // PWA install prompt & Install modal (Windows / Android QR)
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     state.deferredInstallPrompt = e;
-    $('btn-install').classList.remove('hidden');
+    if (!$('install-modal').classList.contains('hidden')) renderInstallModal();
   });
-  $('btn-install').addEventListener('click', async () => {
+  $('btn-install').addEventListener('click', openInstallModal);
+  $('btn-close-install-modal').addEventListener('click', closeInstallModal);
+  $('btn-install-win-close').addEventListener('click', closeInstallModal);
+  $('btn-install-modal-close').addEventListener('click', closeInstallModal);
+  $('install-modal').addEventListener('click', (e) => {
+    if (e.target === $('install-modal')) closeInstallModal();
+  });
+  document.querySelectorAll('[data-install-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.installTarget = btn.dataset.installTarget;
+      renderInstallModal();
+    });
+  });
+  $('btn-install-win-go').addEventListener('click', async () => {
     if (!state.deferredInstallPrompt) return;
     state.deferredInstallPrompt.prompt();
     await state.deferredInstallPrompt.userChoice;
     state.deferredInstallPrompt = null;
-    $('btn-install').classList.add('hidden');
+    renderInstallModal();
+    closeInstallModal();
+  });
+  $('btn-install-copy-url').addEventListener('click', async () => {
+    const url = getInstallAppUrl();
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(t().installCopiedToast);
+    } catch {
+      showToast(url);
+    }
   });
 }
 
