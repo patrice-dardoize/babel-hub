@@ -259,17 +259,7 @@
           <div id="lbl-kdrive-note" style="font-size:12px; color:var(--text-muted);"></div>
         </div>
 
-        <!-- Google Drive Client ID -->
-        <div id="panel-google-drive" class="form-group hidden">
-          <label id="lbl-google-cid" class="form-label" for="inp-google-cid">Google OAuth Client ID</label>
-          <input id="inp-google-cid" class="glass-input" type="text" placeholder="123456-xxx.apps.googleusercontent.com" />
-        </div>
-
-        <!-- OneDrive Client ID -->
-        <div id="panel-onedrive" class="form-group hidden">
-          <label id="lbl-onedrive-cid" class="form-label" for="inp-onedrive-cid">Microsoft Azure App Client ID</label>
-          <input id="inp-onedrive-cid" class="glass-input" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
-        </div>
+        <div id="lbl-drive-ready-note" class="hidden" style="font-size:12px; color:var(--text-muted);"></div>
 
         <div class="form-row" style="flex-wrap:wrap;">
           <button id="btn-connect-drive" class="glass-btn glass-btn-primary hidden" type="button">Connecter / Vérifier</button>
@@ -277,6 +267,20 @@
           <button id="btn-export-json" class="glass-btn" type="button">Exporter .json</button>
           <button id="btn-open-import" class="glass-btn" type="button">Importer</button>
         </div>
+
+        <details id="advanced-oauth-details" class="hidden" style="font-size:12px;">
+          <summary id="lbl-advanced-oauth" style="cursor:pointer; color:var(--text-muted); user-select:none;">Options avancées (Client ID personnalisé)</summary>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+            <div id="panel-google-drive" class="form-group hidden">
+              <label id="lbl-google-cid" class="form-label" for="inp-google-cid">Google OAuth Client ID</label>
+              <input id="inp-google-cid" class="glass-input" type="text" placeholder="Optionnel : remplace le Client ID intégré" />
+            </div>
+            <div id="panel-onedrive" class="form-group hidden">
+              <label id="lbl-onedrive-cid" class="form-label" for="inp-onedrive-cid">Microsoft Azure App Client ID</label>
+              <input id="inp-onedrive-cid" class="glass-input" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+            </div>
+          </div>
+        </details>
       </div>
 
       <!-- Security & Identity -->

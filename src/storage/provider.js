@@ -1,4 +1,5 @@
 import { matchesExpectedEmail } from '../auth/auth.js';
+import { APP_CONFIG } from '../config.js';
 import {
   connectGoogle,
   disconnectGoogle,
@@ -23,7 +24,8 @@ import {
 
 export async function connectStorageProvider(settings) {
   if (settings.provider === 'googleDrive') {
-    const email = await connectGoogle(settings.googleClientId);
+    const clientId = settings.googleClientId || APP_CONFIG.googleClientId;
+    const email = await connectGoogle(clientId);
     if (!matchesExpectedEmail(email, settings.expectedEmail)) {
       disconnectGoogle();
       return { ok: false, reason: 'email_mismatch', email };
@@ -32,7 +34,8 @@ export async function connectStorageProvider(settings) {
   }
 
   if (settings.provider === 'oneDrive') {
-    const email = await connectOneDrive(settings.oneDriveClientId);
+    const clientId = settings.oneDriveClientId || APP_CONFIG.oneDriveClientId;
+    const email = await connectOneDrive(clientId);
     if (!matchesExpectedEmail(email, settings.expectedEmail)) {
       disconnectOneDrive();
       return { ok: false, reason: 'email_mismatch', email };

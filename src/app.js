@@ -1,4 +1,5 @@
 import { isWebAuthnSupported, registerBiometric, verifyBiometric } from './auth/auth.js';
+import { APP_CONFIG } from './config.js';
 import {
   buildCategoryTree,
   deleteCategoryPath,
@@ -165,6 +166,7 @@ function applyTranslations() {
   $('lbl-kdrive-note').textContent = dict.providerKDriveNote;
   $('lbl-google-cid').textContent = dict.googleClientIdLabel;
   $('lbl-onedrive-cid').textContent = dict.oneDriveClientIdLabel;
+  $('lbl-advanced-oauth').textContent = dict.advancedOauthTitle;
   $('btn-connect-drive').textContent = dict.connectDrive;
   $('btn-disconnect-drive').textContent = dict.disconnectDrive;
   $('btn-export-json').textContent = dict.exportJson;
@@ -648,11 +650,27 @@ function renderSettingsModal() {
   $('inp-expected-email').value = state.settings.expectedEmail || '';
 
   const prov = state.settings.provider;
+  const isOAuth = prov === 'googleDrive' || prov === 'oneDrive';
+  const hasGoogleId = Boolean(state.settings.googleClientId || APP_CONFIG.googleClientId);
+  const hasOneDriveId = Boolean(state.settings.oneDriveClientId || APP_CONFIG.oneDriveClientId);
+
   $('panel-local-file').classList.toggle('hidden', prov !== 'localFile');
+  $('advanced-oauth-details').classList.toggle('hidden', !isOAuth);
   $('panel-google-drive').classList.toggle('hidden', prov !== 'googleDrive');
   $('panel-onedrive').classList.toggle('hidden', prov !== 'oneDrive');
-  $('btn-connect-drive').classList.toggle('hidden', prov !== 'googleDrive' && prov !== 'oneDrive');
-  $('btn-disconnect-drive').classList.toggle('hidden', prov !== 'googleDrive' && prov !== 'oneDrive');
+  $('btn-connect-drive').classList.toggle('hidden', !isOAuth);
+  $('btn-disconnect-drive').classList.toggle('hidden', !isOAuth);
+
+  const noteEl = $('lbl-drive-ready-note');
+  if (prov === 'googleDrive') {
+    noteEl.textContent = hasGoogleId ? dict.oauthReadyNote : '';
+    noteEl.classList.toggle('hidden', !hasGoogleId);
+  } else if (prov === 'oneDrive') {
+    noteEl.textContent = hasOneDriveId ? dict.oauthReadyNote : dict.oneDriveNotConfiguredNote;
+    noteEl.classList.remove('hidden');
+  } else {
+    noteEl.classList.add('hidden');
+  }
 
   $('btn-disable-bio').classList.toggle('hidden', !state.settings.webauthnCredId);
   $('btn-register-bio').disabled = !isWebAuthnSupported();
