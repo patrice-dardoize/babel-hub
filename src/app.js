@@ -745,7 +745,7 @@ async function deleteLink(id) {
 }
 
 async function addCategory(name, parentPath = '') {
-  const leaf = String(name || '').replace(/\//g, '-').trim();
+  const leaf = String(name || '').replace(/\s+\/\s+/g, ' - ').trim();
   if (!leaf) return;
   const fullPath = parentPath ? normalizeCategoryPath(`${parentPath} / ${leaf}`) : leaf;
   state.data.categories = ensureHierarchy([...state.data.categories, fullPath]);
@@ -1753,7 +1753,7 @@ async function init() {
 
   const dict = t();
   const savedData = await kvGet('data', null);
-  state.data = savedData || createSeedData(dict.generalCategory);
+  state.data = savedData || createSeedData(dict.defaultCategories);
   if (!savedData) {
     await kvSet('data', state.data);
   }

@@ -1,6 +1,6 @@
 export function normalizeCategoryPath(raw) {
   return String(raw || '')
-    .split('/')
+    .split(/\s+\/\s+/)
     .map((s) => s.trim())
     .filter(Boolean)
     .join(' / ');
@@ -167,7 +167,7 @@ export function moveCategory(data, sourcePath, targetPath, position = 'inside') 
 
 export function renameCategoryPath(data, oldPath, newLeafRaw) {
   const oldNorm = normalizeCategoryPath(oldPath);
-  const newLeaf = String(newLeafRaw || '').replace(/\//g, '-').trim();
+  const newLeaf = String(newLeafRaw || '').replace(/\s+\/\s+/g, ' - ').trim();
   if (!oldNorm || !newLeaf) return { renamed: false, newPath: oldNorm };
 
   const parent = getCategoryParent(oldNorm);

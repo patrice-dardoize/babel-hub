@@ -62,49 +62,24 @@ export const DEFAULT_SETTINGS = {
   verifiedEmail: null
 };
 
-export function createSeedData(generalCat = 'Général') {
-  const now = Date.now();
+const FALLBACK_CATEGORIES = [
+  'Banque/Assurance',
+  'Santé',
+  'Administratif',
+  'Loisir',
+  'Maison et Services',
+  'Achats en ligne',
+  'Général'
+];
+
+export function createSeedData(defaultCategories = FALLBACK_CATEGORIES) {
+  const cats = Array.isArray(defaultCategories) && defaultCategories.length
+    ? [...defaultCategories]
+    : [...FALLBACK_CATEGORIES];
   return {
     version: 1,
-    updatedAt: now,
-    categories: ['Travail', 'Tech & IA', 'Perso', generalCat],
-    links: [
-      {
-        id: 'seed-1',
-        name: 'GitHub',
-        url: 'https://github.com',
-        category: 'Tech & IA',
-        description: 'Hébergement de dépôts Git, CI/CD et projets open source',
-        previewImage: '',
-        lastUsedAt: now - 60000
-      },
-      {
-        id: 'seed-2',
-        name: 'Infomaniak Manager',
-        url: 'https://manager.infomaniak.com',
-        category: 'Travail',
-        description: 'Console kDrive, domaines et services cloud suisses',
-        previewImage: '',
-        lastUsedAt: now - 120000
-      },
-      {
-        id: 'seed-3',
-        name: 'Google Drive',
-        url: 'https://drive.google.com',
-        category: 'Travail',
-        description: 'Stockage cloud et documents partagés',
-        previewImage: '',
-        lastUsedAt: now - 180000
-      },
-      {
-        id: 'seed-4',
-        name: 'OneDrive',
-        url: 'https://onedrive.live.com',
-        category: 'Perso',
-        description: 'Coffre personnel et fichiers Microsoft 365',
-        previewImage: '',
-        lastUsedAt: now - 240000
-      }
-    ]
+    updatedAt: Date.now(),
+    categories: cats,
+    links: []
   };
 }

@@ -23,6 +23,15 @@ export default {
   renameCategory: 'Rename category',
   deleteCategoryConfirm: 'Delete this category? Links will be moved to "General".',
   generalCategory: 'General',
+  defaultCategories: [
+    'Banking/Insurance',
+    'Health',
+    'Administration',
+    'Leisure',
+    'Home & Services',
+    'Online Shopping',
+    'General'
+  ],
   searchPlaceholder: 'Search links, domains, or notes...',
   clearSearch: 'Clear search',
   addLink: 'Add',

@@ -23,6 +23,15 @@ export default {
   renameCategory: 'Renommer la catégorie',
   deleteCategoryConfirm: 'Supprimer cette catégorie ? Les liens seront déplacés vers « Général ».',
   generalCategory: 'Général',
+  defaultCategories: [
+    'Banque/Assurance',
+    'Santé',
+    'Administratif',
+    'Loisir',
+    'Maison et Services',
+    'Achats en ligne',
+    'Général'
+  ],
   searchPlaceholder: 'Rechercher un lien, domaine ou note...',
   clearSearch: 'Effacer la recherche',
   addLink: 'Ajouter',
