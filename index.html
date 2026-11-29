@@ -138,6 +138,10 @@
               <span>🛡</span>
               <span id="lbl-side-security">Sécurité & Identité</span>
             </button>
+            <button class="settings-nav-btn" data-settings-tab="about" type="button">
+              <span>ⓘ</span>
+              <span id="lbl-side-about">Version & Appareil</span>
+            </button>
           </nav>
         </div>
       </aside>
@@ -258,6 +262,14 @@
                   <span class="mobile-menu-meta">
                     <strong id="lbl-mobile-menu-security">Sécurité &amp; Identité</strong>
                     <small id="lbl-mobile-menu-security-sub"></small>
+                  </span>
+                  <span class="mobile-menu-chev">›</span>
+                </button>
+                <button class="mobile-menu-row glass-card" data-mobile-open-tab="about" type="button">
+                  <span class="mobile-menu-ico">ⓘ</span>
+                  <span class="mobile-menu-meta">
+                    <strong id="lbl-mobile-menu-about">Version &amp; Appareil</strong>
+                    <small id="lbl-mobile-menu-about-sub"></small>
                   </span>
                   <span class="mobile-menu-chev">›</span>
                 </button>
@@ -444,6 +456,15 @@
                   <button id="btn-set-pin" class="glass-btn" type="button">Définir</button>
                   <button id="btn-clear-pin" class="glass-btn glass-btn-danger hidden" type="button">Supprimer</button>
                 </div>
+              </div>
+            </div>
+
+            <!-- Pane 5: Version & Device Info -->
+            <div id="settings-pane-about" class="settings-pane hidden">
+              <h2 id="lbl-pane-about-title" class="settings-pane-title">Version &amp; Appareil</h2>
+              <div id="about-info-content" class="about-info-content"></div>
+              <div class="modal-footer" style="justify-content:flex-start;">
+                <button id="btn-copy-about" class="glass-btn" type="button">Copier les informations</button>
               </div>
             </div>
           </div>

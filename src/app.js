@@ -311,11 +311,14 @@ function applyTranslations() {
   $('lbl-side-storage').textContent = dict.sideStorage;
   $('lbl-side-transfer').textContent = dict.sideTransfer;
   $('lbl-side-security').textContent = dict.sideSecurity;
+  $('lbl-side-about').textContent = dict.sideAbout;
   $('lbl-mobile-menu-general').textContent = dict.sideGeneral;
   $('lbl-mobile-menu-storage').textContent = dict.sideStorage;
   $('lbl-mobile-menu-transfer').textContent = dict.sideTransfer;
   $('lbl-mobile-menu-security').textContent = dict.sideSecurity;
   $('lbl-mobile-menu-security-sub').textContent = dict.mobileSecuritySub;
+  $('lbl-mobile-menu-about').textContent = dict.sideAbout;
+  $('lbl-mobile-menu-about-sub').textContent = `v${APP_CONFIG.appVersion} · ${detectShortOs()}`;
   $('lbl-mobile-menu-lock').textContent = dict.lockApp;
   $('lbl-mobile-menu-lock-sub').textContent = dict.mobileLockSub;
   $('lbl-mobile-menu-install').textContent = dict.installApp;
@@ -328,6 +331,8 @@ function applyTranslations() {
   $('lbl-pane-storage-title').textContent = dict.sideStorage;
   $('lbl-pane-transfer-title').textContent = dict.sideTransfer;
   $('lbl-pane-security-title').textContent = dict.sideSecurity;
+  $('lbl-pane-about-title').textContent = dict.sideAbout;
+  $('btn-copy-about').textContent = dict.aboutCopyBtn;
   $('lbl-theme').textContent = dict.themeLabel;
   $('lbl-language').textContent = dict.languageLabel;
   $('lbl-wallpaper').textContent = dict.wallpaperLabel;
@@ -1201,7 +1206,7 @@ function renderSettingsView() {
   document.querySelectorAll('[data-set-viewmode]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.setViewmode === state.settings.viewMode);
   });
-  ['general', 'storage', 'transfer', 'security'].forEach((tab) => {
+  ['general', 'storage', 'transfer', 'security', 'about'].forEach((tab) => {
     $(`settings-pane-${tab}`).classList.toggle('hidden', state.settingsTab !== tab);
   });
 
@@ -1222,15 +1227,168 @@ function renderSettingsView() {
       ? dict.viewList
       : dict.viewCompact;
   $('lbl-mobile-menu-general-sub').textContent = `${resolvedLang} · ${vmLabel}`;
+  $('lbl-mobile-menu-about-sub').textContent = `v${APP_CONFIG.appVersion} · ${detectShortOs()}`;
   const paneTitles = {
     general: dict.sideGeneral,
     storage: dict.sideStorage,
     transfer: dict.sideTransfer,
-    security: dict.sideSecurity
+    security: dict.sideSecurity,
+    about: dict.sideAbout
   };
   $('lbl-mobile-sub-title').textContent = paneTitles[state.settingsTab] || dict.settingsTitle;
 
   renderTransferPane();
+  if (state.settingsTab === 'about') {
+    renderAboutPane();
+  }
+}
+
+function detectShortOs() {
+  const ua = navigator.userAgent || '';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS / iPadOS';
+  if (/Windows/i.test(ua)) return 'Windows';
+  if (/Mac OS X|Macintosh/i.test(ua)) return 'macOS';
+  if (/Linux/i.test(ua)) return 'Linux';
+  return navigator.platform || 'Web';
+}
+
+function detectBrowserSummary() {
+  const ua = navigator.userAgent || '';
+  const edg = ua.match(/Edg(?:A|iOS)?\/([\d.]+)/);
+  if (edg) return `Edge ${edg[1].split('.')[0]}`;
+  const chr = ua.match(/(?:Chrome|CriOS)\/([\d.]+)/);
+  if (chr && !/OPR|SamsungBrowser/i.test(ua)) return `Chrome ${chr[1].split('.')[0]}`;
+  const samsung = ua.match(/SamsungBrowser\/([\d.]+)/);
+  if (samsung) return `Samsung Internet ${samsung[1].split('.')[0]}`;
+  const fx = ua.match(/Firefox\/([\d.]+)/);
+  if (fx) return `Firefox ${fx[1].split('.')[0]}`;
+  const saf = ua.match(/Version\/([\d.]+).*Safari/);
+  if (saf) return `Safari ${saf[1]}`;
+  return 'Web Browser';
+}
+
+async function getExtendedDeviceInfo() {
+  const ua = navigator.userAgent || '';
+  let os = detectShortOs();
+  let model = '';
+  const androidVer = ua.match(/Android\s+([\d.]+)/i);
+  if (androidVer) os = `Android ${androidVer[1]}`;
+  else if (/Windows NT 10\.0/i.test(ua)) os = 'Windows 10/11';
+
+  const androidModel = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|;|\))/i);
+  if (androidModel && !/^K$/i.test(androidModel[1].trim()) && !/Mobile|wv/i.test(androidModel[1].trim())) {
+    model = androidModel[1].trim();
+  }
+
+  try {
+    if (navigator.userAgentData?.getHighEntropyValues) {
+      const he = await navigator.userAgentData.getHighEntropyValues(['platform', 'platformVersion', 'model']);
+      if (he.platform) {
+        if (he.platform === 'Windows' && he.platformVersion) {
+          const major = parseInt(he.platformVersion.split('.')[0], 10);
+          os = major >= 13 ? 'Windows 11' : major >= 1 ? 'Windows 10' : 'Windows';
+        } else if (he.platform === 'Android' && he.platformVersion) {
+          os = `Android ${he.platformVersion.split('.')[0]}`;
+        } else {
+          os = he.platformVersion ? `${he.platform} ${he.platformVersion}` : he.platform;
+        }
+      }
+      if (he.model) model = he.model;
+    }
+  } catch {
+    // High-entropy UA hints unavailable
+  }
+
+  let storageText = '';
+  try {
+    if (navigator.storage?.estimate) {
+      const est = await navigator.storage.estimate();
+      if (typeof est.usage === 'number' && typeof est.quota === 'number' && est.quota > 0) {
+        const usedMb = (est.usage / (1024 * 1024)).toFixed(1);
+        const quotaGb = (est.quota / (1024 * 1024 * 1024)).toFixed(1);
+        storageText = `${usedMb} Mo / ${quotaGb} Go`;
+      }
+    }
+  } catch {
+    // Storage estimate unavailable
+  }
+
+  return { os, model, storageText };
+}
+
+let cachedAboutSummary = '';
+
+function buildAboutRowsHtml(rows) {
+  return rows
+    .map(
+      ([label, value]) => `
+        <div class="about-row">
+          <span class="about-row-label">${escapeHtml(label)}</span>
+          <span class="about-row-val">${escapeHtml(value)}</span>
+        </div>
+      `
+    )
+    .join('');
+}
+
+async function renderAboutPane() {
+  const container = $('about-info-content');
+  if (!container) return;
+
+  const paint = (ext = {}) => {
+    const dict = t();
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const osLabel = ext.os || detectShortOs();
+    const browserStr = detectBrowserSummary();
+    const modelBrowser = ext.model ? `${ext.model} · ${browserStr}` : browserStr;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '—';
+    const dpr = window.devicePixelRatio ? ` @${Number(window.devicePixelRatio.toFixed(2))}x` : '';
+    const viewportStr = `${window.innerWidth} × ${window.innerHeight} px / ${screen.width} × ${screen.height} px${dpr}`;
+    const cores = navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} CPU` : '';
+    const ram = navigator.deviceMemory ? `${navigator.deviceMemory} Go RAM` : '';
+    const hwStr = [cores, ram].filter(Boolean).join(' · ') || '—';
+    const bioStr = isWebAuthnSupported() ? dict.aboutAvailable : dict.aboutUnavailable;
+    const fsStr = isFileSystemAccessSupported() ? dict.aboutAvailable : dict.aboutUnavailable;
+
+    const appRows = [
+      [dict.aboutVersionLbl, `v${APP_CONFIG.appVersion} (${APP_CONFIG.buildTag})`],
+      [dict.aboutModeLbl, isStandalone ? dict.aboutModePwa : dict.aboutModeWeb]
+    ];
+    const deviceRows = [
+      [dict.aboutOsLbl, osLabel],
+      [dict.aboutFormLbl, isPhoneViewport() ? dict.aboutFormPhone : dict.aboutFormLarge],
+      [dict.aboutBrowserLbl, modelBrowser],
+      [dict.aboutViewportLbl, viewportStr],
+      [dict.aboutLangTzLbl, `${navigator.language || '—'} · ${tz}`],
+      [dict.aboutNetworkLbl, navigator.onLine ? dict.aboutOnline : dict.aboutOffline],
+      [dict.aboutHwLbl, hwStr],
+      [dict.aboutCapsLbl, `${bioStr} · ${fsStr}`]
+    ];
+    if (ext.storageText) {
+      deviceRows.push([dict.aboutStorageLbl, ext.storageText]);
+    }
+
+    cachedAboutSummary = [...appRows, ...deviceRows].map(([k, v]) => `${k}: ${v}`).join('\n');
+
+    container.innerHTML = `
+      <div class="about-group">
+        <div class="form-label">${escapeHtml(dict.aboutAppTitle)}</div>
+        <div class="about-rows">${buildAboutRowsHtml(appRows)}</div>
+      </div>
+      <div class="about-group">
+        <div class="form-label">${escapeHtml(dict.aboutDeviceTitle)}</div>
+        <div class="about-rows">${buildAboutRowsHtml(deviceRows)}</div>
+      </div>
+    `;
+  };
+
+  paint();
+  const ext = await getExtendedDeviceInfo();
+  if (state.settingsOpen && state.settingsTab === 'about') {
+    paint(ext);
+  }
 }
 
 function updateMainViewVisibility() {
@@ -2220,6 +2378,15 @@ function wireEvents() {
   });
   $('btn-mobile-settings-lock').addEventListener('click', requestLockApp);
   $('btn-mobile-settings-install').addEventListener('click', openInstallModal);
+  $('btn-copy-about').addEventListener('click', async () => {
+    if (!cachedAboutSummary) await renderAboutPane();
+    try {
+      await navigator.clipboard.writeText(cachedAboutSummary);
+      showToast(t().aboutCopiedToast);
+    } catch {
+      showToast(t().aboutVersionLbl + ': v' + APP_CONFIG.appVersion);
+    }
+  });
   document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.settingsTab = btn.dataset.settingsTab;

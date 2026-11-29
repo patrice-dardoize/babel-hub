@@ -2061,6 +2061,52 @@ label.glass-btn:hover {
   background: rgba(15, 23, 42, 0.12);
 }
 
+.about-info-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.about-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.about-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.about-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.10);
+  font-size: 12.5px;
+}
+
+.about-row-label {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.about-row-val {
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+  min-width: 0;
+}
+
+:root[data-theme="light"] .about-row {
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
 .transfer-mode-tabs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
