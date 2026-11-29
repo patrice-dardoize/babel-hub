@@ -51,6 +51,7 @@ const state = {
   data: null,
   activeCategory: 'recent',
   settingsOpen: false,
+  settingsReturnToSync: false,
   syncOpen: false,
   syncLoading: false,
   syncRemoteData: null,
@@ -263,8 +264,8 @@ function applyTranslations() {
   $('btn-save-link').textContent = dict.save;
 
   // Settings integrated navigation & panes
-  $('lbl-back-links').textContent = dict.backToLinks;
-  $('lbl-mobile-back').textContent = dict.backShort;
+  $('lbl-back-links').textContent = state.settingsReturnToSync ? dict.backToSync : dict.backToLinks;
+  $('lbl-mobile-back').textContent = state.settingsReturnToSync ? dict.backToSync : dict.backShort;
   $('lbl-settings-title').textContent = dict.settingsTitle;
   $('lbl-mobile-settings-title').textContent = dict.settingsTitle;
   $('lbl-side-general').textContent = dict.sideGeneral;
@@ -899,7 +900,7 @@ const PROVIDER_SVGS = {
   oneDrive:
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9.5 18H18a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 9 9.5a4.5 4.5 0 0 0 .5 8.5z" fill="#38bdf8"/><path d="M7 18h8.5a3 3 0 0 0 0-6h-.4A4.5 4.5 0 0 0 6.5 13 2.5 2.5 0 0 0 7 18z" fill="#0284c7" opacity="0.85"/></svg>',
   cloudFallback:
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>'
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
 };
 
 function getProviderMeta(providerId, dict) {
@@ -1072,9 +1073,10 @@ function renderSettingsView() {
   renderTransferPane();
 }
 
-function openSettingsPage(tab = null) {
+function openSettingsPage(tab = null, returnToSync = false) {
   if (state.syncOpen) closeSyncView();
   if (tab) state.settingsTab = tab;
+  state.settingsReturnToSync = Boolean(returnToSync);
   state.settingsOpen = true;
   state.openDropdown = null;
 
@@ -1094,11 +1096,20 @@ function openSettingsPage(tab = null) {
 
 function closeSettingsPage() {
   state.settingsOpen = false;
+  state.settingsReturnToSync = false;
   state.openDropdown = null;
   $('sidebar-settings-mode').classList.add('hidden');
   $('sidebar-links-mode').classList.remove('hidden');
   $('main-settings-view').classList.add('hidden');
   $('main-links-view').classList.remove('hidden');
+}
+
+async function exitSettingsPage() {
+  const goSync = state.settingsReturnToSync;
+  closeSettingsPage();
+  if (goSync) {
+    await openSyncView();
+  }
 }
 
 function formatSyncTimestamp(ts, dict) {
@@ -1210,19 +1221,27 @@ function renderSyncView() {
   let remoteCardHtml = '';
   if (prov === 'browser') {
     remoteCardHtml = `
-      <div class="glass-card sync-side-card" style="align-items:center; justify-content:center; text-align:center;">
-        <div class="sync-side-icon">${remoteMeta.svg}</div>
-        <div style="font-size:13px; color:var(--text-muted); max-width:260px;">${escapeHtml(dict.syncSubtitleNoRemote)}</div>
+      <div class="glass-card sync-side-card unconfigured" style="align-items:center; justify-content:center; text-align:center;">
+        <div class="sync-side-icon unconfigured">${remoteMeta.svg}</div>
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <div style="font-size:13.5px; font-weight:700;">${escapeHtml(dict.syncNoCloudTitle)}</div>
+          <div style="font-size:12.5px; color:var(--text-muted); max-width:260px;">${escapeHtml(dict.syncSubtitleNoRemote)}</div>
+        </div>
         <button type="button" class="glass-btn glass-btn-primary" data-sync-action="setup">${escapeHtml(dict.syncSetupBtn)}</button>
       </div>
     `;
   } else if (!state.syncLoading && !state.syncRemoteReady) {
     remoteCardHtml = `
-      <div class="glass-card sync-side-card" style="align-items:center; justify-content:center; text-align:center;">
-        <div class="sync-side-icon">${remoteMeta.svg}</div>
-        <div style="font-size:13.5px; font-weight:700;">${escapeHtml(remoteMeta.title)}</div>
-        <div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(dict.statusPending)}</div>
-        <button type="button" class="glass-btn glass-btn-primary" data-sync-action="connect">${escapeHtml(dict.syncConnectPickBtn)}</button>
+      <div class="glass-card sync-side-card unconfigured" style="align-items:center; justify-content:center; text-align:center;">
+        <div class="sync-side-icon unconfigured">${remoteMeta.svg}</div>
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <div style="font-size:13.5px; font-weight:700;">${escapeHtml(remoteMeta.title)}</div>
+          <div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(dict.statusPending)}</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">
+          <button type="button" class="glass-btn glass-btn-primary" data-sync-action="connect">${escapeHtml(dict.syncConnectPickBtn)}</button>
+          <button type="button" class="glass-btn" data-sync-action="setup">${escapeHtml(dict.syncSetupBtn)}</button>
+        </div>
       </div>
     `;
   } else {
@@ -1462,7 +1481,7 @@ function wireEvents() {
       if (action === 'close') {
         closeSyncView();
       } else if (action === 'setup') {
-        openSettingsPage('storage');
+        openSettingsPage('storage', true);
       } else if (action === 'connect') {
         const ok = await syncWithProvider(true);
         if (ok) await refreshSyncComparison();
@@ -1940,8 +1959,8 @@ function wireEvents() {
     if (state.settingsOpen) closeSettingsPage();
     else openSettingsPage();
   });
-  $('btn-settings-back').addEventListener('click', closeSettingsPage);
-  $('btn-mobile-settings-back').addEventListener('click', closeSettingsPage);
+  $('btn-settings-back').addEventListener('click', exitSettingsPage);
+  $('btn-mobile-settings-back').addEventListener('click', exitSettingsPage);
   document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.settingsTab = btn.dataset.settingsTab;
