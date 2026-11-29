@@ -51,6 +51,35 @@ const RECENT_LIMIT = 10;
 const phoneMediaQuery = window.matchMedia('(max-width: 820px)');
 const isPhoneViewport = () => phoneMediaQuery.matches;
 const isAndroidDevice = () => /Android/i.test(navigator.userAgent || '');
+const isWindowsDevice = () => /Windows/i.test(navigator.userAgent || '');
+
+function getBiometricLabels(dict) {
+  if (isAndroidDevice()) {
+    return {
+      title: dict.biometricTitleAndroid,
+      register: dict.biometricRegisterAndroid,
+      unlock: dict.unlockBiometricAndroid
+    };
+  }
+  if (isWindowsDevice()) {
+    return {
+      title: dict.biometricTitleWindows,
+      register: dict.biometricRegisterWindows,
+      unlock: dict.unlockBiometricWindows
+    };
+  }
+  return {
+    title: dict.biometricTitleGeneric,
+    register: dict.biometricRegisterGeneric,
+    unlock: dict.unlockBiometricGeneric
+  };
+}
+
+const THEME_ICONS = {
+  auto: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" opacity="0.35"/></svg>`,
+  dark: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  light: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`
+};
 
 const state = {
   settings: { ...DEFAULT_SETTINGS },
@@ -364,9 +393,10 @@ function applyTranslations() {
   $('lbl-import-replace').textContent = dict.importReplaceLabel;
   $('lbl-expected-email').textContent = dict.expectedEmailLabel;
   $('lbl-expected-hint').textContent = dict.expectedEmailHint;
-  $('lbl-bio-title').textContent = dict.biometricTitle;
+  const bio = getBiometricLabels(dict);
+  $('lbl-bio-title').textContent = bio.title;
   $('lbl-bio-desc').textContent = isWebAuthnSupported() ? dict.biometricDesc : dict.biometricUnsupported;
-  $('btn-register-bio').textContent = state.settings.webauthnCredId ? dict.biometricRegistered : dict.biometricRegister;
+  $('btn-register-bio').textContent = state.settings.webauthnCredId ? dict.biometricRegistered : bio.register;
   $('btn-disable-bio').textContent = dict.biometricDisable;
   $('lbl-pin-title').textContent = dict.pinTitle;
   $('inp-new-pin').placeholder = dict.pinPlaceholder;
@@ -379,8 +409,7 @@ function applyTranslations() {
   $('lbl-lock-expected').textContent = state.settings.expectedEmail
     ? `${dict.expectedEmailLabel}: ${state.settings.expectedEmail}`
     : '';
-  $('lbl-unlock-bio').textContent = dict.unlockBiometric;
-  $('lbl-unlock-drive').textContent = dict.unlockWithDrive;
+  $('lbl-unlock-bio').textContent = bio.unlock;
 }
 
 function collapseAllParents() {
@@ -687,7 +716,7 @@ function renderGlassDropdown(containerId, ddId, options, currentVal) {
   const isOpen = state.openDropdown === ddId;
   host.innerHTML = `
     <button type="button" class="glass-dd-btn" data-dd-toggle="${escapeHtml(ddId)}">
-      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(current.label)}</span>
+      <span style="display:inline-flex; align-items:center; gap:8px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${current.iconSvg || ''}<span>${escapeHtml(current.label)}</span></span>
       <span style="opacity:0.75; font-size:12px;">▾</span>
     </button>
     ${
@@ -697,7 +726,7 @@ function renderGlassDropdown(containerId, ddId, options, currentVal) {
               .map(
                 (o) => `
               <button type="button" class="glass-dd-item ${o.value === currentVal ? 'active' : ''}" data-dd-pick="${escapeHtml(ddId)}" data-dd-val="${escapeHtml(o.value)}">
-                <span>${escapeHtml(o.label)}</span>
+                <span style="display:inline-flex; align-items:center; gap:8px; min-width:0;">${o.iconSvg || ''}<span>${escapeHtml(o.label)}</span></span>
                 <span>${o.value === currentVal ? '✓' : ''}</span>
               </button>
             `
@@ -1137,9 +1166,9 @@ function renderSettingsDropdowns() {
     'dd-theme',
     'theme',
     [
-      { value: 'auto', label: dict.themeAuto(resolvedTheme) },
-      { value: 'dark', label: dict.themeDark },
-      { value: 'light', label: dict.themeLight }
+      { value: 'auto', label: dict.themeAuto(resolvedTheme), iconSvg: THEME_ICONS.auto },
+      { value: 'dark', label: dict.themeDark, iconSvg: THEME_ICONS.dark },
+      { value: 'light', label: dict.themeLight, iconSvg: THEME_ICONS.light }
     ],
     state.settings.theme || 'auto'
   );
@@ -1783,11 +1812,9 @@ function showLockScreen() {
   state.pinEntry = '';
   const hasBio = Boolean(state.settings.webauthnCredId && isWebAuthnSupported());
   const hasPin = Boolean(state.settings.pinHash);
-  const hasDrive = state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive';
 
   $('btn-unlock-bio').classList.toggle('hidden', !hasBio);
   $('lock-pin-area').classList.toggle('hidden', !hasPin);
-  $('btn-unlock-drive').classList.toggle('hidden', !hasDrive);
   updatePinDisplay();
   $('lock-screen').classList.remove('hidden');
 }
@@ -2629,10 +2656,6 @@ function wireEvents() {
     openSettingsPage('security');
   });
   $('btn-unlock-bio').addEventListener('click', tryUnlockBiometric);
-  $('btn-unlock-drive').addEventListener('click', async () => {
-    const ok = await connectProviderOnly();
-    if (ok) hideLockScreen();
-  });
   document.querySelectorAll('[data-digit]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (state.pinEntry.length >= 8) return;
