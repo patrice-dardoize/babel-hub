@@ -84,7 +84,7 @@
     </header>
 
     <!-- Main Workspace (Shared 2-Column Layout for Links & Settings on Windows) -->
-    <div class="workspace">
+    <div id="workspace-main" class="workspace">
       <!-- Desktop Left Sidebar -->
       <aside class="sidebar glass-panel">
         <!-- Mode 1: Categories List (with footer hidden during Settings!) -->
@@ -337,6 +337,11 @@
         </div>
       </main>
     </div>
+
+    <!-- Sync Comparison View (Replaces lower pane below fixed header) -->
+    <section id="sync-view" class="sync-view hidden">
+      <div id="sync-view-card" class="sync-view-card glass-panel"></div>
+    </section>
   </div>
 
   <!-- Add / Edit Link Modal -->

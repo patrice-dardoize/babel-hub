@@ -60,6 +60,7 @@ export async function getStorageStatus(settings, t) {
   if (settings.provider === 'browser') {
     return {
       tone: 'danger',
+      ready: false,
       label: t.statusBrowser,
       banner: t.storageBannerBrowser
     };
@@ -69,11 +70,13 @@ export async function getStorageStatus(settings, t) {
     return handle
       ? {
           tone: 'danger',
+          ready: true,
           label: t.statusLocalFile,
           banner: t.storageBannerLocalLinked(handle.name)
         }
       : {
           tone: 'danger',
+          ready: false,
           label: t.statusLocalFile,
           banner: t.storageBannerLocalUnlinked
         };
@@ -81,17 +84,18 @@ export async function getStorageStatus(settings, t) {
   if (settings.provider === 'googleDrive') {
     const sess = getGoogleSession();
     return sess.connected
-      ? { tone: 'ok', label: `Google Drive • ${sess.email || t.statusSynced}`, banner: '' }
-      : { tone: 'warn', label: `Google Drive • ${t.statusPending}`, banner: t.storageBannerDriveDisconnected };
+      ? { tone: 'ok', ready: true, label: `Google Drive • ${sess.email || t.statusSynced}`, banner: '' }
+      : { tone: 'warn', ready: false, label: `Google Drive • ${t.statusPending}`, banner: t.storageBannerDriveDisconnected };
   }
   if (settings.provider === 'oneDrive') {
     const sess = getOneDriveSession();
     return sess.connected
-      ? { tone: 'ok', label: `OneDrive • ${sess.email || t.statusSynced}`, banner: '' }
-      : { tone: 'warn', label: `OneDrive • ${t.statusPending}`, banner: t.storageBannerDriveDisconnected };
+      ? { tone: 'ok', ready: true, label: `OneDrive • ${sess.email || t.statusSynced}`, banner: '' }
+      : { tone: 'warn', ready: false, label: `OneDrive • ${t.statusPending}`, banner: t.storageBannerDriveDisconnected };
   }
   return {
     tone: 'danger',
+    ready: false,
     label: t.statusBrowser,
     banner: t.storageBannerBrowser
   };

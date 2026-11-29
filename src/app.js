@@ -51,6 +51,11 @@ const state = {
   data: null,
   activeCategory: 'recent',
   settingsOpen: false,
+  syncOpen: false,
+  syncLoading: false,
+  syncRemoteData: null,
+  syncRemoteReady: false,
+  syncRemoteError: '',
   settingsTab: 'general',
   openDropdown: null,
   modalLinkCategory: '',
@@ -888,6 +893,29 @@ function detectOsInfo(dict) {
   };
 }
 
+const PROVIDER_SVGS = {
+  googleDrive:
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8.5 4h7l5 8.5h-7L8.5 4z" fill="#facc15"/><path d="M3.5 12.5 8.5 4l3.5 6-5 8.5-3.5-6z" fill="#22c55e"/><path d="M7 18.5h13.5l-3.5-6H10.5L7 18.5z" fill="#3b82f6"/></svg>',
+  oneDrive:
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9.5 18H18a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 9 9.5a4.5 4.5 0 0 0 .5 8.5z" fill="#38bdf8"/><path d="M7 18h8.5a3 3 0 0 0 0-6h-.4A4.5 4.5 0 0 0 6.5 13 2.5 2.5 0 0 0 7 18z" fill="#0284c7" opacity="0.85"/></svg>',
+  cloudFallback:
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>'
+};
+
+function getProviderMeta(providerId, dict) {
+  if (providerId === 'localFile') {
+    const os = detectOsInfo(dict);
+    return { title: dict.providerTitleLocalFile(os.name), svg: os.svg };
+  }
+  if (providerId === 'googleDrive') {
+    return { title: 'Google Drive', svg: PROVIDER_SVGS.googleDrive };
+  }
+  if (providerId === 'oneDrive') {
+    return { title: 'Microsoft OneDrive', svg: PROVIDER_SVGS.oneDrive };
+  }
+  return { title: 'Cloud Drive', svg: PROVIDER_SVGS.cloudFallback };
+}
+
 function renderProviderBadges() {
   const dict = t();
   const host = $('provider-badges-grid');
@@ -917,14 +945,14 @@ function renderProviderBadges() {
       title: 'Google Drive',
       sub: dict.providerSubDrive,
       tone: 'ok',
-      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8.5 4h7l5 8.5h-7L8.5 4z" fill="#facc15"/><path d="M3.5 12.5 8.5 4l3.5 6-5 8.5-3.5-6z" fill="#22c55e"/><path d="M7 18.5h13.5l-3.5-6H10.5L7 18.5z" fill="#3b82f6"/></svg>'
+      svg: PROVIDER_SVGS.googleDrive
     },
     {
       id: 'oneDrive',
       title: 'Microsoft OneDrive',
       sub: dict.providerSubOneDrive,
       tone: 'ok',
-      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9.5 18H18a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 9 9.5a4.5 4.5 0 0 0 .5 8.5z" fill="#38bdf8"/><path d="M7 18h8.5a3 3 0 0 0 0-6h-.4A4.5 4.5 0 0 0 6.5 13 2.5 2.5 0 0 0 7 18z" fill="#0284c7" opacity="0.85"/></svg>'
+      svg: PROVIDER_SVGS.oneDrive
     }
   ];
 
@@ -1045,6 +1073,7 @@ function renderSettingsView() {
 }
 
 function openSettingsPage(tab = null) {
+  if (state.syncOpen) closeSyncView();
   if (tab) state.settingsTab = tab;
   state.settingsOpen = true;
   state.openDropdown = null;
@@ -1070,6 +1099,210 @@ function closeSettingsPage() {
   $('sidebar-links-mode').classList.remove('hidden');
   $('main-settings-view').classList.add('hidden');
   $('main-links-view').classList.remove('hidden');
+}
+
+function formatSyncTimestamp(ts, dict) {
+  if (!ts) return dict.syncNeverSaved;
+  const locale = resolveLocale(state.settings.lang) === 'fr' ? 'fr-FR' : 'en-US';
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(ts));
+}
+
+function normalizeSnapshotForCompare(snap) {
+  if (!snap) return null;
+  return JSON.stringify({
+    categories: snap.categories || [],
+    links: (snap.links || []).map((l) => ({
+      name: l.name || '',
+      url: l.url || '',
+      category: l.category || '',
+      description: l.description || '',
+      previewImage: l.previewImage || ''
+    }))
+  });
+}
+
+function renderSyncView() {
+  const card = $('sync-view-card');
+  if (!card || !state.syncOpen) return;
+
+  const dict = t();
+  const browser = detectBrowserInfo(dict);
+  const prov = state.settings.provider || 'browser';
+  const remoteMeta = getProviderMeta(prov, dict);
+  const local = state.data || { categories: [], links: [], updatedAt: null };
+  const remote = state.syncRemoteData;
+
+  const hasRemoteTarget = prov !== 'browser' && state.syncRemoteReady;
+  const hasRemoteData = Boolean(remote && Array.isArray(remote.links));
+
+  const localCats = local.categories?.length || 0;
+  const localLinks = local.links?.length || 0;
+  const remoteCats = hasRemoteData ? remote.categories?.length || 0 : 0;
+  const remoteLinks = hasRemoteData ? remote.links?.length || 0 : 0;
+
+  const equal =
+    hasRemoteTarget &&
+    hasRemoteData &&
+    normalizeSnapshotForCompare(local) === normalizeSnapshotForCompare(remote);
+
+  const localIsNewest =
+    !hasRemoteData || (Number(local.updatedAt) || 0) >= (Number(remote.updatedAt) || 0);
+
+  let subtitleText = dict.syncLoading;
+  let subtitleTone = '';
+  if (!state.syncLoading) {
+    if (state.syncRemoteError) {
+      subtitleText = dict.syncError(state.syncRemoteError);
+      subtitleTone = 'danger';
+    } else if (prov === 'browser' || !state.syncRemoteReady) {
+      subtitleText = dict.syncSubtitleNoRemote;
+      subtitleTone = 'danger';
+    } else if (equal) {
+      subtitleText = dict.syncSubtitleEqual;
+      subtitleTone = 'ok';
+    } else {
+      subtitleText = localIsNewest
+        ? dict.syncSubtitleRemoteOutdated(remoteMeta.title)
+        : dict.syncSubtitleLocalOutdated(remoteMeta.title);
+      subtitleTone = 'warn';
+    }
+  }
+
+  const catDiff = hasRemoteTarget && !equal && localCats !== remoteCats;
+  const linkDiff = hasRemoteTarget && !equal && localLinks !== remoteLinks;
+  const dateDiff =
+    hasRemoteTarget && !equal && (!hasRemoteData || (local.updatedAt || 0) !== (remote.updatedAt || 0));
+
+  let localCardBtn = '';
+  let remoteCardBtn = '';
+  if (!state.syncLoading && !state.syncRemoteError && hasRemoteTarget && !equal) {
+    if (localIsNewest) {
+      if (hasRemoteData) {
+        localCardBtn = `<button type="button" class="glass-btn glass-btn-danger" data-sync-action="pull-discard" style="width:100%;">${escapeHtml(dict.syncDiscardBtn)}</button>`;
+      }
+      remoteCardBtn = `<button type="button" class="glass-btn glass-btn-primary" data-sync-action="push-update" style="width:100%;">${escapeHtml(dict.syncUpdateBtn)}</button>`;
+    } else {
+      localCardBtn = `<button type="button" class="glass-btn glass-btn-primary" data-sync-action="pull-update" style="width:100%;">${escapeHtml(dict.syncUpdateBtn)}</button>`;
+      remoteCardBtn = `<button type="button" class="glass-btn glass-btn-danger" data-sync-action="push-discard" style="width:100%;">${escapeHtml(dict.syncDiscardBtn)}</button>`;
+    }
+  }
+
+  const localCardHtml = `
+    <div class="glass-card sync-side-card">
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="sync-side-header">
+          <div class="sync-side-icon">${browser.svg}</div>
+          <div style="min-width:0;">
+            <div style="font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(dict.syncBrowserSideTitle(browser.name))}</div>
+            <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(dict.syncLocalSideSub)}</div>
+          </div>
+        </div>
+        <div class="sync-stats-list">
+          <div class="sync-stat-row ${catDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncCatsLabel)}</span><span>${localCats}</span></div>
+          <div class="sync-stat-row ${linkDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncLinksLabel)}</span><span>${localLinks}</span></div>
+          <div class="sync-stat-row ${dateDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncDateLabel)}</span><span>${escapeHtml(formatSyncTimestamp(local.updatedAt, dict))}</span></div>
+        </div>
+      </div>
+      ${localCardBtn}
+    </div>
+  `;
+
+  let remoteCardHtml = '';
+  if (prov === 'browser') {
+    remoteCardHtml = `
+      <div class="glass-card sync-side-card" style="align-items:center; justify-content:center; text-align:center;">
+        <div class="sync-side-icon">${remoteMeta.svg}</div>
+        <div style="font-size:13px; color:var(--text-muted); max-width:260px;">${escapeHtml(dict.syncSubtitleNoRemote)}</div>
+        <button type="button" class="glass-btn glass-btn-primary" data-sync-action="setup">${escapeHtml(dict.syncSetupBtn)}</button>
+      </div>
+    `;
+  } else if (!state.syncLoading && !state.syncRemoteReady) {
+    remoteCardHtml = `
+      <div class="glass-card sync-side-card" style="align-items:center; justify-content:center; text-align:center;">
+        <div class="sync-side-icon">${remoteMeta.svg}</div>
+        <div style="font-size:13.5px; font-weight:700;">${escapeHtml(remoteMeta.title)}</div>
+        <div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(dict.statusPending)}</div>
+        <button type="button" class="glass-btn glass-btn-primary" data-sync-action="connect">${escapeHtml(dict.syncConnectPickBtn)}</button>
+      </div>
+    `;
+  } else {
+    remoteCardHtml = `
+      <div class="glass-card sync-side-card">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="sync-side-header">
+            <div class="sync-side-icon">${remoteMeta.svg}</div>
+            <div style="min-width:0;">
+              <div style="font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(remoteMeta.title)}</div>
+              <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(dict.syncRemoteSideSub)}</div>
+            </div>
+          </div>
+          <div class="sync-stats-list">
+            <div class="sync-stat-row ${catDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncCatsLabel)}</span><span>${state.syncLoading ? '…' : remoteCats}</span></div>
+            <div class="sync-stat-row ${linkDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncLinksLabel)}</span><span>${state.syncLoading ? '…' : remoteLinks}</span></div>
+            <div class="sync-stat-row ${dateDiff ? 'diff' : ''}"><span style="color:var(--text-muted);">${escapeHtml(dict.syncDateLabel)}</span><span>${state.syncLoading ? '…' : escapeHtml(formatSyncTimestamp(remote?.updatedAt, dict))}</span></div>
+          </div>
+        </div>
+        ${remoteCardBtn}
+      </div>
+    `;
+  }
+
+  const showFooterClose = !state.syncLoading && (equal || !hasRemoteTarget || Boolean(state.syncRemoteError));
+
+  card.innerHTML = `
+    <div>
+      <h2 style="margin:0; font-size:17px; font-weight:700;">${escapeHtml(dict.syncViewTitle)}</h2>
+      <p class="sync-subtitle ${subtitleTone}">${escapeHtml(subtitleText)}</p>
+    </div>
+    <div class="sync-cards-grid">
+      ${localCardHtml}
+      ${remoteCardHtml}
+    </div>
+    ${
+      showFooterClose
+        ? `<div class="sync-footer-bar">
+             <button type="button" class="glass-btn" data-sync-action="close" style="min-width:130px;">${escapeHtml(dict.syncCloseBtn)}</button>
+           </div>`
+        : ''
+    }
+  `;
+}
+
+async function refreshSyncComparison() {
+  const dict = t();
+  state.syncLoading = true;
+  state.syncRemoteError = '';
+  renderSyncView();
+
+  try {
+    const status = await getStorageStatus(state.settings, dict);
+    state.syncRemoteReady = Boolean(status.ready);
+    state.syncRemoteData = status.ready ? await loadRemoteData(state.settings) : null;
+  } catch (err) {
+    state.syncRemoteError = err.message;
+    state.syncRemoteData = null;
+  } finally {
+    state.syncLoading = false;
+    renderSyncView();
+    await updateStorageBadge();
+  }
+}
+
+async function openSyncView() {
+  if (state.settingsOpen) closeSettingsPage();
+  state.syncOpen = true;
+  state.openDropdown = null;
+  $('workspace-main').classList.add('hidden');
+  $('sync-view').classList.remove('hidden');
+  $('btn-sync').classList.add('active');
+  await refreshSyncComparison();
+}
+
+function closeSyncView() {
+  state.syncOpen = false;
+  $('sync-view').classList.add('hidden');
+  $('workspace-main').classList.remove('hidden');
+  $('btn-sync').classList.remove('active');
 }
 
 function showLockScreen() {
@@ -1218,6 +1451,41 @@ function wireEvents() {
       await persistSettings();
       renderSettingsView();
       await updateStorageBadge();
+      return;
+    }
+
+    const syncActionBtn = e.target.closest('[data-sync-action]');
+    if (syncActionBtn) {
+      e.stopPropagation();
+      const action = syncActionBtn.dataset.syncAction;
+      const dict = t();
+      if (action === 'close') {
+        closeSyncView();
+      } else if (action === 'setup') {
+        openSettingsPage('storage');
+      } else if (action === 'connect') {
+        const ok = await syncWithProvider(true);
+        if (ok) await refreshSyncComparison();
+      } else if (action === 'pull-update' || action === 'pull-discard') {
+        if (state.syncRemoteData && Array.isArray(state.syncRemoteData.links)) {
+          state.data = structuredClone(state.syncRemoteData);
+          collapseAllParents();
+          await kvSet('data', state.data);
+          renderAll();
+          showToast(action === 'pull-discard' ? dict.syncDiscarded : dict.syncLocalUpdated);
+          renderSyncView();
+        }
+      } else if (action === 'push-update' || action === 'push-discard') {
+        try {
+          await saveRemoteData(state.settings, state.data);
+          state.syncRemoteData = structuredClone(state.data);
+          renderAll();
+          showToast(action === 'push-discard' ? dict.syncDiscarded : dict.syncRemoteUpdated);
+          renderSyncView();
+        } catch (err) {
+          showToast(dict.syncError(err.message));
+        }
+      }
       return;
     }
 
@@ -1742,7 +2010,10 @@ function wireEvents() {
     await updateStorageBadge();
     showToast(t().statusPending);
   });
-  $('btn-sync').addEventListener('click', () => syncWithProvider(false));
+  $('btn-sync').addEventListener('click', () => {
+    if (state.syncOpen) closeSyncView();
+    else openSyncView();
+  });
 
   // Dedicated Import / Export pane (JSON, CSV, TXT)
   document.querySelectorAll('[data-transfer-mode]').forEach((btn) => {
