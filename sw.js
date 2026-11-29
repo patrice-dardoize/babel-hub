@@ -1,4 +1,4 @@
-const CACHE_NAME = 'glasslinks-v24';
+const CACHE_NAME = 'glasslinks-v25';
 const APP_SHELL = [
   './',
   './index.html',
@@ -32,7 +32,9 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' })))
+    )
   );
   self.skipWaiting();
 });
@@ -63,8 +65,12 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/');
 
   if (isCodeOrDoc) {
+    const netReq =
+      request.mode === 'navigate'
+        ? request
+        : new Request(request.url, { cache: 'no-cache' });
     event.respondWith(
-      fetch(request)
+      fetch(netReq)
         .then((response) => {
           if (response && response.status === 200) {
             const clone = response.clone();

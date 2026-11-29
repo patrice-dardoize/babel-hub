@@ -186,6 +186,11 @@ select {
   color: #1e293b;
 }
 
+:root[data-theme="light"] .transfer-mode-tabs .glass-pill:not(.active):hover {
+  background: rgba(255, 255, 255, 0.55);
+  color: #090e1a;
+}
+
 :root[data-theme="light"] .glass-btn {
   background: rgba(255, 255, 255, 0.72);
   border-color: rgba(15, 23, 42, 0.22);
