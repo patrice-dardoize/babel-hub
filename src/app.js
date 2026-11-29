@@ -164,9 +164,6 @@ function applyTranslations() {
   $('btn-pick-local-file').textContent = dict.pickLocalFile;
   $('btn-create-local-file').textContent = dict.createLocalFile;
   $('lbl-kdrive-note').textContent = dict.providerKDriveNote;
-  $('lbl-google-cid').textContent = dict.googleClientIdLabel;
-  $('lbl-onedrive-cid').textContent = dict.oneDriveClientIdLabel;
-  $('lbl-advanced-oauth').textContent = dict.advancedOauthTitle;
   $('btn-connect-drive').textContent = dict.connectDrive;
   $('btn-disconnect-drive').textContent = dict.disconnectDrive;
   $('btn-export-json').textContent = dict.exportJson;
@@ -645,21 +642,16 @@ function renderSettingsModal() {
   $('btn-clear-custom-wp').classList.toggle('hidden', !state.settings.customWallpaper);
   $('chk-auto-preview').checked = Boolean(state.settings.autoFetchPreview);
   $('sel-provider').value = state.settings.provider;
-  $('inp-google-cid').value = state.settings.googleClientId || '';
-  $('inp-onedrive-cid').value = state.settings.oneDriveClientId || '';
   $('inp-expected-email').value = state.settings.expectedEmail || '';
 
   const prov = state.settings.provider;
   const isOAuth = prov === 'googleDrive' || prov === 'oneDrive';
-  const hasGoogleId = Boolean(state.settings.googleClientId || APP_CONFIG.googleClientId);
-  const hasOneDriveId = Boolean(state.settings.oneDriveClientId || APP_CONFIG.oneDriveClientId);
+  const hasGoogleId = Boolean(APP_CONFIG.googleClientId);
+  const hasOneDriveId = Boolean(APP_CONFIG.oneDriveClientId);
 
   $('panel-local-file').classList.toggle('hidden', prov !== 'localFile');
-  $('advanced-oauth-details').classList.toggle('hidden', !isOAuth);
-  $('panel-google-drive').classList.toggle('hidden', prov !== 'googleDrive');
-  $('panel-onedrive').classList.toggle('hidden', prov !== 'oneDrive');
-  $('btn-connect-drive').classList.toggle('hidden', !isOAuth);
-  $('btn-disconnect-drive').classList.toggle('hidden', !isOAuth);
+  $('btn-connect-drive').classList.toggle('hidden', !isOAuth || (prov === 'oneDrive' && !hasOneDriveId));
+  $('btn-disconnect-drive').classList.toggle('hidden', !isOAuth || (prov === 'oneDrive' && !hasOneDriveId));
 
   const noteEl = $('lbl-drive-ready-note');
   if (prov === 'googleDrive') {
@@ -1249,14 +1241,6 @@ function wireEvents() {
     await persistSettings();
     renderSettingsModal();
     await updateStorageBadge();
-  });
-  $('inp-google-cid').addEventListener('change', async (e) => {
-    state.settings.googleClientId = e.target.value.trim();
-    await persistSettings();
-  });
-  $('inp-onedrive-cid').addEventListener('change', async (e) => {
-    state.settings.oneDriveClientId = e.target.value.trim();
-    await persistSettings();
   });
   $('inp-expected-email').addEventListener('change', async (e) => {
     state.settings.expectedEmail = e.target.value.trim();

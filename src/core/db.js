@@ -55,8 +55,6 @@ export const DEFAULT_SETTINGS = {
   autoFetchPreview: true,
   provider: 'browser',
   expectedEmail: '',
-  googleClientId: '',
-  oneDriveClientId: '',
   pinHash: null,
   pinSalt: null,
   webauthnCredId: null,
