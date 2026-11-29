@@ -1372,39 +1372,23 @@ async function tryUnlockBiometric() {
   }
 }
 
-async function syncWithProvider(connectIfNeeded = false) {
+async function connectProviderOnly() {
   const dict = t();
   try {
-    if (connectIfNeeded) {
-      const res = await connectStorageProvider(state.settings);
-      if (!res.ok) {
-        showToast(dict.emailMismatch(res.email, state.settings.expectedEmail));
-        return false;
-      }
-      if (res.email) {
-        state.settings.verifiedEmail = res.email;
-        await persistSettings();
-        showToast(dict.authSuccess(res.email));
-      } else if (res.fileName) {
-        showToast(dict.localFileLinked(res.fileName));
-      }
+    const res = await connectStorageProvider(state.settings);
+    if (!res.ok) {
+      showToast(dict.emailMismatch(res.email, state.settings.expectedEmail));
+      return false;
     }
-
-    const remote = await loadRemoteData(state.settings);
-    if (remote && Array.isArray(remote.links)) {
-      if (!state.data || (remote.updatedAt || 0) >= (state.data.updatedAt || 0)) {
-        state.data = remote;
-        collapseAllParents();
-        await kvSet('data', state.data);
-      } else {
-        await saveRemoteData(state.settings, state.data);
-      }
-    } else if (state.settings.provider !== 'browser') {
-      await saveRemoteData(state.settings, state.data);
+    if (res.email) {
+      state.settings.verifiedEmail = res.email;
+      await persistSettings();
+      showToast(dict.authSuccess(res.email));
+    } else if (res.fileName) {
+      showToast(dict.localFileLinked(res.fileName));
     }
-
-    renderAll();
-    if (!connectIfNeeded) showToast(dict.syncSuccess);
+    await updateStorageBadge();
+    if (state.settingsOpen) renderSettingsView();
     return true;
   } catch (err) {
     showToast(dict.syncError(err.message));
@@ -1483,7 +1467,7 @@ function wireEvents() {
       } else if (action === 'setup') {
         openSettingsPage('storage', true);
       } else if (action === 'connect') {
-        const ok = await syncWithProvider(true);
+        const ok = await connectProviderOnly();
         if (ok) await refreshSyncComparison();
       } else if (action === 'pull-update' || action === 'pull-discard') {
         if (state.syncRemoteData && Array.isArray(state.syncRemoteData.links)) {
@@ -2009,7 +1993,8 @@ function wireEvents() {
     try {
       const handle = await pickExistingLocalFile();
       showToast(t().localFileLinked(handle.name));
-      await syncWithProvider(false);
+      await updateStorageBadge();
+      if (state.settingsOpen) renderSettingsView();
     } catch (err) {
       showToast(err.message);
     }
@@ -2019,14 +2004,18 @@ function wireEvents() {
       const handle = await createNewLocalFile();
       showToast(t().localFileLinked(handle.name));
       await persistData(true);
+      if (state.settingsOpen) renderSettingsView();
     } catch (err) {
       showToast(err.message);
     }
   });
-  $('btn-connect-drive').addEventListener('click', () => syncWithProvider(true));
+  $('btn-connect-drive').addEventListener('click', () => connectProviderOnly());
   $('btn-disconnect-drive').addEventListener('click', async () => {
     disconnectStorageProvider(state.settings.provider);
+    state.syncRemoteData = null;
+    state.syncRemoteReady = false;
     await updateStorageBadge();
+    if (state.settingsOpen) renderSettingsView();
     showToast(t().statusPending);
   });
   $('btn-sync').addEventListener('click', () => {
@@ -2135,7 +2124,7 @@ function wireEvents() {
   });
   $('btn-unlock-bio').addEventListener('click', tryUnlockBiometric);
   $('btn-unlock-drive').addEventListener('click', async () => {
-    const ok = await syncWithProvider(true);
+    const ok = await connectProviderOnly();
     if (ok) hideLockScreen();
   });
   document.querySelectorAll('[data-digit]').forEach((btn) => {
