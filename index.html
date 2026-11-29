@@ -207,21 +207,21 @@
       <!-- Appearance & Language -->
       <div id="settings-pane-general" class="settings-section">
 
-        <div class="form-group">
-          <label id="lbl-language" class="form-label" for="sel-lang">Langue de l’interface</label>
-          <select id="sel-lang" class="glass-select"></select>
+        <div class="form-row">
+          <div class="form-group" style="flex:1;">
+            <label id="lbl-theme" class="form-label" for="sel-theme">Thème d’affichage</label>
+            <select id="sel-theme" class="glass-select"></select>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label id="lbl-language" class="form-label" for="sel-lang">Langue de l’interface</label>
+            <select id="sel-lang" class="glass-select"></select>
+          </div>
         </div>
 
         <div class="form-group">
           <span id="lbl-wallpaper" class="form-label">Fond d’écran Liquid Glass</span>
           <div id="wallpaper-grid" class="wallpaper-grid"></div>
-          <div class="form-row" style="margin-top: 4px;">
-            <label class="glass-btn" style="flex:1;">
-              <span id="lbl-custom-wp">Image personnalisée...</span>
-              <input id="inp-custom-wp" type="file" accept="image/*" class="hidden" />
-            </label>
-            <button id="btn-clear-custom-wp" class="glass-btn hidden" type="button">Réinitialiser</button>
-          </div>
+          <input id="inp-custom-wp" type="file" accept="image/*" class="hidden" />
         </div>
 
         <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">

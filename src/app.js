@@ -37,8 +37,12 @@ const WALLPAPERS = [
   { id: 'wp-spring', key: 'spring', cls: 'wp-spring' },
   { id: 'wp-summer', key: 'summer', cls: 'wp-summer' },
   { id: 'wp-autumn', key: 'autumn', cls: 'wp-autumn' },
-  { id: 'wp-winter', key: 'winter', cls: 'wp-winter' }
+  { id: 'wp-winter', key: 'winter', cls: 'wp-winter' },
+  { id: 'wp-starry', key: 'starry', cls: 'wp-starry' },
+  { id: 'wp-bing', key: 'bing', cls: 'wp-bing' }
 ];
+const BING_CACHE_KEY = 'bing_daily_cache';
+const themeMediaQuery = window.matchMedia('(prefers-color-scheme: light)');
 
 const RECENT_LIMIT = 10;
 
@@ -48,6 +52,7 @@ const state = {
   activeCategory: 'recent',
   settingsTab: 'general',
   collapsedCats: new Set(),
+  bingImageUrl: null,
   dragSourceCat: null,
   dragLinkId: null,
   editingLinkId: null,
@@ -97,15 +102,96 @@ async function persistData(syncRemote = true) {
   await updateStorageBadge();
 }
 
+function resolveTheme(setting = state.settings.theme) {
+  if (setting === 'light' || setting === 'dark') return setting;
+  return themeMediaQuery.matches ? 'light' : 'dark';
+}
+
+function applyTheme() {
+  const resolved = resolveTheme();
+  document.documentElement.setAttribute('data-theme', resolved);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', resolved === 'light' ? '#e2e8f0' : '#111c3a');
+  }
+}
+
+function getLocalDateKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+async function fetchBingDailyImage(force = false) {
+  const today = getLocalDateKey();
+  const cached = await kvGet(BING_CACHE_KEY, null);
+  if (cached?.url) {
+    state.bingImageUrl = cached.url;
+  }
+  if (!force && cached?.date === today && cached?.url) {
+    return cached.url;
+  }
+  if (!navigator.onLine) {
+    return cached?.url || null;
+  }
+
+  const mkt = resolveLocale(state.settings.lang) === 'fr' ? 'fr-FR' : 'en-US';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(
+      `https://bing.biturl.top/?resolution=1920&format=json&index=0&mkt=${mkt}`,
+      { signal: controller.signal }
+    );
+    if (!res.ok) throw new Error('Bing API unavailable');
+    const data = await res.json();
+    if (data?.url) {
+      state.bingImageUrl = data.url;
+      await kvSet(BING_CACHE_KEY, { date: today, url: data.url });
+      return data.url;
+    }
+  } catch {
+    const fallbackUrl = `https://bing.biturl.top/?resolution=1920&format=image&index=0&mkt=${mkt}&d=${today}`;
+    state.bingImageUrl = cached?.url || fallbackUrl;
+    return state.bingImageUrl;
+  } finally {
+    clearTimeout(timer);
+  }
+  return cached?.url || null;
+}
+
 function applyWallpaper() {
   const el = $('app-backdrop');
   WALLPAPERS.forEach((w) => el.classList.remove(w.cls));
+
   if (state.settings.customWallpaper) {
     el.style.backgroundImage = `url("${state.settings.customWallpaper}")`;
-  } else {
-    el.style.backgroundImage = '';
-    el.classList.add(state.settings.wallpaper || 'wp-aurora');
+    return;
   }
+
+  const wp = state.settings.wallpaper || 'wp-aurora';
+  if (wp === 'wp-bing') {
+    el.classList.add('wp-bing');
+    if (state.bingImageUrl) {
+      el.style.backgroundImage = `url("${state.bingImageUrl}")`;
+    } else {
+      el.style.backgroundImage = '';
+    }
+    fetchBingDailyImage().then((url) => {
+      if (url && !state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
+        el.style.backgroundImage = `url("${url}")`;
+        if (!$('settings-modal').classList.contains('hidden')) {
+          renderSettingsModal();
+        }
+      }
+    });
+    return;
+  }
+
+  el.style.backgroundImage = '';
+  el.classList.add(wp);
 }
 
 function clampSidebarWidth(w) {
@@ -161,10 +247,9 @@ function applyTranslations() {
   $('lbl-tab-general').textContent = dict.tabGeneral;
   $('lbl-tab-storage').textContent = dict.tabStorage;
   $('lbl-tab-security').textContent = dict.tabSecurity;
+  $('lbl-theme').textContent = dict.themeLabel;
   $('lbl-language').textContent = dict.languageLabel;
   $('lbl-wallpaper').textContent = dict.wallpaperLabel;
-  $('lbl-custom-wp').textContent = dict.customWallpaper;
-  $('btn-clear-custom-wp').textContent = dict.clearCustomWallpaper;
   $('lbl-auto-preview').textContent = dict.autoPreviewLabel;
   $('lbl-provider').textContent = dict.providerLabel;
   $('btn-pick-local-file').textContent = dict.pickLocalFile;
@@ -453,6 +538,7 @@ function renderLinks() {
 }
 
 function renderAll() {
+  applyTheme();
   applySidebarWidth();
   applyWallpaper();
   applyTranslations();
@@ -642,6 +728,16 @@ async function deleteCategory(catPath) {
 function renderSettingsModal() {
   const dict = t();
   const detected = resolveLocale('auto');
+  const resolvedTheme = resolveTheme('auto');
+
+  const selTheme = $('sel-theme');
+  selTheme.innerHTML = [
+    `<option value="auto">${escapeHtml(dict.themeAuto(resolvedTheme))}</option>`,
+    `<option value="light">${escapeHtml(dict.themeLight)}</option>`,
+    `<option value="dark">${escapeHtml(dict.themeDark)}</option>`
+  ].join('');
+  selTheme.value = state.settings.theme || 'auto';
+
   const selLang = $('sel-lang');
   selLang.innerHTML = [
     `<option value="auto">${escapeHtml(dict.languageAuto(detected))}</option>`,
@@ -651,12 +747,31 @@ function renderSettingsModal() {
   ].join('');
   selLang.value = state.settings.lang;
 
-  $('wallpaper-grid').innerHTML = WALLPAPERS.map((w) => {
+  const wpTiles = WALLPAPERS.map((w) => {
     const active = !state.settings.customWallpaper && state.settings.wallpaper === w.id ? 'active' : '';
-    return `<button class="wp-swatch ${w.cls} ${active}" data-set-wp="${w.id}" type="button">${escapeHtml(dict.wallpapers[w.key])}</button>`;
+    const extraStyle =
+      w.id === 'wp-bing' && state.bingImageUrl
+        ? `style="background-image: url('${escapeHtml(state.bingImageUrl)}');"`
+        : '';
+    return `<button class="wp-swatch ${w.cls} ${active}" data-set-wp="${w.id}" ${extraStyle} type="button">${escapeHtml(dict.wallpapers[w.key])}</button>`;
   }).join('');
 
-  $('btn-clear-custom-wp').classList.toggle('hidden', !state.settings.customWallpaper);
+  const customActive = state.settings.customWallpaper ? 'active' : '';
+  const customStyle = state.settings.customWallpaper
+    ? `style="background-image: url('${escapeHtml(state.settings.customWallpaper)}'); border-style: solid;"`
+    : '';
+  const customClear = state.settings.customWallpaper
+    ? `<button class="wp-swatch-clear" data-clear-custom-wp="true" type="button" title="${escapeHtml(dict.clearCustomWallpaper)}">✕</button>`
+    : '';
+  const customTile = `
+    <div class="wp-swatch wp-swatch-custom ${customActive}" data-pick-custom-wp="true" ${customStyle} role="button" tabindex="0">
+      ${customClear}
+      <span>${state.settings.customWallpaper ? escapeHtml(dict.wallpapers.custom) : `+ ${escapeHtml(dict.wallpapers.custom)}`}</span>
+    </div>
+  `;
+
+  $('wallpaper-grid').innerHTML = wpTiles + customTile;
+
   $('chk-auto-preview').checked = Boolean(state.settings.autoFetchPreview);
   $('sel-provider').value = state.settings.provider;
   $('inp-expected-email').value = state.settings.expectedEmail || '';
@@ -819,6 +934,8 @@ function wireEvents() {
     const editLinkBtn = e.target.closest('[data-edit-link]');
     const delLinkBtn = e.target.closest('[data-del-link]');
     const openLinkEl = e.target.closest('[data-open-link]');
+    const clearCustomWpBtn = e.target.closest('[data-clear-custom-wp]');
+    const pickCustomWpBtn = e.target.closest('[data-pick-custom-wp]');
     const wpBtn = e.target.closest('[data-set-wp]');
 
     if (toggleBtn) {
@@ -867,6 +984,18 @@ function wireEvents() {
     }
     if (openLinkEl) {
       await openLink(openLinkEl.dataset.openLink);
+      return;
+    }
+    if (clearCustomWpBtn) {
+      e.stopPropagation();
+      state.settings.customWallpaper = null;
+      await persistSettings();
+      applyWallpaper();
+      renderSettingsModal();
+      return;
+    }
+    if (pickCustomWpBtn) {
+      $('inp-custom-wp').click();
       return;
     }
     if (wpBtn) {
@@ -1246,6 +1375,12 @@ function wireEvents() {
   $('import-modal').addEventListener('click', (e) => {
     if (e.target === $('import-modal')) closeImportModal();
   });
+  $('sel-theme').addEventListener('change', async (e) => {
+    state.settings.theme = e.target.value;
+    await persistSettings();
+    applyTheme();
+    renderSettingsModal();
+  });
   $('sel-lang').addEventListener('change', async (e) => {
     state.settings.lang = e.target.value;
     await persistSettings();
@@ -1267,12 +1402,18 @@ function wireEvents() {
       renderSettingsModal();
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   });
-  $('btn-clear-custom-wp').addEventListener('click', async () => {
-    state.settings.customWallpaper = null;
-    await persistSettings();
-    applyWallpaper();
-    renderSettingsModal();
+  themeMediaQuery.addEventListener('change', () => {
+    if (state.settings.theme === 'auto') {
+      applyTheme();
+      if (!$('settings-modal').classList.contains('hidden')) renderSettingsModal();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
+      applyWallpaper();
+    }
   });
 
   // Storage settings
@@ -1490,6 +1631,13 @@ async function init() {
   if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+
+  // Automatic daily check for Bing Image of the Day when active
+  setInterval(() => {
+    if (!state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
+      applyWallpaper();
+    }
+  }, 30 * 60 * 1000);
 }
 
 init();

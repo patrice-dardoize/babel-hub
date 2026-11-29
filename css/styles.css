@@ -15,6 +15,19 @@
   --radius-pill: 9999px;
 }
 
+:root[data-theme="light"] {
+  --glass-bg: rgba(255, 255, 255, 0.58);
+  --glass-bg-hover: rgba(255, 255, 255, 0.76);
+  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-border-strong: rgba(255, 255, 255, 0.96);
+  --glass-shadow: 0 10px 34px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-card-shadow: 0 6px 20px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --text-main: #0f172a;
+  --text-muted: #334155;
+  --text-dim: #475569;
+}
+
 *,
 *::before,
 *::after {
@@ -119,6 +132,122 @@ select {
   background-image: url("../assets/wallpapers/winter.jpg");
   background-size: cover;
   background-position: center;
+}
+
+.wp-starry {
+  background-image: url("../assets/wallpapers/starry.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.wp-bing {
+  background:
+    radial-gradient(circle at 25% 25%, rgba(56, 189, 248, 0.7), transparent 45%),
+    radial-gradient(circle at 75% 75%, rgba(16, 185, 129, 0.6), transparent 50%),
+    linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  background-size: cover;
+  background-position: center;
+}
+
+:root[data-theme="light"] .app-backdrop-overlay {
+  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.10));
+}
+
+:root[data-theme="light"] .glass-card {
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(255, 255, 255, 0.80);
+}
+
+:root[data-theme="light"] .glass-pill {
+  background: rgba(255, 255, 255, 0.54);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .glass-pill.active {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(14, 165, 233, 0.6);
+}
+
+:root[data-theme="light"] .glass-btn {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .glass-btn:hover {
+  background: rgba(255, 255, 255, 0.84);
+}
+
+:root[data-theme="light"] .glass-btn-primary {
+  background: linear-gradient(135deg, #0284c7, #4f46e5);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .glass-input,
+:root[data-theme="light"] .glass-select {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .glass-input::placeholder {
+  color: #64748b;
+}
+
+:root[data-theme="light"] .glass-select option {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .status-pill {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(5, 150, 105, 0.4);
+  color: #064e3b;
+}
+
+:root[data-theme="light"] .status-pill.warn {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #78350f;
+}
+
+:root[data-theme="light"] .modal-card {
+  background: rgba(248, 250, 252, 0.86);
+}
+
+:root[data-theme="light"] .settings-section {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .settings-section-title {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .lock-screen {
+  background: rgba(241, 245, 249, 0.55);
+}
+
+:root[data-theme="light"] .cat-btn:hover {
+  background: rgba(255, 255, 255, 0.48);
+}
+
+:root[data-theme="light"] .cat-btn.active {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(14, 165, 233, 0.45);
+}
+
+:root[data-theme="light"] .cat-count,
+:root[data-theme="light"] .cat-badge {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .host-badge,
+:root[data-theme="light"] .card-action-btn,
+:root[data-theme="light"] .list-thumb,
+:root[data-theme="light"] .wp-swatch {
+  color: #ffffff;
 }
 
 .app-backdrop-overlay {
@@ -1058,7 +1187,8 @@ select {
 }
 
 .wp-swatch {
-  height: 46px;
+  position: relative;
+  height: 52px;
   border-radius: 12px;
   border: 2px solid rgba(255, 255, 255, 0.25);
   background-size: cover;
@@ -1066,10 +1196,41 @@ select {
   cursor: pointer;
   display: flex;
   align-items: flex-end;
+  justify-content: space-between;
   padding: 5px 8px;
   font-size: 12px;
   font-weight: 600;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+}
+
+.wp-swatch-custom {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="light"] .wp-swatch-custom {
+  background: rgba(15, 23, 42, 0.12);
+  border-color: rgba(15, 23, 42, 0.35);
+  color: #0f172a;
+  text-shadow: none;
+}
+
+.wp-swatch-clear {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
 .wp-swatch.active {

@@ -51,6 +51,10 @@ export default {
   tabSecurity: 'Sécurité',
   languageLabel: 'Langue de l’interface',
   languageAuto: (detected) => `Automatique (${detected.toUpperCase()})`,
+  themeLabel: 'Thème d’affichage',
+  themeAuto: (resolved) => `Automatique (${resolved === 'light' ? 'Clair' : 'Sombre'})`,
+  themeLight: 'Clair',
+  themeDark: 'Sombre',
   wallpaperLabel: 'Fond d’écran Liquid Glass',
   customWallpaper: 'Image personnalisée...',
   clearCustomWallpaper: 'Réinitialiser',
@@ -143,6 +147,9 @@ Mon site préféré | https://exemple.fr`
     spring: 'Printemps',
     summer: 'Été',
     autumn: 'Automne',
-    winter: 'Hiver'
+    winter: 'Hiver',
+    starry: 'Nuit étoilée',
+    bing: 'Bing du jour',
+    custom: 'Image perso'
   }
 };

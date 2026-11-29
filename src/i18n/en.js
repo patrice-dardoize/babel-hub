@@ -51,6 +51,10 @@ export default {
   tabSecurity: 'Security',
   languageLabel: 'Interface language',
   languageAuto: (detected) => `Automatic (${detected.toUpperCase()})`,
+  themeLabel: 'Appearance theme',
+  themeAuto: (resolved) => `Automatic (${resolved === 'light' ? 'Light' : 'Dark'})`,
+  themeLight: 'Light',
+  themeDark: 'Dark',
   wallpaperLabel: 'Liquid Glass Wallpaper',
   customWallpaper: 'Custom image...',
   clearCustomWallpaper: 'Reset',
@@ -143,6 +147,9 @@ My favorite site | https://example.com`
     spring: 'Spring',
     summer: 'Summer',
     autumn: 'Autumn',
-    winter: 'Winter'
+    winter: 'Winter',
+    starry: 'Starry Night',
+    bing: 'Bing Daily',
+    custom: 'Custom image'
   }
 };
