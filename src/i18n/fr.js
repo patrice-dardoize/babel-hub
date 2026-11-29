@@ -139,6 +139,10 @@ Mon site préféré | https://exemple.fr`
     sunset: 'Crépuscule',
     forest: 'Forêt',
     amethyst: 'Améthyste',
-    obsidian: 'Obsidienne'
+    obsidian: 'Obsidienne',
+    spring: 'Printemps',
+    summer: 'Été',
+    autumn: 'Automne',
+    winter: 'Hiver'
   }
 };

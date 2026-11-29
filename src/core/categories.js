@@ -195,13 +195,13 @@ export function renameCategoryPath(data, oldPath, newLeafRaw) {
 export function deleteCategoryPath(data, targetPath, fallbackCategory) {
   const tgt = normalizeCategoryPath(targetPath);
   const parent = getCategoryParent(tgt);
-  const destination = parent || fallbackCategory;
 
   const allCats = ensureHierarchy(data.categories).filter(
     (c) => !isDescendantOrSelf(c, tgt)
   );
-  if (!parent && !allCats.includes(fallbackCategory)) {
-    allCats.push(fallbackCategory);
+  const destination = parent || (tgt === fallbackCategory ? allCats[0] || fallbackCategory : fallbackCategory);
+  if (!parent && !allCats.includes(destination)) {
+    allCats.push(destination);
   }
   data.categories = ensureHierarchy(allCats);
 

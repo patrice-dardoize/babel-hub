@@ -139,6 +139,10 @@ My favorite site | https://example.com`
     sunset: 'Sunset',
     forest: 'Forest',
     amethyst: 'Amethyst',
-    obsidian: 'Obsidian'
+    obsidian: 'Obsidian',
+    spring: 'Spring',
+    summer: 'Summer',
+    autumn: 'Autumn',
+    winter: 'Winter'
   }
 };

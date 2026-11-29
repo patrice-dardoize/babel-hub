@@ -33,7 +33,11 @@ const WALLPAPERS = [
   { id: 'wp-sunset', key: 'sunset', cls: 'wp-sunset' },
   { id: 'wp-forest', key: 'forest', cls: 'wp-forest' },
   { id: 'wp-amethyst', key: 'amethyst', cls: 'wp-amethyst' },
-  { id: 'wp-obsidian', key: 'obsidian', cls: 'wp-obsidian' }
+  { id: 'wp-obsidian', key: 'obsidian', cls: 'wp-obsidian' },
+  { id: 'wp-spring', key: 'spring', cls: 'wp-spring' },
+  { id: 'wp-summer', key: 'summer', cls: 'wp-summer' },
+  { id: 'wp-autumn', key: 'autumn', cls: 'wp-autumn' },
+  { id: 'wp-winter', key: 'winter', cls: 'wp-winter' }
 ];
 
 const RECENT_LIMIT = 10;
@@ -41,7 +45,7 @@ const RECENT_LIMIT = 10;
 const state = {
   settings: { ...DEFAULT_SETTINGS },
   data: null,
-  activeCategory: 'all',
+  activeCategory: 'recent',
   settingsTab: 'general',
   collapsedCats: new Set(),
   dragSourceCat: null,
@@ -204,6 +208,20 @@ function applyTranslations() {
   $('lbl-unlock-drive').textContent = dict.unlockWithDrive;
 }
 
+function collapseAllParents() {
+  state.collapsedCats.clear();
+  const tree = buildCategoryTree(state.data?.categories || []);
+  function markParents(nodes) {
+    for (const node of nodes) {
+      if (node.children.length > 0) {
+        state.collapsedCats.add(node.path);
+        markParents(node.children);
+      }
+    }
+  }
+  markParents(tree);
+}
+
 function getRecentLinks() {
   return [...state.data.links]
     .filter((l) => l.lastUsedAt)
@@ -232,17 +250,17 @@ function renderCategories() {
   const allActive = state.activeCategory === 'all' ? 'active' : '';
   const recentActive = state.activeCategory === 'recent' ? 'active' : '';
   const rootRow = `
-    <div class="cat-btn ${allActive}" data-select-cat="all" data-drop-root="true" title="${escapeHtml(dict.categoryDropRootHint)}">
-      <span class="cat-spacer"></span>
-      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(dict.allCategories)}</span>
-      <span class="cat-count">${links.length}</span>
-    </div>
     <div class="cat-btn ${recentActive}" data-select-cat="recent">
       <span class="cat-spacer" style="display:inline-flex; align-items:center; justify-content:center;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       </span>
       <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(dict.recentCategory)}</span>
       <span class="cat-count">${recentCount}</span>
+    </div>
+    <div class="cat-btn ${allActive}" data-select-cat="all" data-drop-root="true" title="${escapeHtml(dict.categoryDropRootHint)}">
+      <span class="cat-spacer"></span>
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(dict.allCategories)}</span>
+      <span class="cat-count">${links.length}</span>
     </div>
   `;
 
@@ -256,15 +274,11 @@ function renderCategories() {
         ? `<button class="cat-chevron" data-toggle-cat="${escapeHtml(node.path)}" type="button">${isCollapsed ? '▸' : '▾'}</button>`
         : `<span class="cat-spacer"></span>`;
 
-      const editable = node.path !== dict.generalCategory;
-      const actions = editable
-        ? `<span class="cat-actions-mini">
+      const canDelete = state.data.categories.length > 1;
+      const actions = `<span class="cat-actions-mini">
              <button class="mini-action-btn" data-add-subcat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
              <button class="mini-action-btn" data-rename-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.renameCategory)}">✎</button>
-             <button class="mini-action-btn" data-del-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
-           </span>`
-        : `<span class="cat-actions-mini">
-             <button class="mini-action-btn" data-add-subcat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
+             ${canDelete ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>` : ''}
            </span>`;
 
       return `
@@ -281,8 +295,8 @@ function renderCategories() {
   $('sidebar-cats').innerHTML = rootRow + treeRows;
 
   const mobileItems = [
-    { key: 'all', label: dict.allCategories, count: links.length },
     { key: 'recent', label: `🕒 ${dict.recentCategory}`, count: recentCount },
+    { key: 'all', label: dict.allCategories, count: links.length },
     ...state.data.categories.map((c) => {
       const depth = c.split(' / ').length - 1;
       const prefix = depth > 0 ? `${'› '.repeat(depth)}` : '';
@@ -317,10 +331,12 @@ function renderLinks() {
     $(`view-${m}`).classList.toggle('active', state.settings.viewMode === m);
   });
 
-  const baseLinks =
-    state.activeCategory === 'recent'
-      ? getRecentLinks()
-      : state.data.links.filter((l) => matchesCategoryFilter(l.category, state.activeCategory));
+  // Global search applies across ALL links regardless of the selected category
+  const baseLinks = q
+    ? state.data.links
+    : state.activeCategory === 'recent'
+    ? getRecentLinks()
+    : state.data.links.filter((l) => matchesCategoryFilter(l.category, state.activeCategory));
 
   const filtered = baseLinks.filter((l) => {
     if (!q) return true;
@@ -757,6 +773,7 @@ async function syncWithProvider(connectIfNeeded = false) {
     if (remote && Array.isArray(remote.links)) {
       if (!state.data || (remote.updatedAt || 0) >= (state.data.updatedAt || 0)) {
         state.data = remote;
+        collapseAllParents();
         await kvSet('data', state.data);
       } else {
         await saveRemoteData(state.settings, state.data);
@@ -1358,7 +1375,8 @@ function wireEvents() {
         state.data.links = [...newLinks, ...state.data.links];
       }
 
-      state.activeCategory = 'all';
+      state.activeCategory = 'recent';
+      collapseAllParents();
       closeImportModal();
       renderAll();
       await persistData(true);
@@ -1460,6 +1478,7 @@ async function init() {
   if (!savedData) {
     await kvSet('data', state.data);
   }
+  collapseAllParents();
 
   wireEvents();
   renderAll();
