@@ -46,11 +46,16 @@ const BING_CACHE_KEY = 'bing_daily_cache';
 const themeMediaQuery = window.matchMedia('(prefers-color-scheme: light)');
 
 const RECENT_LIMIT = 10;
+const phoneMediaQuery = window.matchMedia('(max-width: 820px)');
+const isPhoneViewport = () => phoneMediaQuery.matches;
 
 const state = {
   settings: { ...DEFAULT_SETTINGS },
   data: null,
   activeCategory: 'recent',
+  mobileCatPickerOpen: false,
+  mobileSearchOpen: false,
+  mobileSettingsSubOpen: false,
   settingsOpen: false,
   settingsReturnToSync: false,
   syncOpen: false,
@@ -233,6 +238,9 @@ async function updateStorageBadge() {
   } else {
     banner.classList.add('hidden');
   }
+
+  const mobileStorageSub = $('lbl-mobile-menu-storage-sub');
+  if (mobileStorageSub) mobileStorageSub.textContent = status.label;
 }
 
 function applyTranslations() {
@@ -246,7 +254,11 @@ function applyTranslations() {
   $('lbl-lang-badge').textContent =
     state.settings.lang === 'auto' ? `AUTO (${resolved.toUpperCase()})` : resolved.toUpperCase();
   $('search-input').placeholder = dict.searchPlaceholder;
+  $('mobile-search-input').placeholder = dict.searchPlaceholder;
   $('btn-clear-search').title = dict.clearSearch;
+  $('btn-mobile-search-close').title = dict.clearSearch;
+  $('btn-mobile-search').title = dict.searchPlaceholder;
+  $('btn-mobile-add-link').title = dict.addLink;
   $('lbl-view-tiles').textContent = dict.viewTiles;
   $('lbl-view-list').textContent = dict.viewList;
   $('lbl-view-compact').textContent = dict.viewCompact;
@@ -254,6 +266,10 @@ function applyTranslations() {
   $('btn-lock').title = dict.lockApp;
   $('btn-sync').title = dict.syncNow;
   $('btn-settings').title = dict.settingsTitle;
+  $('lbl-mobile-cat-back').textContent = dict.backShort;
+  $('lbl-mobile-cat-title').textContent = dict.categories;
+  $('btn-mobile-add-cat').title = dict.addCategory;
+  $('inp-mobile-new-cat').placeholder = dict.addCategory;
 
   // Link modal
   $('lbl-field-name').textContent = dict.fieldName;
@@ -288,16 +304,26 @@ function applyTranslations() {
   // Settings integrated navigation & panes
   $('lbl-back-links').textContent = state.settingsReturnToSync ? dict.backToSync : dict.backToLinks;
   $('lbl-mobile-back').textContent = state.settingsReturnToSync ? dict.backToSync : dict.backShort;
+  $('lbl-mobile-sub-back').textContent = dict.settingsTitle;
   $('lbl-settings-title').textContent = dict.settingsTitle;
   $('lbl-mobile-settings-title').textContent = dict.settingsTitle;
   $('lbl-side-general').textContent = dict.sideGeneral;
   $('lbl-side-storage').textContent = dict.sideStorage;
   $('lbl-side-transfer').textContent = dict.sideTransfer;
   $('lbl-side-security').textContent = dict.sideSecurity;
-  $('lbl-tab-general').textContent = dict.tabGeneral;
-  $('lbl-tab-storage').textContent = dict.tabStorage;
-  $('lbl-tab-transfer').textContent = dict.tabTransfer;
-  $('lbl-tab-security').textContent = dict.tabSecurity;
+  $('lbl-mobile-menu-general').textContent = dict.sideGeneral;
+  $('lbl-mobile-menu-storage').textContent = dict.sideStorage;
+  $('lbl-mobile-menu-transfer').textContent = dict.sideTransfer;
+  $('lbl-mobile-menu-security').textContent = dict.sideSecurity;
+  $('lbl-mobile-menu-security-sub').textContent = dict.mobileSecuritySub;
+  $('lbl-mobile-menu-lock').textContent = dict.lockApp;
+  $('lbl-mobile-menu-lock-sub').textContent = dict.mobileLockSub;
+  $('lbl-mobile-menu-install').textContent = dict.installApp;
+  $('lbl-mobile-menu-install-sub').textContent = dict.mobileInstallSub;
+  $('lbl-settings-viewmode').textContent = dict.viewModeLabel;
+  $('lbl-set-vm-tiles').textContent = dict.viewTiles;
+  $('lbl-set-vm-list').textContent = dict.viewList;
+  $('lbl-set-vm-compact').textContent = dict.viewCompact;
   $('lbl-pane-general-title').textContent = dict.sideGeneral;
   $('lbl-pane-storage-title').textContent = dict.sideStorage;
   $('lbl-pane-transfer-title').textContent = dict.sideTransfer;
@@ -427,26 +453,36 @@ function renderCategories() {
 
   $('sidebar-cats').innerHTML = rootRow + treeRows;
 
-  const mobileItems = [
-    { key: 'recent', label: `🕒 ${dict.recentCategory}`, count: recentCount },
-    { key: 'all', label: dict.allCategories, count: links.length },
-    ...state.data.categories.map((c) => {
-      const depth = c.split(' / ').length - 1;
-      const prefix = depth > 0 ? `${'› '.repeat(depth)}` : '';
-      return {
-        key: c,
-        label: prefix + getCategoryLeaf(c),
-        count: links.filter((l) => isDescendantOrSelf(l.category, c)).length
-      };
-    })
+  const currentCatName =
+    state.activeCategory === 'recent'
+      ? dict.recentCategory
+      : state.activeCategory === 'all'
+      ? dict.allCategories
+      : state.activeCategory;
+  $('lbl-mobile-current-cat').textContent = currentCatName;
+
+  const mobilePickerItems = [
+    { key: 'recent', label: dict.recentCategory, icon: '🕒', count: recentCount, depth: 0 },
+    { key: 'all', label: dict.allCategories, icon: '', count: links.length, depth: 0 },
+    ...state.data.categories.map((c) => ({
+      key: c,
+      label: getCategoryLeaf(c),
+      icon: '',
+      count: links.filter((l) => isDescendantOrSelf(l.category, c)).length,
+      depth: c.split(' / ').length - 1
+    }))
   ];
 
-  $('mobile-cats').innerHTML = mobileItems
+  $('mobile-cat-picker-list').innerHTML = mobilePickerItems
     .map((c) => {
       const active = state.activeCategory === c.key ? 'active' : '';
       return `
-        <button class="glass-pill mobile-cat-pill ${active}" data-select-cat="${escapeHtml(c.key)}" type="button">
-          ${escapeHtml(c.label)} (${c.count})
+        <button class="mobile-cat-row ${active}" style="--depth: ${c.depth};" data-mobile-select-cat="${escapeHtml(c.key)}" type="button">
+          <span style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+            ${c.icon ? `<span>${c.icon}</span>` : ''}
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(c.label)}</span>
+          </span>
+          <span class="cat-count">${c.count}</span>
         </button>
       `;
     })
@@ -457,11 +493,22 @@ function renderCategories() {
 
 function renderLinks() {
   const dict = t();
-  const q = $('search-input').value.trim().toLowerCase();
-  $('btn-clear-search').classList.toggle('hidden', q.length === 0);
+  const isPhone = isPhoneViewport();
+  const q = (isPhone ? $('mobile-search-input').value : $('search-input').value).trim().toLowerCase();
+  $('btn-clear-search').classList.toggle('hidden', $('search-input').value.trim().length === 0);
+
+  $('mobile-cat-trigger').classList.toggle('hidden', state.mobileSearchOpen);
+  $('mobile-search-box').classList.toggle('hidden', !state.mobileSearchOpen);
+  $('btn-mobile-search').classList.toggle(
+    'active',
+    isPhone && state.mobileSearchOpen && !state.settingsOpen && !state.syncOpen
+  );
 
   ['tiles', 'list', 'compact'].forEach((m) => {
     $(`view-${m}`).classList.toggle('active', state.settings.viewMode === m);
+  });
+  document.querySelectorAll('[data-set-viewmode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.setViewmode === state.settings.viewMode);
   });
 
   // Global search applies across ALL links regardless of the selected category
@@ -1151,11 +1198,49 @@ function renderSettingsView() {
   document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.settingsTab === state.settingsTab);
   });
+  document.querySelectorAll('[data-set-viewmode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.setViewmode === state.settings.viewMode);
+  });
   ['general', 'storage', 'transfer', 'security'].forEach((tab) => {
     $(`settings-pane-${tab}`).classList.toggle('hidden', state.settingsTab !== tab);
   });
 
+  // Mobile 2-step Settings view (Phone <= 820px)
+  const isPhone = isPhoneViewport();
+  const showMobileMenu = isPhone && !state.mobileSettingsSubOpen;
+  const mobileNav = $('mobile-settings-nav');
+  mobileNav.classList.toggle('is-home', showMobileMenu);
+  $('mobile-settings-home').classList.toggle('hidden', !showMobileMenu);
+  $('mobile-settings-sub').classList.toggle('hidden', !(isPhone && state.mobileSettingsSubOpen));
+  $('settings-scroll-pane').classList.toggle('hidden', showMobileMenu);
+
+  const resolvedLang = resolveLocale(state.settings.lang).toUpperCase();
+  const vmLabel =
+    state.settings.viewMode === 'tiles'
+      ? dict.viewTiles
+      : state.settings.viewMode === 'list'
+      ? dict.viewList
+      : dict.viewCompact;
+  $('lbl-mobile-menu-general-sub').textContent = `${resolvedLang} · ${vmLabel}`;
+  const paneTitles = {
+    general: dict.sideGeneral,
+    storage: dict.sideStorage,
+    transfer: dict.sideTransfer,
+    security: dict.sideSecurity
+  };
+  $('lbl-mobile-sub-title').textContent = paneTitles[state.settingsTab] || dict.settingsTitle;
+
   renderTransferPane();
+}
+
+function updateMainViewVisibility() {
+  const showCatPicker = !state.settingsOpen && isPhoneViewport() && state.mobileCatPickerOpen;
+  $('sidebar-links-mode').classList.toggle('hidden', state.settingsOpen);
+  $('sidebar-settings-mode').classList.toggle('hidden', !state.settingsOpen);
+  $('main-links-view').classList.toggle('hidden', state.settingsOpen || showCatPicker);
+  $('mobile-cat-picker-view').classList.toggle('hidden', !showCatPicker);
+  $('main-settings-view').classList.toggle('hidden', !state.settingsOpen);
+  $('btn-settings').classList.toggle('active', state.settingsOpen);
 }
 
 function openSettingsPage(tab = null, returnToSync = false, focusProvider = null) {
@@ -1163,6 +1248,8 @@ function openSettingsPage(tab = null, returnToSync = false, focusProvider = null
   if (tab) state.settingsTab = tab;
   state.settingsReturnToSync = Boolean(returnToSync);
   state.settingsOpen = true;
+  state.mobileCatPickerOpen = false;
+  state.mobileSettingsSubOpen = Boolean(tab);
   state.openDropdown = null;
 
   const onlySeedLinks =
@@ -1170,11 +1257,7 @@ function openSettingsPage(tab = null, returnToSync = false, focusProvider = null
     state.data.links.every((l) => String(l.id).startsWith('seed-'));
   $('chk-import-replace').checked = onlySeedLinks;
 
-  $('sidebar-links-mode').classList.add('hidden');
-  $('sidebar-settings-mode').classList.remove('hidden');
-  $('main-links-view').classList.add('hidden');
-  $('main-settings-view').classList.remove('hidden');
-
+  updateMainViewVisibility();
   applyTranslations();
   renderSettingsView();
 
@@ -1188,11 +1271,46 @@ function openSettingsPage(tab = null, returnToSync = false, focusProvider = null
 function closeSettingsPage() {
   state.settingsOpen = false;
   state.settingsReturnToSync = false;
+  state.mobileSettingsSubOpen = false;
   state.openDropdown = null;
-  $('sidebar-settings-mode').classList.add('hidden');
-  $('sidebar-links-mode').classList.remove('hidden');
-  $('main-settings-view').classList.add('hidden');
-  $('main-links-view').classList.remove('hidden');
+  updateMainViewVisibility();
+}
+
+function openMobileCatPicker() {
+  state.mobileCatPickerOpen = true;
+  state.settingsOpen = false;
+  if (state.syncOpen) closeSyncView();
+  renderCategories();
+  updateMainViewVisibility();
+}
+
+function closeMobileCatPicker() {
+  state.mobileCatPickerOpen = false;
+  updateMainViewVisibility();
+}
+
+function openMobileSearch() {
+  state.mobileSearchOpen = true;
+  state.mobileCatPickerOpen = false;
+  if (state.settingsOpen) closeSettingsPage();
+  if (state.syncOpen) closeSyncView();
+  updateMainViewVisibility();
+  renderLinks();
+  $('mobile-search-input').focus();
+}
+
+function closeMobileSearch() {
+  state.mobileSearchOpen = false;
+  $('mobile-search-input').value = '';
+  renderLinks();
+}
+
+function requestLockApp() {
+  if (!state.settings.webauthnCredId && !state.settings.pinHash) {
+    openSecuritySetupModal();
+    return;
+  }
+  showLockScreen();
 }
 
 async function exitSettingsPage() {
@@ -1430,11 +1548,14 @@ async function refreshSyncComparison() {
 
 async function openSyncView() {
   if (state.settingsOpen) closeSettingsPage();
+  state.mobileCatPickerOpen = false;
   state.syncOpen = true;
   state.openDropdown = null;
+  updateMainViewVisibility();
   $('workspace-main').classList.add('hidden');
   $('sync-view').classList.remove('hidden');
   $('btn-sync').classList.add('active');
+  $('btn-mobile-search').classList.remove('active');
   await refreshSyncComparison();
 }
 
@@ -1443,6 +1564,7 @@ function closeSyncView() {
   $('sync-view').classList.add('hidden');
   $('workspace-main').classList.remove('hidden');
   $('btn-sync').classList.remove('active');
+  renderLinks();
 }
 
 function showLockScreen() {
@@ -1518,21 +1640,29 @@ async function connectProviderOnly() {
 }
 
 function wireEvents() {
-  // Search
+  // Search (desktop/tablet + mobile phone topbar toggle)
   $('search-input').addEventListener('input', renderLinks);
   $('btn-clear-search').addEventListener('click', () => {
     $('search-input').value = '';
     $('search-input').focus();
     renderLinks();
   });
+  $('btn-mobile-search').addEventListener('click', openMobileSearch);
+  $('mobile-search-input').addEventListener('input', renderLinks);
+  $('btn-mobile-search-close').addEventListener('click', closeMobileSearch);
 
-  // View modes
+  // View modes (desktop toolbar + Appearance settings)
+  const applyViewMode = async (mode) => {
+    state.settings.viewMode = mode;
+    renderLinks();
+    if (state.settingsOpen) renderSettingsView();
+    await persistSettings();
+  };
   ['tiles', 'list', 'compact'].forEach((mode) => {
-    $(`view-${mode}`).addEventListener('click', async () => {
-      state.settings.viewMode = mode;
-      renderLinks();
-      await persistSettings();
-    });
+    $(`view-${mode}`).addEventListener('click', () => applyViewMode(mode));
+  });
+  document.querySelectorAll('[data-set-viewmode]').forEach((btn) => {
+    btn.addEventListener('click', () => applyViewMode(btn.dataset.setViewmode));
   });
 
   // Categories sidebar, dropdowns, wallpapers & mobile delegation
@@ -1633,6 +1763,7 @@ function wireEvents() {
     const toggleBtn = e.target.closest('[data-toggle-cat]');
     const addSubBtn = e.target.closest('[data-add-subcat]');
     const catBtn = e.target.closest('[data-select-cat]');
+    const mobileCatRow = e.target.closest('[data-mobile-select-cat]');
     const renBtn = e.target.closest('[data-rename-cat]');
     const delCatBtn = e.target.closest('[data-del-cat]');
     const editLinkBtn = e.target.closest('[data-edit-link]');
@@ -1672,6 +1803,14 @@ function wireEvents() {
     }
     if (catBtn) {
       state.activeCategory = catBtn.dataset.selectCat;
+      renderCategories();
+      renderLinks();
+      return;
+    }
+    if (mobileCatRow) {
+      state.activeCategory = mobileCatRow.dataset.mobileSelectCat;
+      state.mobileCatPickerOpen = false;
+      updateMainViewVisibility();
       renderCategories();
       renderLinks();
       return;
@@ -1760,7 +1899,6 @@ function wireEvents() {
 
   // Category & Link Drag & Drop
   const sidebarCats = $('sidebar-cats');
-  const mobileCats = $('mobile-cats');
   const linksContainer = $('links-container');
   let hoverExpandTimer = null;
   let hoverExpandPath = null;
@@ -1768,9 +1906,6 @@ function wireEvents() {
   function clearDropIndicators() {
     sidebarCats.querySelectorAll('.drop-before, .drop-after, .drop-inside').forEach((el) => {
       el.classList.remove('drop-before', 'drop-after', 'drop-inside');
-    });
-    mobileCats.querySelectorAll('.drop-inside').forEach((el) => {
-      el.classList.remove('drop-inside');
     });
     linksContainer
       .querySelectorAll('.drop-link-before, .drop-link-after, .drop-link-before-x, .drop-link-after-x')
@@ -2008,29 +2143,7 @@ function wireEvents() {
     sidebarCats.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
   });
 
-  mobileCats.addEventListener('dragover', (e) => {
-    if (!state.dragLinkId) return;
-    const pill = e.target.closest('[data-select-cat]');
-    clearDropIndicators();
-    if (!pill || pill.dataset.selectCat === 'all' || pill.dataset.selectCat === 'recent') return;
-    e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-    pill.classList.add('drop-inside');
-  });
-
-  mobileCats.addEventListener('drop', async (e) => {
-    if (!state.dragLinkId) return;
-    e.preventDefault();
-    const pill = e.target.closest('[data-select-cat]');
-    const linkId = state.dragLinkId;
-    clearDropIndicators();
-    state.dragLinkId = null;
-    if (pill && pill.dataset.selectCat !== 'all' && pill.dataset.selectCat !== 'recent') {
-      await assignLinkCategory(linkId, pill.dataset.selectCat);
-    }
-  });
-
-  // Category creation
+  // Category creation & Mobile Category Picker
   $('btn-toggle-cat-input').addEventListener('click', () => {
     $('new-cat-form').classList.toggle('hidden');
     if (!$('new-cat-form').classList.contains('hidden')) {
@@ -2049,19 +2162,42 @@ function wireEvents() {
       $('new-cat-form').classList.add('hidden');
     }
   });
-  $('btn-mobile-add-cat').addEventListener('click', async () => {
-    const name = prompt(t().addCategory);
-    if (name) await addCategory(name);
+  $('mobile-cat-trigger').addEventListener('click', openMobileCatPicker);
+  $('btn-mobile-cat-back').addEventListener('click', closeMobileCatPicker);
+  $('btn-mobile-add-cat').addEventListener('click', () => {
+    $('mobile-new-cat-form').classList.toggle('hidden');
+    if (!$('mobile-new-cat-form').classList.contains('hidden')) {
+      $('inp-mobile-new-cat').value = '';
+      $('inp-mobile-new-cat').focus();
+    }
+  });
+  const saveMobileNewCat = async () => {
+    const val = $('inp-mobile-new-cat').value.trim();
+    if (!val) return;
+    await addCategory(val);
+    $('inp-mobile-new-cat').value = '';
+    $('mobile-new-cat-form').classList.add('hidden');
+    state.mobileCatPickerOpen = false;
+    updateMainViewVisibility();
+    renderLinks();
+  };
+  $('btn-mobile-save-cat').addEventListener('click', saveMobileNewCat);
+  $('inp-mobile-new-cat').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveMobileNewCat();
+    }
   });
 
   // Add / Edit link modal
   $('btn-add-link').addEventListener('click', () => openLinkModal(null));
+  $('btn-mobile-add-link').addEventListener('click', () => openLinkModal(null));
   $('btn-close-link-modal').addEventListener('click', closeLinkModal);
   $('btn-cancel-link').addEventListener('click', closeLinkModal);
   $('btn-fetch-preview').addEventListener('click', handleFetchPreview);
   $('link-form').addEventListener('submit', handleSaveLink);
 
-  // Integrated 2-column Settings & Header storage triggers
+  // Integrated Settings & Mobile 2-step Settings navigation
   $('storage-status-pill').addEventListener('click', () => openSettingsPage('storage'));
   $('storage-alert-banner').addEventListener('click', () => openSettingsPage('storage'));
   $('btn-settings').addEventListener('click', () => {
@@ -2070,12 +2206,35 @@ function wireEvents() {
   });
   $('btn-settings-back').addEventListener('click', exitSettingsPage);
   $('btn-mobile-settings-back').addEventListener('click', exitSettingsPage);
+  $('btn-mobile-sub-back').addEventListener('click', () => {
+    state.mobileSettingsSubOpen = false;
+    renderSettingsView();
+  });
+  document.querySelectorAll('[data-mobile-open-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.settingsTab = btn.dataset.mobileOpenTab;
+      state.mobileSettingsSubOpen = true;
+      state.openDropdown = null;
+      renderSettingsView();
+    });
+  });
+  $('btn-mobile-settings-lock').addEventListener('click', requestLockApp);
+  $('btn-mobile-settings-install').addEventListener('click', openInstallModal);
   document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.settingsTab = btn.dataset.settingsTab;
       state.openDropdown = null;
       renderSettingsView();
     });
+  });
+  phoneMediaQuery.addEventListener('change', () => {
+    if (!isPhoneViewport()) {
+      state.mobileCatPickerOpen = false;
+      state.mobileSearchOpen = false;
+      state.mobileSettingsSubOpen = false;
+    }
+    updateMainViewVisibility();
+    renderAll();
   });
   $('link-modal').addEventListener('click', (e) => {
     if (e.target === $('link-modal')) closeLinkModal();
@@ -2240,13 +2399,7 @@ function wireEvents() {
   });
 
   // Lock screen
-  $('btn-lock').addEventListener('click', () => {
-    if (!state.settings.webauthnCredId && !state.settings.pinHash) {
-      openSecuritySetupModal();
-      return;
-    }
-    showLockScreen();
-  });
+  $('btn-lock').addEventListener('click', requestLockApp);
   $('btn-close-sec-modal').addEventListener('click', closeSecuritySetupModal);
   $('btn-sec-modal-close').addEventListener('click', closeSecuritySetupModal);
   $('security-setup-modal').addEventListener('click', (e) => {
@@ -2299,7 +2452,16 @@ function wireEvents() {
     if (state.syncOpen) {
       closeSyncView();
     } else if (state.settingsOpen) {
-      closeSettingsPage();
+      if (isPhoneViewport() && state.mobileSettingsSubOpen) {
+        state.mobileSettingsSubOpen = false;
+        renderSettingsView();
+      } else {
+        closeSettingsPage();
+      }
+    } else if (isPhoneViewport() && state.mobileCatPickerOpen) {
+      closeMobileCatPicker();
+    } else if (isPhoneViewport() && state.mobileSearchOpen) {
+      closeMobileSearch();
     }
   });
 
