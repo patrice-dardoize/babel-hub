@@ -70,8 +70,8 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
           </button>
 
-          <button id="btn-lock" class="icon-btn" type="button" title="Verrouiller">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <button id="btn-lock" class="icon-btn" type="button" title="Déconnexion">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
           </button>
 
           <button id="btn-settings" class="icon-btn" type="button" title="Paramètres">
@@ -141,6 +141,13 @@
             <button class="settings-nav-btn" data-settings-tab="about" type="button">
               <span>ⓘ</span>
               <span id="lbl-side-about">Version & Appareil</span>
+            </button>
+            <div class="settings-nav-sep" aria-hidden="true"></div>
+            <button class="settings-nav-btn settings-nav-btn-logout" data-settings-tab="logout" type="button">
+              <span style="display:inline-flex; align-items:center;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              </span>
+              <span id="lbl-side-logout">Déconnexion</span>
             </button>
           </nav>
         </div>
@@ -273,17 +280,6 @@
                   </span>
                   <span class="mobile-menu-chev">›</span>
                 </button>
-                <div class="mobile-menu-sep"></div>
-                <button id="btn-mobile-settings-lock" class="mobile-menu-row glass-card" type="button">
-                  <span class="mobile-menu-ico">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  </span>
-                  <span class="mobile-menu-meta">
-                    <strong id="lbl-mobile-menu-lock">Verrouiller</strong>
-                    <small id="lbl-mobile-menu-lock-sub"></small>
-                  </span>
-                  <span class="mobile-menu-chev">›</span>
-                </button>
                 <button id="btn-mobile-settings-install" class="mobile-menu-row glass-card" type="button">
                   <span class="mobile-menu-ico">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -291,6 +287,17 @@
                   <span class="mobile-menu-meta">
                     <strong id="lbl-mobile-menu-install">Installer</strong>
                     <small id="lbl-mobile-menu-install-sub"></small>
+                  </span>
+                  <span class="mobile-menu-chev">›</span>
+                </button>
+                <div class="mobile-menu-sep-strong" aria-hidden="true"></div>
+                <button class="mobile-menu-row mobile-menu-row-logout glass-card" data-mobile-open-tab="logout" type="button">
+                  <span class="mobile-menu-ico">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                  </span>
+                  <span class="mobile-menu-meta">
+                    <strong id="lbl-mobile-menu-logout">Déconnexion</strong>
+                    <small id="lbl-mobile-menu-logout-sub"></small>
                   </span>
                   <span class="mobile-menu-chev">›</span>
                 </button>
@@ -467,6 +474,25 @@
                 <button id="btn-copy-about" class="glass-btn" type="button">Copier les informations</button>
               </div>
             </div>
+
+            <!-- Pane 6: Logout / Disconnect -->
+            <div id="settings-pane-logout" class="settings-pane hidden">
+              <h2 id="lbl-pane-logout-title" class="settings-pane-title">Déconnexion</h2>
+              <div class="settings-section">
+                <div id="lbl-logout-lock-title" class="settings-section-title">Verrouiller la session</div>
+                <div id="lbl-logout-lock-desc" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+                <div class="form-row">
+                  <button id="btn-logout-lock" class="glass-btn glass-btn-danger" type="button">Verrouiller la session</button>
+                </div>
+              </div>
+              <div class="settings-section">
+                <div id="lbl-logout-drive-title" class="settings-section-title">Déconnecter le Drive cloud</div>
+                <div id="lbl-logout-drive-status" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+                <div class="form-row">
+                  <button id="btn-logout-drive" class="glass-btn" type="button">Déconnecter Google Drive / OneDrive</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </main>
@@ -552,7 +578,7 @@
         Choisissez l’appareil sur lequel installer l’application :
       </p>
 
-      <div class="install-target-grid">
+      <div id="install-target-grid" class="install-target-grid">
         <button id="btn-install-target-win" class="install-target-btn active" data-install-target="windows" type="button">
           <span class="install-target-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="#38bdf8"><path d="M3 5.5 10.8 4.4v7H3v-5.9zm8.8-1.2L21 3v8.4h-9.2V4.3zM3 12.6h7.8v7L3 18.5v-5.9zm8.8 0H21V21l-9.2-1.3v-7.1z"/></svg>
@@ -589,7 +615,10 @@
         <div id="lbl-install-and-note" style="font-size:12.5px; color:var(--text-muted); line-height:1.5; max-width:360px;"></div>
         <div class="modal-footer" style="width:100%; justify-content:space-between; flex-wrap:wrap;">
           <button id="btn-install-copy-url" class="glass-btn" type="button">Copier le lien</button>
-          <button id="btn-install-modal-close" class="glass-btn" type="button">Fermer</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btn-install-and-go" class="glass-btn glass-btn-primary hidden" type="button">Installer sur Android</button>
+            <button id="btn-install-modal-close" class="glass-btn" type="button">Fermer</button>
+          </div>
         </div>
       </div>
     </div>

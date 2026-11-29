@@ -50,6 +50,7 @@ const themeMediaQuery = window.matchMedia('(prefers-color-scheme: light)');
 const RECENT_LIMIT = 10;
 const phoneMediaQuery = window.matchMedia('(max-width: 820px)');
 const isPhoneViewport = () => phoneMediaQuery.matches;
+const isAndroidDevice = () => /Android/i.test(navigator.userAgent || '');
 
 const state = {
   settings: { ...DEFAULT_SETTINGS },
@@ -291,13 +292,14 @@ function applyTranslations() {
 
   // Install modal
   $('lbl-install-modal-title').textContent = dict.installModalTitle;
-  $('lbl-install-modal-desc').textContent = dict.installModalDesc;
+  $('lbl-install-modal-desc').textContent = isAndroidDevice() ? dict.installAndDirectDesc : dict.installModalDesc;
   $('lbl-install-win-title').textContent = dict.installWinTitle;
   $('lbl-install-win-sub').textContent = dict.installWinSub;
   $('lbl-install-and-title').textContent = dict.installAndTitle;
   $('lbl-install-and-sub').textContent = dict.installAndSub;
   $('btn-install-win-go').textContent = dict.installWinBtn;
   $('btn-install-win-close').textContent = dict.securityModalCloseBtn;
+  $('btn-install-and-go').textContent = dict.installAndBtn;
   $('lbl-install-and-note').textContent = dict.installAndNote;
   $('btn-install-copy-url').textContent = dict.installCopyBtn;
   $('btn-install-modal-close').textContent = dict.securityModalCloseBtn;
@@ -314,6 +316,7 @@ function applyTranslations() {
   $('lbl-side-transfer').textContent = dict.sideTransfer;
   $('lbl-side-security').textContent = dict.sideSecurity;
   $('lbl-side-about').textContent = dict.sideAbout;
+  $('lbl-side-logout').textContent = dict.sideLogout;
   $('lbl-mobile-menu-general').textContent = dict.sideGeneral;
   $('lbl-mobile-menu-storage').textContent = dict.sideStorage;
   $('lbl-mobile-menu-transfer').textContent = dict.sideTransfer;
@@ -321,10 +324,10 @@ function applyTranslations() {
   $('lbl-mobile-menu-security-sub').textContent = dict.mobileSecuritySub;
   $('lbl-mobile-menu-about').textContent = dict.sideAbout;
   $('lbl-mobile-menu-about-sub').textContent = `v${APP_CONFIG.appVersion} · ${detectShortOs()}`;
-  $('lbl-mobile-menu-lock').textContent = dict.lockApp;
-  $('lbl-mobile-menu-lock-sub').textContent = dict.mobileLockSub;
   $('lbl-mobile-menu-install').textContent = dict.installApp;
-  $('lbl-mobile-menu-install-sub').textContent = dict.mobileInstallSub;
+  $('lbl-mobile-menu-install-sub').textContent = isAndroidDevice() ? dict.mobileInstallAndroidSub : dict.mobileInstallSub;
+  $('lbl-mobile-menu-logout').textContent = dict.sideLogout;
+  $('lbl-mobile-menu-logout-sub').textContent = dict.mobileLogoutSub;
   $('lbl-settings-viewmode').textContent = dict.viewModeLabel;
   $('lbl-set-vm-tiles').textContent = dict.viewTiles;
   $('lbl-set-vm-list').textContent = dict.viewList;
@@ -335,6 +338,12 @@ function applyTranslations() {
   $('lbl-pane-security-title').textContent = dict.sideSecurity;
   $('lbl-pane-about-title').textContent = dict.sideAbout;
   $('btn-copy-about').textContent = dict.aboutCopyBtn;
+  $('lbl-pane-logout-title').textContent = dict.sideLogout;
+  $('lbl-logout-lock-title').textContent = dict.logoutLockTitle;
+  $('lbl-logout-lock-desc').textContent = dict.logoutLockDesc;
+  $('btn-logout-lock').textContent = dict.logoutLockBtn;
+  $('lbl-logout-drive-title').textContent = dict.logoutDriveTitle;
+  $('btn-logout-drive').textContent = dict.logoutDriveBtn;
   $('lbl-theme').textContent = dict.themeLabel;
   $('lbl-language').textContent = dict.languageLabel;
   $('lbl-wallpaper').textContent = dict.wallpaperLabel;
@@ -764,7 +773,10 @@ function getInstallAppUrl() {
 
 function renderInstallModal() {
   const dict = t();
-  const target = state.installTarget === 'android' ? 'android' : 'windows';
+  const androidOnly = isAndroidDevice();
+  const target = androidOnly ? 'android' : state.installTarget === 'android' ? 'android' : 'windows';
+  $('install-target-grid').classList.toggle('hidden', androidOnly);
+  $('lbl-install-modal-desc').textContent = androidOnly ? dict.installAndDirectDesc : dict.installModalDesc;
   $('btn-install-target-win').classList.toggle('active', target === 'windows');
   $('btn-install-target-and').classList.toggle('active', target === 'android');
   $('install-pane-windows').classList.toggle('hidden', target !== 'windows');
@@ -774,6 +786,8 @@ function renderInstallModal() {
   $('lbl-install-win-note').textContent = hasPrompt ? dict.installWinReadyNote : dict.installWinManualNote;
   $('btn-install-win-go').disabled = !hasPrompt;
   $('btn-install-win-go').classList.toggle('hidden', !hasPrompt);
+  $('btn-install-and-go').disabled = !hasPrompt;
+  $('btn-install-and-go').classList.toggle('hidden', !(target === 'android' && hasPrompt));
 
   if (target === 'android') {
     const url = getInstallAppUrl();
@@ -786,10 +800,11 @@ function renderInstallModal() {
 }
 
 function openInstallModal() {
-  const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches;
-  state.installTarget = state.deferredInstallPrompt || !isStandalone ? 'windows' : 'android';
-  if (!state.deferredInstallPrompt && isStandalone) {
+  if (isAndroidDevice()) {
     state.installTarget = 'android';
+  } else {
+    const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches;
+    state.installTarget = state.deferredInstallPrompt || !isStandalone ? 'windows' : 'android';
   }
   renderInstallModal();
   $('install-modal').classList.remove('hidden');
@@ -1208,7 +1223,7 @@ function renderSettingsView() {
   document.querySelectorAll('[data-set-viewmode]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.setViewmode === state.settings.viewMode);
   });
-  ['general', 'storage', 'transfer', 'security', 'about'].forEach((tab) => {
+  ['general', 'storage', 'transfer', 'security', 'about', 'logout'].forEach((tab) => {
     $(`settings-pane-${tab}`).classList.toggle('hidden', state.settingsTab !== tab);
   });
 
@@ -1235,7 +1250,8 @@ function renderSettingsView() {
     storage: dict.sideStorage,
     transfer: dict.sideTransfer,
     security: dict.sideSecurity,
-    about: dict.sideAbout
+    about: dict.sideAbout,
+    logout: dict.sideLogout
   };
   $('lbl-mobile-sub-title').textContent = paneTitles[state.settingsTab] || dict.settingsTitle;
 
@@ -1243,6 +1259,34 @@ function renderSettingsView() {
   if (state.settingsTab === 'about') {
     renderAboutPane();
   }
+  if (state.settingsTab === 'logout') {
+    renderLogoutPane();
+  }
+}
+
+async function renderLogoutPane() {
+  const dict = t();
+  const prov = state.settings.provider;
+  const isCloud = prov === 'googleDrive' || prov === 'oneDrive';
+  const status = await getStorageStatus(state.settings, dict);
+  const active = isCloud && (status.ready || Boolean(state.settings.verifiedEmail));
+  $('lbl-logout-drive-status').textContent = active
+    ? dict.logoutDriveConnected(status.label)
+    : dict.logoutDriveDisconnected;
+  $('btn-logout-drive').disabled = !active;
+}
+
+async function disconnectCurrentCloudDrive() {
+  await disconnectStorageProvider(state.settings.provider);
+  if (state.settings.provider === 'googleDrive') {
+    state.settings.verifiedEmail = null;
+    await persistSettings();
+  }
+  state.syncRemoteData = null;
+  state.syncRemoteReady = false;
+  await updateStorageBadge();
+  if (state.settingsOpen) renderSettingsView();
+  showToast(t().statusPending);
 }
 
 function detectShortOs() {
@@ -2385,7 +2429,8 @@ function wireEvents() {
       renderSettingsView();
     });
   });
-  $('btn-mobile-settings-lock').addEventListener('click', requestLockApp);
+  $('btn-logout-lock').addEventListener('click', requestLockApp);
+  $('btn-logout-drive').addEventListener('click', disconnectCurrentCloudDrive);
   $('btn-mobile-settings-install').addEventListener('click', openInstallModal);
   $('btn-copy-about').addEventListener('click', async () => {
     if (!cachedAboutSummary) await renderAboutPane();
@@ -2475,18 +2520,7 @@ function wireEvents() {
     }
   });
   $('btn-connect-drive').addEventListener('click', () => connectProviderOnly());
-  $('btn-disconnect-drive').addEventListener('click', async () => {
-    await disconnectStorageProvider(state.settings.provider);
-    if (state.settings.provider === 'googleDrive') {
-      state.settings.verifiedEmail = null;
-      await persistSettings();
-    }
-    state.syncRemoteData = null;
-    state.syncRemoteReady = false;
-    await updateStorageBadge();
-    if (state.settingsOpen) renderSettingsView();
-    showToast(t().statusPending);
-  });
+  $('btn-disconnect-drive').addEventListener('click', disconnectCurrentCloudDrive);
   $('btn-sync').addEventListener('click', () => {
     if (state.syncOpen) closeSyncView();
     else openSyncView();
@@ -2669,14 +2703,16 @@ function wireEvents() {
       renderInstallModal();
     });
   });
-  $('btn-install-win-go').addEventListener('click', async () => {
+  const triggerDeferredInstall = async () => {
     if (!state.deferredInstallPrompt) return;
     state.deferredInstallPrompt.prompt();
     await state.deferredInstallPrompt.userChoice;
     state.deferredInstallPrompt = null;
     renderInstallModal();
     closeInstallModal();
-  });
+  };
+  $('btn-install-win-go').addEventListener('click', triggerDeferredInstall);
+  $('btn-install-and-go').addEventListener('click', triggerDeferredInstall);
   $('btn-install-copy-url').addEventListener('click', async () => {
     const url = getInstallAppUrl();
     try {
