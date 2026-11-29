@@ -23,9 +23,9 @@
   --glass-border-strong: rgba(255, 255, 255, 0.96);
   --glass-shadow: 0 10px 34px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --glass-card-shadow: 0 6px 20px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --text-main: #0f172a;
-  --text-muted: #334155;
-  --text-dim: #475569;
+  --text-main: #090e1a;
+  --text-muted: #1e293b;
+  --text-dim: #334155;
 }
 
 *,
@@ -159,28 +159,57 @@ select {
 }
 
 :root[data-theme="light"] .glass-pill {
-  background: rgba(255, 255, 255, 0.54);
-  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(15, 23, 42, 0.20);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .glass-pill:hover {
+  background: rgba(255, 255, 255, 0.82);
 }
 
 :root[data-theme="light"] .glass-pill.active {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(14, 165, 233, 0.6);
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(14, 165, 233, 0.72);
+  color: #090e1a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+}
+
+:root[data-theme="light"] .transfer-mode-tabs {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.15);
+}
+
+:root[data-theme="light"] .transfer-mode-tabs .glass-pill:not(.active) {
+  background: transparent;
+  border-color: transparent;
+  color: #1e293b;
 }
 
 :root[data-theme="light"] .glass-btn {
-  background: rgba(255, 255, 255, 0.62);
-  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(15, 23, 42, 0.22);
+  color: #0f172a;
 }
 
 :root[data-theme="light"] .glass-btn:hover {
-  background: rgba(255, 255, 255, 0.84);
+  background: rgba(255, 255, 255, 0.92);
 }
 
 :root[data-theme="light"] .glass-btn-primary {
   background: linear-gradient(135deg, #0284c7, #4f46e5);
   border-color: rgba(255, 255, 255, 0.45);
   color: #ffffff;
+}
+
+:root[data-theme="light"] .glass-btn-danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #7f1d1d;
+}
+
+:root[data-theme="light"] .glass-btn-danger:hover {
+  background: rgba(239, 68, 68, 0.26);
 }
 
 :root[data-theme="light"] .glass-input,
@@ -263,18 +292,33 @@ select {
   color: #0369a1;
 }
 
+:root[data-theme="light"] .settings-nav-btn {
+  color: #1e293b;
+}
+
 :root[data-theme="light"] .settings-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.48);
+  background: rgba(255, 255, 255, 0.55);
+  color: #090e1a;
 }
 
 :root[data-theme="light"] .settings-nav-btn.active {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(14, 165, 233, 0.45);
+  background: rgba(255, 255, 255, 0.90);
+  border-color: rgba(14, 165, 233, 0.55);
+  color: #090e1a;
+}
+
+:root[data-theme="light"] .view-btn {
+  color: #1e293b;
 }
 
 :root[data-theme="light"] .view-btn:hover,
 :root[data-theme="light"] .view-btn.active {
-  color: #0f172a;
+  color: #090e1a;
+}
+
+:root[data-theme="light"] .view-btn.active {
+  background: rgba(255, 255, 255, 0.90);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
 }
 
 :root[data-theme="light"] .provider-badge-card {
@@ -322,14 +366,24 @@ select {
   color: #991b1b;
 }
 
-:root[data-theme="light"] .icon-btn.active {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(14, 165, 233, 0.55);
+:root[data-theme="light"] .icon-btn {
+  background: rgba(255, 255, 255, 0.66);
+  border-color: rgba(15, 23, 42, 0.18);
   color: #0f172a;
 }
 
+:root[data-theme="light"] .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.88);
+}
+
+:root[data-theme="light"] .icon-btn.active {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(14, 165, 233, 0.65);
+  color: #090e1a;
+}
+
 :root[data-theme="light"] .modal-card {
-  background: rgba(248, 250, 252, 0.86);
+  background: rgba(248, 250, 252, 0.90);
 }
 
 :root[data-theme="light"] .settings-section {
@@ -345,30 +399,84 @@ select {
   color: #0f172a;
 }
 
+:root[data-theme="light"] .import-example {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .pin-display,
+:root[data-theme="light"] .pin-key {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .pin-key:hover {
+  background: rgba(255, 255, 255, 0.94);
+}
+
 :root[data-theme="light"] .lock-screen {
   background: rgba(241, 245, 249, 0.55);
 }
 
+:root[data-theme="light"] .cat-btn {
+  color: #1e293b;
+}
+
 :root[data-theme="light"] .cat-btn:hover {
-  background: rgba(255, 255, 255, 0.48);
+  background: rgba(255, 255, 255, 0.52);
+  color: #090e1a;
+}
+
+:root[data-theme="light"] .cat-chevron:hover {
+  background: rgba(15, 23, 42, 0.10);
+  color: #0f172a;
 }
 
 :root[data-theme="light"] .cat-btn.active {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(14, 165, 233, 0.45);
+  background: rgba(255, 255, 255, 0.90);
+  border-color: rgba(14, 165, 233, 0.55);
+  color: #090e1a;
 }
 
 :root[data-theme="light"] .cat-count,
-:root[data-theme="light"] .cat-badge {
+:root[data-theme="light"] .cat-badge,
+:root[data-theme="light"] .mini-action-btn,
+:root[data-theme="light"] .search-clear,
+:root[data-theme="light"] .mru-rank {
   background: rgba(15, 23, 42, 0.08);
-  border-color: rgba(15, 23, 42, 0.12);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .compact-card .card-action-btn,
+:root[data-theme="light"] .list-card .card-action-btn {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .compact-card .card-action-btn:hover,
+:root[data-theme="light"] .list-card .card-action-btn:hover {
+  background: rgba(15, 23, 42, 0.16);
 }
 
 :root[data-theme="light"] .host-badge,
-:root[data-theme="light"] .card-action-btn,
+:root[data-theme="light"] .tile-preview .card-action-btn,
 :root[data-theme="light"] .list-thumb,
 :root[data-theme="light"] .wp-swatch {
   color: #ffffff;
+}
+
+.inline-danger-note {
+  font-size: 12.5px;
+  color: #fca5a5;
+  line-height: 1.45;
+}
+
+:root[data-theme="light"] .inline-danger-note {
+  color: #b91c1c;
 }
 
 .app-backdrop-overlay {
