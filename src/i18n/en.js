@@ -80,6 +80,7 @@ export default {
   sideAbout: 'Version & Device',
   aboutAppTitle: 'Application',
   aboutDeviceTitle: 'Device Characteristics',
+  aboutNameLbl: 'Name',
   aboutVersionLbl: 'Version',
   aboutModeLbl: 'Runtime',
   aboutModePwa: 'Installed App (PWA)',

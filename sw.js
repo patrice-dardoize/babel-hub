@@ -1,4 +1,4 @@
-const CACHE_NAME = 'glasslinks-v35';
+const CACHE_NAME = 'babel-hub-v36';
 const APP_SHELL = [
   './',
   './index.html',

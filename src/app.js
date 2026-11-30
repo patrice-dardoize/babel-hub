@@ -1428,6 +1428,7 @@ async function renderAboutPane() {
     const fsStr = isFileSystemAccessSupported() ? dict.aboutAvailable : dict.aboutUnavailable;
 
     const appRows = [
+      [dict.aboutNameLbl, dict.appName],
       [dict.aboutVersionLbl, `v${APP_CONFIG.appVersion} (${APP_CONFIG.buildTag})`],
       [dict.aboutModeLbl, isStandalone ? dict.aboutModePwa : dict.aboutModeWeb]
     ];
