@@ -11,6 +11,15 @@ import {
   writeToGoogleDrive
 } from './googleDriveProvider.js';
 import {
+  connectKDrive,
+  DEFAULT_KDRIVE_FILE_PATH,
+  disconnectKDrive,
+  getKDriveSession,
+  readFromKDrive,
+  restoreKDriveSession,
+  writeToKDrive
+} from './kDriveProvider.js';
+import {
   createNewLocalFile,
   getLinkedFileHandle,
   isFileSystemAccessSupported,
@@ -27,7 +36,10 @@ import {
 } from './oneDriveProvider.js';
 
 export async function restoreStorageSessions() {
-  await restoreGoogleSession(APP_CONFIG.googleClientId);
+  await Promise.all([
+    restoreGoogleSession(APP_CONFIG.googleClientId),
+    restoreKDriveSession()
+  ]);
 }
 
 export async function trySilentProviderRefresh(settings) {
@@ -52,7 +64,7 @@ export async function trySilentProviderRefresh(settings) {
   }
 }
 
-export async function connectStorageProvider(settings) {
+export async function connectStorageProvider(settings, options = {}) {
   if (settings.provider === 'googleDrive') {
     const hint = settings.verifiedEmail || settings.expectedEmail || getGoogleSession().knownEmail || '';
     const email = await connectGoogle(APP_CONFIG.googleClientId, {
@@ -62,6 +74,20 @@ export async function connectStorageProvider(settings) {
     });
     if (!matchesExpectedEmail(email, settings.expectedEmail)) {
       await disconnectGoogle();
+      return { ok: false, reason: 'email_mismatch', email };
+    }
+    return { ok: true, email };
+  }
+
+  if (settings.provider === 'kDrive') {
+    const email = await connectKDrive({
+      driveInput: options.driveInput ?? settings.kdriveId,
+      username: options.username ?? settings.kdriveEmail,
+      appPassword: options.appPassword,
+      filePath: options.filePath ?? settings.kdrivePath
+    });
+    if (!matchesExpectedEmail(email, settings.expectedEmail)) {
+      await disconnectKDrive();
       return { ok: false, reason: 'email_mismatch', email };
     }
     return { ok: true, email };
@@ -87,6 +113,7 @@ export async function connectStorageProvider(settings) {
 
 export async function disconnectStorageProvider(provider) {
   if (provider === 'googleDrive') await disconnectGoogle();
+  if (provider === 'kDrive') await disconnectKDrive();
   if (provider === 'oneDrive') disconnectOneDrive();
 }
 
@@ -120,6 +147,12 @@ export async function getStorageStatus(settings, t) {
     return sess.connected
       ? { tone: 'ok', ready: true, label: `Google Drive • ${sess.email || t.statusSynced}`, banner: '' }
       : { tone: 'warn', ready: false, label: `Google Drive • ${t.statusPending}`, banner: t.storageBannerDriveDisconnected };
+  }
+  if (settings.provider === 'kDrive') {
+    const sess = getKDriveSession();
+    return sess.connected
+      ? { tone: 'ok', ready: true, label: `Infomaniak kDrive • ${sess.email}`, banner: '' }
+      : { tone: 'warn', ready: false, label: `Infomaniak kDrive • ${t.statusPending}`, banner: t.storageBannerDriveDisconnected };
   }
   if (settings.provider === 'oneDrive') {
     const sess = getOneDriveSession();
@@ -157,6 +190,10 @@ export async function loadRemoteData(settings) {
     }
     return await readFromGoogleDrive();
   }
+  if (settings.provider === 'kDrive') {
+    if (!getKDriveSession().connected) return null;
+    return await readFromKDrive();
+  }
   if (settings.provider === 'oneDrive') {
     if (!getOneDriveSession().connected) return null;
     return await readFromOneDrive();
@@ -188,6 +225,11 @@ export async function saveRemoteData(settings, data) {
     await writeToGoogleDrive(data);
     return true;
   }
+  if (settings.provider === 'kDrive') {
+    if (!getKDriveSession().connected) return false;
+    await writeToKDrive(data);
+    return true;
+  }
   if (settings.provider === 'oneDrive') {
     if (!getOneDriveSession().connected) return false;
     await writeToOneDrive(data);
@@ -196,4 +238,10 @@ export async function saveRemoteData(settings, data) {
   return true;
 }
 
-export { pickExistingLocalFile, createNewLocalFile, isFileSystemAccessSupported };
+export {
+  createNewLocalFile,
+  DEFAULT_KDRIVE_FILE_PATH,
+  getKDriveSession,
+  isFileSystemAccessSupported,
+  pickExistingLocalFile
+};

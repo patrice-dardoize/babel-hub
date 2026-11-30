@@ -384,6 +384,27 @@
                   <div id="lbl-kdrive-note" style="font-size:12px; color:var(--text-muted);"></div>
                 </div>
 
+                <!-- Infomaniak kDrive WebDAV Controls -->
+                <div id="panel-kdrive" class="form-group hidden" style="gap:10px;">
+                  <div class="form-group" style="gap:5px;">
+                    <label id="lbl-kdrive-id" class="form-label" for="inp-kdrive-id">ID kDrive ou URL WebDAV</label>
+                    <input id="inp-kdrive-id" class="glass-input" type="text" placeholder="123456 ou https://123456.connect.kdrive.infomaniak.com" />
+                  </div>
+                  <div class="form-group" style="gap:5px;">
+                    <label id="lbl-kdrive-email" class="form-label" for="inp-kdrive-email">E-mail Infomaniak</label>
+                    <input id="inp-kdrive-email" class="glass-input" type="email" autocomplete="username" placeholder="vous@exemple.com" />
+                  </div>
+                  <div class="form-group" style="gap:5px;">
+                    <label id="lbl-kdrive-pass" class="form-label" for="inp-kdrive-password">Mot de passe d’application</label>
+                    <input id="inp-kdrive-password" class="glass-input" type="password" autocomplete="current-password" placeholder="Mot de passe d’application Infomaniak" />
+                  </div>
+                  <div class="form-group" style="gap:5px;">
+                    <label id="lbl-kdrive-path" class="form-label" for="inp-kdrive-path">Chemin du fichier dans kDrive</label>
+                    <input id="inp-kdrive-path" class="glass-input" type="text" placeholder="BabelHub/babel-hub-data.json" />
+                  </div>
+                  <div id="lbl-kdrive-help" style="font-size:12px; color:var(--text-muted); line-height:1.45;"></div>
+                </div>
+
                 <div id="lbl-drive-ready-note" class="hidden" style="font-size:12px; color:var(--text-muted);"></div>
 
                 <div class="form-row" style="flex-wrap:wrap;">
@@ -489,7 +510,7 @@
                 <div id="lbl-logout-drive-title" class="settings-section-title">Déconnecter le Drive cloud</div>
                 <div id="lbl-logout-drive-status" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
                 <div class="form-row">
-                  <button id="btn-logout-drive" class="glass-btn" type="button">Déconnecter Google Drive / OneDrive</button>
+                  <button id="btn-logout-drive" class="glass-btn" type="button">Déconnecter le Drive cloud</button>
                 </div>
               </div>
             </div>

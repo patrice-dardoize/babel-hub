@@ -20,7 +20,9 @@ import { getDictionary, LOCALES, resolveLocale } from './i18n/index.js';
 import {
   connectStorageProvider,
   createNewLocalFile,
+  DEFAULT_KDRIVE_FILE_PATH,
   disconnectStorageProvider,
+  getKDriveSession,
   getStorageStatus,
   isFileSystemAccessSupported,
   loadRemoteData,
@@ -384,6 +386,14 @@ function applyTranslations() {
   $('btn-pick-local-file').textContent = dict.pickLocalFile;
   $('btn-create-local-file').textContent = dict.createLocalFile;
   $('lbl-kdrive-note').textContent = dict.providerKDriveNote;
+  $('lbl-kdrive-id').textContent = dict.kdriveIdLabel;
+  $('inp-kdrive-id').placeholder = dict.kdriveIdPlaceholder;
+  $('lbl-kdrive-email').textContent = dict.kdriveEmailLabel;
+  $('inp-kdrive-email').placeholder = dict.kdriveEmailPlaceholder;
+  $('lbl-kdrive-pass').textContent = dict.kdrivePassLabel;
+  $('lbl-kdrive-path').textContent = dict.kdrivePathLabel;
+  $('inp-kdrive-path').placeholder = DEFAULT_KDRIVE_FILE_PATH;
+  $('lbl-kdrive-help').textContent = dict.kdriveHelpNote;
   $('btn-connect-drive').textContent = dict.connectDrive;
   $('btn-disconnect-drive').textContent = dict.disconnectDrive;
   $('btn-transfer-import').textContent = dict.transferModeImport;
@@ -1080,6 +1090,8 @@ function detectOsInfo(dict) {
 const PROVIDER_SVGS = {
   googleDrive:
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8.5 4h7l5 8.5h-7L8.5 4z" fill="#facc15"/><path d="M3.5 12.5 8.5 4l3.5 6-5 8.5-3.5-6z" fill="#22c55e"/><path d="M7 18.5h13.5l-3.5-6H10.5L7 18.5z" fill="#3b82f6"/></svg>',
+  kDrive:
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="4" fill="#0098ff" opacity="0.22"/><path d="M8.5 7v10M8.5 13l5.5-5M11.2 10.6 15 17" stroke="#0098ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   oneDrive:
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9.5 18H18a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 9 9.5a4.5 4.5 0 0 0 .5 8.5z" fill="#38bdf8"/><path d="M7 18h8.5a3 3 0 0 0 0-6h-.4A4.5 4.5 0 0 0 6.5 13 2.5 2.5 0 0 0 7 18z" fill="#0284c7" opacity="0.85"/></svg>',
   cloudFallback:
@@ -1093,6 +1105,9 @@ function getProviderMeta(providerId, dict) {
   }
   if (providerId === 'googleDrive') {
     return { title: 'Google Drive', svg: PROVIDER_SVGS.googleDrive };
+  }
+  if (providerId === 'kDrive') {
+    return { title: 'Infomaniak kDrive', svg: PROVIDER_SVGS.kDrive };
   }
   if (providerId === 'oneDrive') {
     return { title: 'Microsoft OneDrive', svg: PROVIDER_SVGS.oneDrive };
@@ -1130,6 +1145,13 @@ function renderProviderBadges() {
       sub: dict.providerSubDrive,
       tone: 'ok',
       svg: PROVIDER_SVGS.googleDrive
+    },
+    {
+      id: 'kDrive',
+      title: 'Infomaniak kDrive',
+      sub: dict.providerSubKDrive,
+      tone: 'ok',
+      svg: PROVIDER_SVGS.kDrive
     },
     {
       id: 'oneDrive',
@@ -1219,17 +1241,36 @@ function renderSettingsView() {
 
   const prov = state.settings.provider;
   const isOAuth = prov === 'googleDrive' || prov === 'oneDrive';
+  const isCloud = isOAuth || prov === 'kDrive';
   const hasGoogleId = Boolean(APP_CONFIG.googleClientId);
   const hasOneDriveId = Boolean(APP_CONFIG.oneDriveClientId);
   const fsSupported = isFileSystemAccessSupported();
+  const kdriveSess = getKDriveSession();
 
   $('panel-local-file').classList.toggle('hidden', prov !== 'localFile');
+  $('panel-kdrive').classList.toggle('hidden', prov !== 'kDrive');
   $('lbl-local-unsupported').classList.toggle('hidden', prov !== 'localFile' || fsSupported);
   $('btn-pick-local-file').disabled = !fsSupported;
   $('btn-create-local-file').disabled = !fsSupported;
 
-  $('btn-connect-drive').classList.toggle('hidden', !isOAuth || (prov === 'oneDrive' && !hasOneDriveId));
-  $('btn-disconnect-drive').classList.toggle('hidden', !isOAuth || (prov === 'oneDrive' && !hasOneDriveId));
+  if (document.activeElement !== $('inp-kdrive-id')) {
+    $('inp-kdrive-id').value = state.settings.kdriveId || kdriveSess.driveInput || '';
+  }
+  if (document.activeElement !== $('inp-kdrive-email')) {
+    $('inp-kdrive-email').value = state.settings.kdriveEmail || kdriveSess.email || '';
+  }
+  if (document.activeElement !== $('inp-kdrive-path')) {
+    $('inp-kdrive-path').value = state.settings.kdrivePath || kdriveSess.filePath || DEFAULT_KDRIVE_FILE_PATH;
+  }
+  $('inp-kdrive-password').placeholder = kdriveSess.connected
+    ? dict.kdrivePassSavedPlaceholder
+    : dict.kdrivePassPlaceholder;
+
+  $('btn-connect-drive').classList.toggle('hidden', !isCloud || (prov === 'oneDrive' && !hasOneDriveId));
+  $('btn-disconnect-drive').classList.toggle(
+    'hidden',
+    !isCloud || (prov === 'oneDrive' && !hasOneDriveId) || (prov === 'kDrive' && !kdriveSess.connected)
+  );
 
   const noteEl = $('lbl-drive-ready-note');
   if (prov === 'googleDrive') {
@@ -1296,9 +1337,9 @@ function renderSettingsView() {
 async function renderLogoutPane() {
   const dict = t();
   const prov = state.settings.provider;
-  const isCloud = prov === 'googleDrive' || prov === 'oneDrive';
+  const isCloud = prov === 'googleDrive' || prov === 'oneDrive' || prov === 'kDrive';
   const status = await getStorageStatus(state.settings, dict);
-  const active = isCloud && (status.ready || Boolean(state.settings.verifiedEmail));
+  const active = isCloud && (status.ready || (prov === 'googleDrive' && Boolean(state.settings.verifiedEmail)));
   $('lbl-logout-drive-status').textContent = active
     ? dict.logoutDriveConnected(status.label)
     : dict.logoutDriveDisconnected;
@@ -1307,7 +1348,7 @@ async function renderLogoutPane() {
 
 async function disconnectCurrentCloudDrive() {
   await disconnectStorageProvider(state.settings.provider);
-  if (state.settings.provider === 'googleDrive') {
+  if (state.settings.provider === 'googleDrive' || state.settings.provider === 'kDrive') {
     state.settings.verifiedEmail = null;
     await persistSettings();
   }
@@ -1857,15 +1898,35 @@ async function tryUnlockBiometric() {
 async function connectProviderOnly() {
   const dict = t();
   try {
-    const res = await connectStorageProvider(state.settings);
+    let connectOptions = {};
+    if (state.settings.provider === 'kDrive') {
+      const driveInput = $('inp-kdrive-id').value.trim();
+      const username = $('inp-kdrive-email').value.trim();
+      const appPassword = $('inp-kdrive-password').value;
+      const filePath = $('inp-kdrive-path').value.trim() || DEFAULT_KDRIVE_FILE_PATH;
+      state.settings.kdriveId = driveInput;
+      state.settings.kdriveEmail = username;
+      state.settings.kdrivePath = filePath;
+      await persistSettings();
+      connectOptions = { driveInput, username, appPassword, filePath };
+    }
+
+    const res = await connectStorageProvider(state.settings, connectOptions);
     if (!res.ok) {
       showToast(dict.emailMismatch(res.email, state.settings.expectedEmail));
       return false;
     }
+    if (state.settings.provider === 'kDrive') {
+      $('inp-kdrive-password').value = '';
+    }
     if (res.email) {
       state.settings.verifiedEmail = res.email;
       await persistSettings();
-      showToast(dict.authSuccess(res.email));
+      showToast(
+        state.settings.provider === 'kDrive'
+          ? dict.kdriveConnectedSuccess(res.email)
+          : dict.authSuccess(res.email)
+      );
     } else if (res.fileName) {
       showToast(dict.localFileLinked(res.fileName));
     }
@@ -2525,6 +2586,18 @@ function wireEvents() {
   // Storage settings
   $('inp-expected-email').addEventListener('change', async (e) => {
     state.settings.expectedEmail = e.target.value.trim();
+    await persistSettings();
+  });
+  $('inp-kdrive-id').addEventListener('change', async (e) => {
+    state.settings.kdriveId = e.target.value.trim();
+    await persistSettings();
+  });
+  $('inp-kdrive-email').addEventListener('change', async (e) => {
+    state.settings.kdriveEmail = e.target.value.trim();
+    await persistSettings();
+  });
+  $('inp-kdrive-path').addEventListener('change', async (e) => {
+    state.settings.kdrivePath = e.target.value.trim() || DEFAULT_KDRIVE_FILE_PATH;
     await persistSettings();
   });
   $('btn-pick-local-file').addEventListener('click', async () => {

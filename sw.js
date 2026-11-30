@@ -1,4 +1,4 @@
-const CACHE_NAME = 'babel-hub-v37';
+const CACHE_NAME = 'babel-hub-v38';
 const APP_SHELL = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ const APP_SHELL = [
   './src/storage/oauthPopup.js',
   './src/storage/localFileProvider.js',
   './src/storage/googleDriveProvider.js',
+  './src/storage/kDriveProvider.js',
   './src/storage/oneDriveProvider.js'
 ];
 
