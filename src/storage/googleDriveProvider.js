@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '../config.js';
 import { kvDel, kvGet, kvSet } from '../core/db.js';
 import { openOAuthPopup } from './oauthPopup.js';
 
@@ -14,7 +15,7 @@ const REFRESH_MARGIN_MS = 120 * 1000;
 let accessToken = null;
 let tokenExpiresAt = 0;
 let cachedEmail = null;
-let lastClientId = null;
+let lastClientId = APP_CONFIG.googleClientId || null;
 let gisLoadPromise = null;
 let tokenRefreshPromise = null;
 
@@ -35,7 +36,8 @@ async function saveGoogleSession() {
   }
 }
 
-export async function restoreGoogleSession() {
+export async function restoreGoogleSession(clientId = APP_CONFIG.googleClientId) {
+  if (clientId) lastClientId = clientId;
   try {
     const saved = await kvGet(SESSION_KV_KEY, null);
     if (!saved) return getGoogleSession();
@@ -210,16 +212,17 @@ async function applyTokenResult(result, hint = '') {
  * silent GIS refresh (`prompt: 'none'` + `login_hint`), and interactive fallback only when allowed.
  */
 export async function ensureGoogleToken(
-  clientId,
+  clientId = APP_CONFIG.googleClientId,
   { interactive = false, forceSelectAccount = false, hintEmail = '' } = {}
 ) {
   if (clientId) lastClientId = clientId;
-  const effectiveClientId = clientId || lastClientId;
-  if (!effectiveClientId) throw new Error('Google OAuth Client ID required');
+  const effectiveClientId = clientId || lastClientId || APP_CONFIG.googleClientId || '';
 
   if (accessToken && Date.now() < tokenExpiresAt) {
     return { token: accessToken, email: cachedEmail, refreshed: false };
   }
+
+  if (!effectiveClientId) throw new Error('Google OAuth Client ID required');
 
   if (tokenRefreshPromise) {
     return await tokenRefreshPromise;

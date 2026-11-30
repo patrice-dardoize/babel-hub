@@ -27,7 +27,7 @@ import {
 } from './oneDriveProvider.js';
 
 export async function restoreStorageSessions() {
-  await restoreGoogleSession();
+  await restoreGoogleSession(APP_CONFIG.googleClientId);
 }
 
 export async function trySilentProviderRefresh(settings) {
