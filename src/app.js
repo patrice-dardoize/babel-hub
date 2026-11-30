@@ -25,6 +25,7 @@ import {
   getKDriveSession,
   getStorageStatus,
   isFileSystemAccessSupported,
+  KDRIVE_APPS_SCRIPT_CODE,
   loadRemoteData,
   pickExistingLocalFile,
   restoreStorageSessions,
@@ -386,14 +387,15 @@ function applyTranslations() {
   $('btn-pick-local-file').textContent = dict.pickLocalFile;
   $('btn-create-local-file').textContent = dict.createLocalFile;
   $('lbl-kdrive-note').textContent = dict.providerKDriveNote;
-  $('lbl-kdrive-id').textContent = dict.kdriveIdLabel;
-  $('inp-kdrive-id').placeholder = dict.kdriveIdPlaceholder;
+  $('btn-kdrive-mode-apps').textContent = dict.kdriveModeAppsLabel;
+  $('btn-kdrive-mode-webdav').textContent = dict.kdriveModeWebdavLabel;
+  $('lbl-kdrive-proxy').textContent = dict.kdriveProxyLabel;
+  $('inp-kdrive-proxy').placeholder = dict.kdriveProxyPlaceholder;
+  $('btn-copy-kdrive-script').textContent = dict.kdriveCopyScriptBtn;
   $('lbl-kdrive-email').textContent = dict.kdriveEmailLabel;
   $('inp-kdrive-email').placeholder = dict.kdriveEmailPlaceholder;
-  $('lbl-kdrive-pass').textContent = dict.kdrivePassLabel;
   $('lbl-kdrive-path').textContent = dict.kdrivePathLabel;
   $('inp-kdrive-path').placeholder = DEFAULT_KDRIVE_FILE_PATH;
-  $('lbl-kdrive-help').textContent = dict.kdriveHelpNote;
   $('btn-connect-drive').textContent = dict.connectDrive;
   $('btn-disconnect-drive').textContent = dict.disconnectDrive;
   $('btn-transfer-import').textContent = dict.transferModeImport;
@@ -1246,6 +1248,8 @@ function renderSettingsView() {
   const hasOneDriveId = Boolean(APP_CONFIG.oneDriveClientId);
   const fsSupported = isFileSystemAccessSupported();
   const kdriveSess = getKDriveSession();
+  const kdriveMode = state.settings.kdriveMode === 'webdav' ? 'webdav' : 'appsScript';
+  const isAppsMode = kdriveMode === 'appsScript';
 
   $('panel-local-file').classList.toggle('hidden', prov !== 'localFile');
   $('panel-kdrive').classList.toggle('hidden', prov !== 'kDrive');
@@ -1253,18 +1257,34 @@ function renderSettingsView() {
   $('btn-pick-local-file').disabled = !fsSupported;
   $('btn-create-local-file').disabled = !fsSupported;
 
+  document.querySelectorAll('[data-kdrive-mode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.kdriveMode === kdriveMode);
+  });
+  $('wrap-kdrive-proxy').classList.toggle('hidden', !isAppsMode);
+  $('wrap-kdrive-email').classList.toggle('hidden', isAppsMode);
+  $('lbl-kdrive-id').textContent = isAppsMode ? dict.kdriveIdLabelApps : dict.kdriveIdLabel;
+  $('inp-kdrive-id').placeholder = isAppsMode ? dict.kdriveIdPlaceholderApps : dict.kdriveIdPlaceholder;
+  $('lbl-kdrive-pass').textContent = isAppsMode ? dict.kdriveTokenLabel : dict.kdrivePassLabel;
+  $('lbl-kdrive-help').textContent = isAppsMode ? dict.kdriveHelpAppsNote : dict.kdriveHelpNote;
+
+  if (document.activeElement !== $('inp-kdrive-proxy')) {
+    $('inp-kdrive-proxy').value = state.settings.kdriveProxyUrl || kdriveSess.proxyUrl || '';
+  }
   if (document.activeElement !== $('inp-kdrive-id')) {
     $('inp-kdrive-id').value = state.settings.kdriveId || kdriveSess.driveInput || '';
   }
   if (document.activeElement !== $('inp-kdrive-email')) {
-    $('inp-kdrive-email').value = state.settings.kdriveEmail || kdriveSess.email || '';
+    $('inp-kdrive-email').value = state.settings.kdriveEmail || (kdriveSess.mode === 'webdav' ? kdriveSess.email : '') || '';
   }
   if (document.activeElement !== $('inp-kdrive-path')) {
     $('inp-kdrive-path').value = state.settings.kdrivePath || kdriveSess.filePath || DEFAULT_KDRIVE_FILE_PATH;
   }
-  $('inp-kdrive-password').placeholder = kdriveSess.connected
-    ? dict.kdrivePassSavedPlaceholder
-    : dict.kdrivePassPlaceholder;
+  $('inp-kdrive-password').placeholder =
+    kdriveSess.connected && kdriveSess.mode === kdriveMode
+      ? dict.kdrivePassSavedPlaceholder
+      : isAppsMode
+      ? dict.kdriveTokenPlaceholder
+      : dict.kdrivePassPlaceholder;
 
   $('btn-connect-drive').classList.toggle('hidden', !isCloud || (prov === 'oneDrive' && !hasOneDriveId));
   $('btn-disconnect-drive').classList.toggle(
@@ -1900,15 +1920,19 @@ async function connectProviderOnly() {
   try {
     let connectOptions = {};
     if (state.settings.provider === 'kDrive') {
+      const mode = state.settings.kdriveMode === 'webdav' ? 'webdav' : 'appsScript';
+      const proxyUrl = $('inp-kdrive-proxy').value.trim();
       const driveInput = $('inp-kdrive-id').value.trim();
       const username = $('inp-kdrive-email').value.trim();
       const appPassword = $('inp-kdrive-password').value;
       const filePath = $('inp-kdrive-path').value.trim() || DEFAULT_KDRIVE_FILE_PATH;
+      state.settings.kdriveMode = mode;
+      state.settings.kdriveProxyUrl = proxyUrl;
       state.settings.kdriveId = driveInput;
       state.settings.kdriveEmail = username;
       state.settings.kdrivePath = filePath;
       await persistSettings();
-      connectOptions = { driveInput, username, appPassword, filePath };
+      connectOptions = { mode, proxyUrl, driveInput, username, appPassword, filePath };
     }
 
     const res = await connectStorageProvider(state.settings, connectOptions);
@@ -1924,9 +1948,11 @@ async function connectProviderOnly() {
       await persistSettings();
       showToast(
         state.settings.provider === 'kDrive'
-          ? dict.kdriveConnectedSuccess(res.email)
+          ? dict.kdriveConnectedSuccess(res.label || res.email)
           : dict.authSuccess(res.email)
       );
+    } else if (res.label) {
+      showToast(dict.kdriveConnectedSuccess(res.label));
     } else if (res.fileName) {
       showToast(dict.localFileLinked(res.fileName));
     }
@@ -2587,6 +2613,25 @@ function wireEvents() {
   $('inp-expected-email').addEventListener('change', async (e) => {
     state.settings.expectedEmail = e.target.value.trim();
     await persistSettings();
+  });
+  document.querySelectorAll('[data-kdrive-mode]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      state.settings.kdriveMode = btn.dataset.kdriveMode === 'webdav' ? 'webdav' : 'appsScript';
+      await persistSettings();
+      renderSettingsView();
+    });
+  });
+  $('inp-kdrive-proxy').addEventListener('change', async (e) => {
+    state.settings.kdriveProxyUrl = e.target.value.trim();
+    await persistSettings();
+  });
+  $('btn-copy-kdrive-script').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(KDRIVE_APPS_SCRIPT_CODE);
+      showToast(t().kdriveScriptCopiedToast);
+    } catch {
+      showToast('Clipboard unavailable');
+    }
   });
   $('inp-kdrive-id').addEventListener('change', async (e) => {
     state.settings.kdriveId = e.target.value.trim();

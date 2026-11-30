@@ -55,6 +55,8 @@ export const DEFAULT_SETTINGS = {
   sidebarWidth: 270,
   autoFetchPreview: true,
   provider: 'browser',
+  kdriveMode: 'appsScript',
+  kdriveProxyUrl: '',
   kdriveId: '',
   kdriveEmail: '',
   kdrivePath: 'BabelHub/babel-hub-data.json',

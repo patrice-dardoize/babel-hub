@@ -15,6 +15,7 @@ import {
   DEFAULT_KDRIVE_FILE_PATH,
   disconnectKDrive,
   getKDriveSession,
+  KDRIVE_APPS_SCRIPT_CODE,
   readFromKDrive,
   restoreKDriveSession,
   writeToKDrive
@@ -80,17 +81,19 @@ export async function connectStorageProvider(settings, options = {}) {
   }
 
   if (settings.provider === 'kDrive') {
-    const email = await connectKDrive({
+    const conn = await connectKDrive({
+      mode: options.mode ?? settings.kdriveMode ?? 'appsScript',
+      proxyUrl: options.proxyUrl ?? settings.kdriveProxyUrl,
       driveInput: options.driveInput ?? settings.kdriveId,
       username: options.username ?? settings.kdriveEmail,
       appPassword: options.appPassword,
       filePath: options.filePath ?? settings.kdrivePath
     });
-    if (!matchesExpectedEmail(email, settings.expectedEmail)) {
+    if (!matchesExpectedEmail(conn.email, settings.expectedEmail)) {
       await disconnectKDrive();
-      return { ok: false, reason: 'email_mismatch', email };
+      return { ok: false, reason: 'email_mismatch', email: conn.email || conn.label };
     }
-    return { ok: true, email };
+    return { ok: true, email: conn.email, label: conn.label };
   }
 
   if (settings.provider === 'oneDrive') {
@@ -243,5 +246,6 @@ export {
   DEFAULT_KDRIVE_FILE_PATH,
   getKDriveSession,
   isFileSystemAccessSupported,
+  KDRIVE_APPS_SCRIPT_CODE,
   pickExistingLocalFile
 };
