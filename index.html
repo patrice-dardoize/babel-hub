@@ -381,39 +381,6 @@
                     <button id="btn-pick-local-file" class="glass-btn" type="button">Ouvrir un fichier .json</button>
                     <button id="btn-create-local-file" class="glass-btn" type="button">Créer un fichier .json</button>
                   </div>
-                  <div id="lbl-kdrive-note" style="font-size:12px; color:var(--text-muted);"></div>
-                </div>
-
-                <!-- Infomaniak kDrive Controls (Apps Script REST / WebDAV) -->
-                <div id="panel-kdrive" class="form-group hidden" style="gap:10px;">
-                  <div class="transfer-mode-tabs">
-                    <button class="glass-pill import-tab active" id="btn-kdrive-mode-apps" data-kdrive-mode="appsScript" type="button">API REST (Apps Script)</button>
-                    <button class="glass-pill import-tab" id="btn-kdrive-mode-webdav" data-kdrive-mode="webdav" type="button">WebDAV (offre pro)</button>
-                  </div>
-                  <div id="wrap-kdrive-proxy" class="form-group" style="gap:6px;">
-                    <label id="lbl-kdrive-proxy" class="form-label" for="inp-kdrive-proxy">URL du relais Google Apps Script (/exec)</label>
-                    <input id="inp-kdrive-proxy" class="glass-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-                    <div>
-                      <button id="btn-copy-kdrive-script" class="glass-btn" type="button">Copier le script Google Apps Script</button>
-                    </div>
-                  </div>
-                  <div class="form-group" style="gap:5px;">
-                    <label id="lbl-kdrive-id" class="form-label" for="inp-kdrive-id">ID kDrive</label>
-                    <input id="inp-kdrive-id" class="glass-input" type="text" placeholder="1621754" />
-                  </div>
-                  <div id="wrap-kdrive-email" class="form-group hidden" style="gap:5px;">
-                    <label id="lbl-kdrive-email" class="form-label" for="inp-kdrive-email">E-mail Infomaniak</label>
-                    <input id="inp-kdrive-email" class="glass-input" type="email" autocomplete="username" placeholder="vous@exemple.com" />
-                  </div>
-                  <div class="form-group" style="gap:5px;">
-                    <label id="lbl-kdrive-pass" class="form-label" for="inp-kdrive-password">Token API Infomaniak</label>
-                    <input id="inp-kdrive-password" class="glass-input" type="password" autocomplete="current-password" placeholder="Token API Infomaniak (scope drive)" />
-                  </div>
-                  <div class="form-group" style="gap:5px;">
-                    <label id="lbl-kdrive-path" class="form-label" for="inp-kdrive-path">Chemin du fichier dans kDrive</label>
-                    <input id="inp-kdrive-path" class="glass-input" type="text" placeholder="BabelHub/babel-hub-data.json" />
-                  </div>
-                  <div id="lbl-kdrive-help" style="font-size:12px; color:var(--text-muted); line-height:1.45;"></div>
                 </div>
 
                 <div id="lbl-drive-ready-note" class="hidden" style="font-size:12px; color:var(--text-muted);"></div>
