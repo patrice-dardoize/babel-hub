@@ -19,8 +19,8 @@ export function normalizeKDriveBaseUrl(rawInput) {
     return `https://${trimmed}.connect.kdrive.infomaniak.com`;
   }
 
-  const ksuiteMatch = trimmed.match(/\/drive\/(\d+)(?:\/|$|\?)/i);
-  if (ksuiteMatch && !/connect\.(?:kdrive\.)?infomaniak\.com/i.test(trimmed)) {
+  const ksuiteMatch = trimmed.match(/\/(?:k?drive)\/(\d+)(?:\/|$|\?)/i);
+  if (ksuiteMatch && !/connect\.(?:k?drive)\.infomaniak\.com/i.test(trimmed)) {
     return `https://${ksuiteMatch[1]}.connect.kdrive.infomaniak.com`;
   }
 
@@ -33,6 +33,12 @@ export function normalizeKDriveBaseUrl(rawInput) {
   }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
     throw new Error('URL WebDAV doit utiliser HTTPS');
+  }
+  if (/^\d+$/.test(parsed.hostname)) {
+    return `https://${parsed.hostname}.connect.kdrive.infomaniak.com`;
+  }
+  if (/^(?:ksuite|manager|kdrive)\.infomaniak\.com$/i.test(parsed.hostname)) {
+    throw new Error('URL web Infomaniak sans ID kDrive : saisissez votre ID numérique (ex. 123456) ou l’URL https://ID.connect.kdrive.infomaniak.com');
   }
   const cleanPath = parsed.pathname.replace(/\/+$/, '');
   return `${parsed.origin}${cleanPath}`;
@@ -122,14 +128,24 @@ async function kDriveRequest(url, options = {}, session = cachedSession) {
   if (!session?.authHeader) {
     throw new Error('Infomaniak kDrive non connecté');
   }
-  return await fetch(url, {
-    ...options,
-    cache: 'no-store',
-    headers: {
-      ...(options.headers || {}),
-      Authorization: session.authHeader
+  try {
+    return await fetch(url, {
+      ...options,
+      cache: 'no-store',
+      headers: {
+        ...(options.headers || {}),
+        Authorization: session.authHeader
+      }
+    });
+  } catch (err) {
+    let host = url;
+    try {
+      host = new URL(url).host;
+    } catch {
+      // keep fallback label
     }
-  });
+    throw new Error(`Impossible de joindre ${host} (${err?.message || 'Failed to fetch'})`);
+  }
 }
 
 async function ensureParentFolders(baseUrl, filePath, session) {
@@ -188,27 +204,39 @@ export async function connectKDrive({ driveInput, username, appPassword, filePat
     verifiedAt: Date.now()
   };
 
-  let res = await kDriveRequest(
-    `${baseUrl}/`,
-    {
-      method: 'PROPFIND',
-      headers: {
-        Depth: '0',
-        'Content-Type': 'application/xml; charset=utf-8'
-      }
-    },
-    candidate
-  );
+  let res;
+  let usedFileGetFallback = false;
+  try {
+    res = await kDriveRequest(
+      `${baseUrl}/`,
+      {
+        method: 'PROPFIND',
+        headers: {
+          Depth: '0',
+          'Content-Type': 'application/xml; charset=utf-8'
+        }
+      },
+      candidate
+    );
+  } catch (propErr) {
+    // Fallback to a plain GET on the target file path in case PROPFIND/Depth is blocked by a proxy/CORS gateway
+    usedFileGetFallback = true;
+    try {
+      res = await kDriveRequest(encodeWebDavUrl(baseUrl, cleanFilePath), { method: 'GET' }, candidate);
+    } catch {
+      throw propErr;
+    }
+  }
 
-  if (res.status === 405) {
-    // Fallback if a WebDAV gateway restricts PROPFIND on root
-    res = await kDriveRequest(`${baseUrl}/`, { method: 'GET' }, candidate);
+  if (res.status === 405 || res.status === 501) {
+    usedFileGetFallback = true;
+    res = await kDriveRequest(encodeWebDavUrl(baseUrl, cleanFilePath), { method: 'GET' }, candidate);
   }
 
   if (res.status === 401 || res.status === 403) {
     throw new Error(`Identifiants kDrive refusés (${res.status})`);
   }
-  if (!res.ok && res.status !== 207) {
+  if (!res.ok && res.status !== 207 && !(usedFileGetFallback && res.status === 404)) {
     throw new Error(`Connexion kDrive échouée (${res.status})`);
   }
 
