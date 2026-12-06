@@ -1,4 +1,4 @@
-# GlassLinks (PWA Windows 10+ & Android)
+# Babel Hub (PWA Windows 10+ & Android)
 
 Application web progressive (**PWA**) de gestion de liens internet au style **Liquid Glass**, fonctionnant sans compilation sur **Windows 10/11** (Edge / Chrome) et **Android** (Chrome).
 
@@ -45,10 +45,10 @@ Ouvrez ensuite `http://localhost:8080` dans **Edge** ou **Chrome**, puis cliquez
 
 ## Déployer gratuitement sur GitHub Pages (pour Windows & Android)
 
-1. Créez un dépôt sur votre compte **GitHub** (ex. `glasslinks`) et poussez tous les fichiers de ce dossier à la racine du dépôt.
+1. Créez un dépôt sur votre compte **GitHub** (ex. `babel-hub`) et poussez tous les fichiers de ce dossier à la racine du dépôt.
 2. Sur GitHub : **Settings → Pages → Source : Deploy from a branch** (`main` / `root`).
 3. Votre application sera accessible en HTTPS à l’adresse :
-   `https://<votre-pseudo>.github.io/glasslinks/`
+   `https://<votre-pseudo>.github.io/babel-hub/`
 4. Ouvrez cette URL sur **Windows** (Edge/Chrome) et sur **Android** (Chrome) pour l’installer comme application autonome.
 
 ---
@@ -59,9 +59,9 @@ Dans **Paramètres → Stockage & Drive**, renseignez votre propre **Client ID**
 
 - **Google Drive** (Google Cloud Console → API Google Drive activée → Identifiants OAuth *Application Web*) :
   - Origine JavaScript autorisée : `https://<votre-pseudo>.github.io` (et `http://localhost:8080` pour les tests)
-  - URI de redirection autorisée : `https://<votre-pseudo>.github.io/glasslinks/`
+  - URI de redirection autorisée : `https://<votre-pseudo>.github.io/babel-hub/`
 - **OneDrive** (Microsoft Entra / Azure App Registrations → Plateforme *Application monopage / SPA*) :
-  - URI de redirection SPA : `https://<votre-pseudo>.github.io/glasslinks/`
+  - URI de redirection SPA : `https://<votre-pseudo>.github.io/babel-hub/`
   - Permissions Graph API : `Files.ReadWrite.AppFolder`, `User.Read`
 
 ---
