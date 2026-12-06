@@ -81,21 +81,36 @@ const THEME_ICONS = {
   light: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`
 };
 
+const NAV_ICONS = {
+  recent: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+  all: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+  categories: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`,
+  general: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
+  storage: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`,
+  transfer: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="m17 3 4 4-4 4"/><path d="M3 7h18"/><path d="m7 21-4-4 4-4"/><path d="M21 17H3"/></svg>`,
+  security: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  install: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  about: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`,
+  logout: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>`
+};
+
+const LINKS_SECTIONS = ['recent', 'all', 'categories'];
+const SETTINGS_SECTIONS = ['general', 'storage', 'transfer', 'security', 'install', 'about', 'logout'];
+
 const state = {
   settings: { ...DEFAULT_SETTINGS },
   data: null,
-  activeCategory: 'recent',
+  activeSection: 'recent', // 'recent' | 'all' | 'categories' | 'general' | 'storage' | 'transfer' | 'security' | 'install' | 'about' | 'logout'
+  selectedCategory: '',
+  mobileNavOpen: false,
   mobileCatPickerOpen: false,
   mobileSearchOpen: false,
-  mobileSettingsSubOpen: false,
-  settingsOpen: false,
   settingsReturnToSync: false,
   syncOpen: false,
   syncLoading: false,
   syncRemoteData: null,
   syncRemoteReady: false,
   syncRemoteError: '',
-  settingsTab: 'general',
   openDropdown: null,
   modalLinkCategory: '',
   collapsedCats: new Set(),
@@ -110,6 +125,9 @@ const state = {
   deferredInstallPrompt: null,
   installTarget: 'windows'
 };
+
+const isLinksSection = (sec = state.activeSection) => LINKS_SECTIONS.includes(sec);
+const isSettingsSection = (sec = state.activeSection) => SETTINGS_SECTIONS.includes(sec);
 
 const $ = (id) => document.getElementById(id);
 
@@ -231,7 +249,7 @@ function applyWallpaper() {
     fetchBingDailyImage().then((url) => {
       if (url && !state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
         el.style.backgroundImage = `url("${url}")`;
-        if (state.settingsOpen && state.settingsTab === 'general') {
+        if (state.activeSection === 'general') {
           renderSettingsView();
         }
       }
@@ -270,9 +288,6 @@ async function updateStorageBadge() {
   } else {
     banner.classList.add('hidden');
   }
-
-  const mobileStorageSub = $('lbl-mobile-menu-storage-sub');
-  if (mobileStorageSub) mobileStorageSub.textContent = status.label;
 }
 
 function applyTranslations() {
@@ -281,8 +296,10 @@ function applyTranslations() {
   document.documentElement.lang = resolved;
 
   $('brand-title').textContent = dict.appName;
-  $('lbl-install').textContent = dict.installApp;
+  $('btn-nav-menu').title = dict.navToggleMenu;
+  $('lbl-nav-title').textContent = dict.navTitle;
   $('lbl-categories').textContent = dict.categories;
+  $('lbl-drop-root').textContent = dict.categoryDropRootHint;
   $('lbl-lang-badge').textContent =
     state.settings.lang === 'auto' ? `AUTO (${resolved.toUpperCase()})` : resolved.toUpperCase();
   $('search-input').placeholder = dict.searchPlaceholder;
@@ -297,7 +314,6 @@ function applyTranslations() {
   $('lbl-add-link').textContent = dict.addLink;
   $('btn-lock').title = dict.lockApp;
   $('btn-sync').title = dict.syncNow;
-  $('btn-settings').title = dict.settingsTitle;
   $('lbl-mobile-cat-back').textContent = dict.backShort;
   $('lbl-mobile-cat-title').textContent = dict.categories;
   $('btn-mobile-add-cat').title = dict.addCategory;
@@ -319,44 +335,19 @@ function applyTranslations() {
   $('btn-sec-modal-close').textContent = dict.securityModalCloseBtn;
   $('btn-sec-modal-go').textContent = dict.securityModalGoBtn;
 
-  // Install modal
-  $('lbl-install-modal-title').textContent = dict.installModalTitle;
-  $('lbl-install-modal-desc').textContent = isAndroidDevice() ? dict.installAndDirectDesc : dict.installModalDesc;
+  // Settings integrated screens & install pane
+  $('lbl-back-sync').textContent = dict.backToSync;
+  $('lbl-pane-install-title').textContent = dict.installModalTitle;
+  $('lbl-install-desc').textContent = isAndroidDevice() ? dict.installAndDirectDesc : dict.installModalDesc;
   $('lbl-install-win-title').textContent = dict.installWinTitle;
   $('lbl-install-win-sub').textContent = dict.installWinSub;
   $('lbl-install-and-title').textContent = dict.installAndTitle;
   $('lbl-install-and-sub').textContent = dict.installAndSub;
   $('btn-install-win-go').textContent = dict.installWinBtn;
-  $('btn-install-win-close').textContent = dict.securityModalCloseBtn;
   $('btn-install-and-go').textContent = dict.installAndBtn;
   $('lbl-install-and-note').textContent = dict.installAndNote;
   $('btn-install-copy-url').textContent = dict.installCopyBtn;
-  $('btn-install-modal-close').textContent = dict.securityModalCloseBtn;
-  if (!$('install-modal').classList.contains('hidden')) renderInstallModal();
 
-  // Settings integrated navigation & panes
-  $('lbl-back-links').textContent = state.settingsReturnToSync ? dict.backToSync : dict.backToLinks;
-  $('lbl-mobile-back').textContent = state.settingsReturnToSync ? dict.backToSync : dict.backShort;
-  $('lbl-mobile-sub-back').textContent = dict.settingsTitle;
-  $('lbl-settings-title').textContent = dict.settingsTitle;
-  $('lbl-mobile-settings-title').textContent = dict.settingsTitle;
-  $('lbl-side-general').textContent = dict.sideGeneral;
-  $('lbl-side-storage').textContent = dict.sideStorage;
-  $('lbl-side-transfer').textContent = dict.sideTransfer;
-  $('lbl-side-security').textContent = dict.sideSecurity;
-  $('lbl-side-about').textContent = dict.sideAbout;
-  $('lbl-side-logout').textContent = dict.sideLogout;
-  $('lbl-mobile-menu-general').textContent = dict.sideGeneral;
-  $('lbl-mobile-menu-storage').textContent = dict.sideStorage;
-  $('lbl-mobile-menu-transfer').textContent = dict.sideTransfer;
-  $('lbl-mobile-menu-security').textContent = dict.sideSecurity;
-  $('lbl-mobile-menu-security-sub').textContent = dict.mobileSecuritySub;
-  $('lbl-mobile-menu-about').textContent = dict.sideAbout;
-  $('lbl-mobile-menu-about-sub').textContent = `v${APP_CONFIG.appVersion} · ${detectShortOs()}`;
-  $('lbl-mobile-menu-install').textContent = dict.installApp;
-  $('lbl-mobile-menu-install-sub').textContent = isAndroidDevice() ? dict.mobileInstallAndroidSub : dict.mobileInstallSub;
-  $('lbl-mobile-menu-logout').textContent = dict.sideLogout;
-  $('lbl-mobile-menu-logout-sub').textContent = dict.mobileLogoutSub;
   $('lbl-settings-viewmode').textContent = dict.viewModeLabel;
   $('lbl-set-vm-tiles').textContent = dict.viewTiles;
   $('lbl-set-vm-list').textContent = dict.viewList;
@@ -432,11 +423,68 @@ function getRecentLinks() {
     .slice(0, RECENT_LIMIT);
 }
 
+function renderLeftNavMenu() {
+  const dict = t();
+  const isPhone = isPhoneViewport();
+  const isCollapsed = !isPhone && Boolean(state.settings.navCollapsed);
+  const nav = $('left-nav-menu');
+  const backdrop = $('mobile-nav-backdrop');
+  if (!nav || !backdrop) return;
+
+  nav.classList.toggle('collapsed', isCollapsed);
+  nav.classList.toggle('mobile-open', isPhone && state.mobileNavOpen);
+  backdrop.classList.toggle('hidden', !(isPhone && state.mobileNavOpen));
+
+  $('lbl-nav-title').classList.toggle('hidden', isCollapsed);
+  const colBtn = $('btn-nav-collapse');
+  colBtn.textContent = isPhone ? '✕' : isCollapsed ? '»' : '«';
+  colBtn.title = isPhone ? dict.securityModalCloseBtn : isCollapsed ? dict.navExpand : dict.navCollapse;
+
+  const recentCount = getRecentLinks().length;
+  const totalCount = state.data?.links?.length || 0;
+  const catCount = state.data?.categories?.length || 0;
+
+  const renderBtn = (item, extraClass = '') => {
+    const active = !state.syncOpen && state.activeSection === item.id;
+    return `
+      <button type="button" class="nav-item-btn ${active ? 'active' : ''} ${extraClass}" data-nav-section="${item.id}" title="${escapeHtml(item.label)}">
+        ${item.icon}
+        ${isCollapsed ? '' : `<span class="nav-item-label">${escapeHtml(item.label)}</span>`}
+        ${!isCollapsed && typeof item.badge === 'number' ? `<span class="nav-item-badge">${item.badge}</span>` : ''}
+      </button>
+    `;
+  };
+
+  const topItems = [
+    { id: 'recent', label: dict.recentCategory, icon: NAV_ICONS.recent, badge: recentCount },
+    { id: 'all', label: dict.allCategories, icon: NAV_ICONS.all, badge: totalCount },
+    { id: 'categories', label: dict.categories, icon: NAV_ICONS.categories, badge: catCount }
+  ];
+
+  const bottomItems = [
+    { id: 'general', label: dict.sideGeneral, icon: NAV_ICONS.general },
+    { id: 'storage', label: dict.sideStorage, icon: NAV_ICONS.storage },
+    { id: 'transfer', label: dict.sideTransfer, icon: NAV_ICONS.transfer },
+    { id: 'security', label: dict.sideSecurity, icon: NAV_ICONS.security },
+    { id: 'install', label: dict.installApp, icon: NAV_ICONS.install },
+    { id: 'about', label: dict.sideAbout, icon: NAV_ICONS.about }
+  ];
+
+  $('nav-top-items').innerHTML = topItems.map((it) => renderBtn(it)).join('');
+  $('nav-bottom-items').innerHTML = `
+    ${bottomItems.map((it) => renderBtn(it)).join('')}
+    <div class="settings-nav-sep" aria-hidden="true"></div>
+    ${renderBtn({ id: 'logout', label: dict.sideLogout, icon: NAV_ICONS.logout }, 'settings-nav-btn-logout')}
+  `;
+}
+
 function renderCategories() {
   const dict = t();
   const links = state.data.links;
-  const recentCount = getRecentLinks().length;
   state.data.categories = ensureHierarchy(state.data.categories);
+  if (!state.selectedCategory || !state.data.categories.includes(state.selectedCategory)) {
+    state.selectedCategory = state.data.categories[0] || '';
+  }
   const tree = buildCategoryTree(state.data.categories);
 
   const visibleNodes = [];
@@ -450,26 +498,9 @@ function renderCategories() {
   }
   flattenVisible(tree);
 
-  const allActive = state.activeCategory === 'all' ? 'active' : '';
-  const recentActive = state.activeCategory === 'recent' ? 'active' : '';
-  const rootRow = `
-    <div class="cat-btn ${recentActive}" data-select-cat="recent">
-      <span class="cat-spacer" style="display:inline-flex; align-items:center; justify-content:center;">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      </span>
-      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(dict.recentCategory)}</span>
-      <span class="cat-count">${recentCount}</span>
-    </div>
-    <div class="cat-btn ${allActive}" data-select-cat="all" data-drop-root="true" title="${escapeHtml(dict.categoryDropRootHint)}">
-      <span class="cat-spacer"></span>
-      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">${escapeHtml(dict.allCategories)}</span>
-      <span class="cat-count">${links.length}</span>
-    </div>
-  `;
-
   const treeRows = visibleNodes
     .map((node) => {
-      const active = state.activeCategory === node.path ? 'active' : '';
+      const active = state.selectedCategory === node.path ? 'active' : '';
       const count = links.filter((l) => isDescendantOrSelf(l.category, node.path)).length;
       const hasChildren = node.children.length > 0;
       const isCollapsed = state.collapsedCats.has(node.path);
@@ -495,35 +526,22 @@ function renderCategories() {
     })
     .join('');
 
-  $('sidebar-cats').innerHTML = rootRow + treeRows;
+  $('sidebar-cats').innerHTML = treeRows;
+  $('lbl-mobile-current-cat').textContent = state.selectedCategory || dict.categories;
 
-  const currentCatName =
-    state.activeCategory === 'recent'
-      ? dict.recentCategory
-      : state.activeCategory === 'all'
-      ? dict.allCategories
-      : state.activeCategory;
-  $('lbl-mobile-current-cat').textContent = currentCatName;
-
-  const mobilePickerItems = [
-    { key: 'recent', label: dict.recentCategory, icon: '🕒', count: recentCount, depth: 0 },
-    { key: 'all', label: dict.allCategories, icon: '', count: links.length, depth: 0 },
-    ...state.data.categories.map((c) => ({
-      key: c,
-      label: getCategoryLeaf(c),
-      icon: '',
-      count: links.filter((l) => isDescendantOrSelf(l.category, c)).length,
-      depth: c.split(' / ').length - 1
-    }))
-  ];
+  const mobilePickerItems = state.data.categories.map((c) => ({
+    key: c,
+    label: getCategoryLeaf(c),
+    count: links.filter((l) => isDescendantOrSelf(l.category, c)).length,
+    depth: c.split(' / ').length - 1
+  }));
 
   $('mobile-cat-picker-list').innerHTML = mobilePickerItems
     .map((c) => {
-      const active = state.activeCategory === c.key ? 'active' : '';
+      const active = state.selectedCategory === c.key ? 'active' : '';
       return `
         <button class="mobile-cat-row ${active}" style="--depth: ${c.depth};" data-mobile-select-cat="${escapeHtml(c.key)}" type="button">
           <span style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
-            ${c.icon ? `<span>${c.icon}</span>` : ''}
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(c.label)}</span>
           </span>
           <span class="cat-count">${c.count}</span>
@@ -541,11 +559,22 @@ function renderLinks() {
   const q = (isPhone ? $('mobile-search-input').value : $('search-input').value).trim().toLowerCase();
   $('btn-clear-search').classList.toggle('hidden', $('search-input').value.trim().length === 0);
 
-  $('mobile-cat-trigger').classList.toggle('hidden', state.mobileSearchOpen);
+  const isCatsView = state.activeSection === 'categories';
+  const recentLinks = getRecentLinks();
+  $('mobile-section-pill').classList.toggle(
+    'hidden',
+    !isPhone || state.mobileSearchOpen || isCatsView || !isLinksSection()
+  );
+  $('lbl-mobile-section-name').textContent =
+    state.activeSection === 'recent' ? dict.recentCategory : dict.allCategories;
+  $('lbl-mobile-section-count').textContent =
+    state.activeSection === 'recent' ? recentLinks.length : state.data.links.length;
+
+  $('mobile-cat-trigger').classList.toggle('hidden', !isPhone || state.mobileSearchOpen || !isCatsView);
   $('mobile-search-box').classList.toggle('hidden', !state.mobileSearchOpen);
   $('btn-mobile-search').classList.toggle(
     'active',
-    isPhone && state.mobileSearchOpen && !state.settingsOpen && !state.syncOpen
+    isPhone && state.mobileSearchOpen && isLinksSection() && !state.syncOpen
   );
 
   ['tiles', 'list', 'compact'].forEach((m) => {
@@ -555,12 +584,14 @@ function renderLinks() {
     btn.classList.toggle('active', btn.dataset.setViewmode === state.settings.viewMode);
   });
 
-  // Global search applies across ALL links regardless of the selected category
+  // Global search applies across ALL links regardless of the selected section
   const baseLinks = q
     ? state.data.links
-    : state.activeCategory === 'recent'
-    ? getRecentLinks()
-    : state.data.links.filter((l) => matchesCategoryFilter(l.category, state.activeCategory));
+    : state.activeSection === 'recent'
+    ? recentLinks
+    : state.activeSection === 'all'
+    ? state.data.links
+    : state.data.links.filter((l) => matchesCategoryFilter(l.category, state.selectedCategory));
 
   const filtered = baseLinks.filter((l) => {
     if (!q) return true;
@@ -689,8 +720,10 @@ function renderAll() {
   applyWallpaper();
   applyTranslations();
   renderCategories();
+  renderLeftNavMenu();
   renderLinks();
-  if (state.settingsOpen) {
+  updateMainViewVisibility();
+  if (isSettingsSection()) {
     renderSettingsView();
   }
   updateStorageBadge();
@@ -702,7 +735,8 @@ async function openLink(id) {
   link.lastUsedAt = Date.now();
   window.open(link.url, '_blank', 'noopener,noreferrer');
   renderCategories();
-  if (state.activeCategory === 'recent') {
+  renderLeftNavMenu();
+  if (state.activeSection === 'recent') {
     renderLinks();
   }
   await persistData();
@@ -768,10 +802,10 @@ function openLinkModal(linkId = null) {
     $('inp-link-desc').value = '';
     $('inp-link-img').value = '';
     state.modalLinkCategory =
-      state.activeCategory !== 'all' &&
-      state.activeCategory !== 'recent' &&
-      state.data.categories.includes(state.activeCategory)
-        ? state.activeCategory
+      state.activeSection === 'categories' &&
+      state.selectedCategory &&
+      state.data.categories.includes(state.selectedCategory)
+        ? state.selectedCategory
         : state.data.categories[0];
   }
 
@@ -799,12 +833,12 @@ function getInstallAppUrl() {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
-function renderInstallModal() {
+function renderInstallPane() {
   const dict = t();
   const androidOnly = isAndroidDevice();
   const target = androidOnly ? 'android' : state.installTarget === 'android' ? 'android' : 'windows';
   $('install-target-grid').classList.toggle('hidden', androidOnly);
-  $('lbl-install-modal-desc').textContent = androidOnly ? dict.installAndDirectDesc : dict.installModalDesc;
+  $('lbl-install-desc').textContent = androidOnly ? dict.installAndDirectDesc : dict.installModalDesc;
   $('btn-install-target-win').classList.toggle('active', target === 'windows');
   $('btn-install-target-and').classList.toggle('active', target === 'android');
   $('install-pane-windows').classList.toggle('hidden', target !== 'windows');
@@ -825,21 +859,6 @@ function renderInstallModal() {
       box.dataset.qrUrl = url;
     }
   }
-}
-
-function openInstallModal() {
-  if (isAndroidDevice()) {
-    state.installTarget = 'android';
-  } else {
-    const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches;
-    state.installTarget = state.deferredInstallPrompt || !isStandalone ? 'windows' : 'android';
-  }
-  renderInstallModal();
-  $('install-modal').classList.remove('hidden');
-}
-
-function closeInstallModal() {
-  $('install-modal').classList.add('hidden');
 }
 
 async function handleFetchPreview() {
@@ -932,7 +951,8 @@ async function addCategory(name, parentPath = '') {
   const fullPath = parentPath ? normalizeCategoryPath(`${parentPath} / ${leaf}`) : leaf;
   state.data.categories = ensureHierarchy([...state.data.categories, fullPath]);
   if (parentPath) state.collapsedCats.delete(parentPath);
-  state.activeCategory = fullPath;
+  state.selectedCategory = fullPath;
+  state.activeSection = 'categories';
   renderAll();
   await persistData();
 }
@@ -947,8 +967,8 @@ async function renameCategory(oldPath) {
     if (res.reason === 'duplicate') showToast(dict.categoryDuplicate);
     return;
   }
-  if (state.activeCategory === oldPath || isDescendantOrSelf(state.activeCategory, oldPath)) {
-    state.activeCategory = res.newPath;
+  if (state.selectedCategory === oldPath || isDescendantOrSelf(state.selectedCategory, oldPath)) {
+    state.selectedCategory = res.newPath;
   }
   renderAll();
   await persistData();
@@ -958,8 +978,8 @@ async function deleteCategory(catPath) {
   const dict = t();
   if (!confirm(dict.deleteCategoryConfirm)) return;
   deleteCategoryPath(state.data, catPath, dict.generalCategory);
-  if (state.activeCategory === catPath || isDescendantOrSelf(state.activeCategory, catPath)) {
-    state.activeCategory = 'all';
+  if (state.selectedCategory === catPath || isDescendantOrSelf(state.selectedCategory, catPath)) {
+    state.selectedCategory = state.data.categories[0] || '';
   }
   renderAll();
   await persistData();
@@ -1245,49 +1265,21 @@ function renderSettingsView() {
   $('btn-register-bio').disabled = !isWebAuthnSupported();
   $('btn-clear-pin').classList.toggle('hidden', !state.settings.pinHash);
 
-  document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.settingsTab === state.settingsTab);
-  });
   document.querySelectorAll('[data-set-viewmode]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.setViewmode === state.settings.viewMode);
   });
-  ['general', 'storage', 'transfer', 'security', 'about', 'logout'].forEach((tab) => {
-    $(`settings-pane-${tab}`).classList.toggle('hidden', state.settingsTab !== tab);
+  SETTINGS_SECTIONS.forEach((tab) => {
+    $(`settings-pane-${tab}`).classList.toggle('hidden', state.activeSection !== tab);
   });
 
-  // Mobile 2-step Settings view (Phone <= 820px)
-  const isPhone = isPhoneViewport();
-  const showMobileMenu = isPhone && !state.mobileSettingsSubOpen;
-  const mobileNav = $('mobile-settings-nav');
-  mobileNav.classList.toggle('is-home', showMobileMenu);
-  $('mobile-settings-home').classList.toggle('hidden', !showMobileMenu);
-  $('mobile-settings-sub').classList.toggle('hidden', !(isPhone && state.mobileSettingsSubOpen));
-  $('settings-scroll-pane').classList.toggle('hidden', showMobileMenu);
-
-  const resolvedLang = resolveLocale(state.settings.lang).toUpperCase();
-  const vmLabel =
-    state.settings.viewMode === 'tiles'
-      ? dict.viewTiles
-      : state.settings.viewMode === 'list'
-      ? dict.viewList
-      : dict.viewCompact;
-  $('lbl-mobile-menu-general-sub').textContent = `${resolvedLang} · ${vmLabel}`;
-  $('lbl-mobile-menu-about-sub').textContent = `v${APP_CONFIG.appVersion} · ${detectShortOs()}`;
-  const paneTitles = {
-    general: dict.sideGeneral,
-    storage: dict.sideStorage,
-    transfer: dict.sideTransfer,
-    security: dict.sideSecurity,
-    about: dict.sideAbout,
-    logout: dict.sideLogout
-  };
-  $('lbl-mobile-sub-title').textContent = paneTitles[state.settingsTab] || dict.settingsTitle;
-
   renderTransferPane();
-  if (state.settingsTab === 'about') {
+  if (state.activeSection === 'install') {
+    renderInstallPane();
+  }
+  if (state.activeSection === 'about') {
     renderAboutPane();
   }
-  if (state.settingsTab === 'logout') {
+  if (state.activeSection === 'logout') {
     renderLogoutPane();
   }
 }
@@ -1313,7 +1305,7 @@ async function disconnectCurrentCloudDrive() {
   state.syncRemoteData = null;
   state.syncRemoteReady = false;
   await updateStorageBadge();
-  if (state.settingsOpen) renderSettingsView();
+  if (isSettingsSection()) renderSettingsView();
   showToast(t().statusPending);
 }
 
@@ -1448,12 +1440,12 @@ async function renderAboutPane() {
     cachedAboutSummary = [...appRows, ...deviceRows].map(([k, v]) => `${k}: ${v}`).join('\n');
 
     container.innerHTML = `
-      <div class="about-group">
-        <div class="form-label">${escapeHtml(dict.aboutAppTitle)}</div>
+      <div class="glass-panel settings-card">
+        <div class="settings-section-title">${escapeHtml(dict.aboutAppTitle)}</div>
         <div class="about-rows">${buildAboutRowsHtml(appRows)}</div>
       </div>
-      <div class="about-group">
-        <div class="form-label">${escapeHtml(dict.aboutDeviceTitle)}</div>
+      <div class="glass-panel settings-card">
+        <div class="settings-section-title">${escapeHtml(dict.aboutDeviceTitle)}</div>
         <div class="about-rows">${buildAboutRowsHtml(deviceRows)}</div>
       </div>
     `;
@@ -1461,60 +1453,93 @@ async function renderAboutPane() {
 
   paint();
   const ext = await getExtendedDeviceInfo();
-  if (state.settingsOpen && state.settingsTab === 'about') {
+  if (state.activeSection === 'about') {
     paint(ext);
   }
 }
 
 function updateMainViewVisibility() {
-  const showCatPicker = !state.settingsOpen && isPhoneViewport() && state.mobileCatPickerOpen;
-  $('sidebar-links-mode').classList.toggle('hidden', state.settingsOpen);
-  $('sidebar-settings-mode').classList.toggle('hidden', !state.settingsOpen);
-  $('main-links-view').classList.toggle('hidden', state.settingsOpen || showCatPicker);
+  const isPhone = isPhoneViewport();
+  const isLinks = isLinksSection();
+  const isCats = state.activeSection === 'categories';
+  const showWinCats = !isPhone && isCats && !state.syncOpen;
+  const showCatPicker = isCats && isPhone && state.mobileCatPickerOpen;
+
+  $('workspace-main').classList.toggle('hidden', state.syncOpen);
+  $('sync-view').classList.toggle('hidden', !state.syncOpen);
+  $('workspace-main').classList.toggle('no-cat-sidebar', !showWinCats);
+  $('main-links-view').classList.toggle('hidden', !isLinks || showCatPicker);
   $('mobile-cat-picker-view').classList.toggle('hidden', !showCatPicker);
-  $('main-settings-view').classList.toggle('hidden', !state.settingsOpen);
-  $('btn-settings').classList.toggle('active', state.settingsOpen);
+  $('main-settings-view').classList.toggle('hidden', isLinks);
+  $('sync-back-bar').classList.toggle('hidden', !state.settingsReturnToSync);
 }
 
-function openSettingsPage(tab = null, returnToSync = false, focusProvider = null) {
-  if (state.syncOpen) closeSyncView();
-  if (tab) state.settingsTab = tab;
-  state.settingsReturnToSync = Boolean(returnToSync);
-  state.settingsOpen = true;
-  state.mobileCatPickerOpen = false;
-  state.mobileSettingsSubOpen = Boolean(tab);
+function initInstallTarget() {
+  if (isAndroidDevice()) {
+    state.installTarget = 'android';
+  } else {
+    const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches;
+    state.installTarget = state.deferredInstallPrompt || !isStandalone ? 'windows' : 'android';
+  }
+}
+
+function navigateSection(section, opts = {}) {
+  state.activeSection = section;
+  state.syncOpen = false;
+  state.settingsReturnToSync = Boolean(opts.returnToSync);
   state.openDropdown = null;
+  state.mobileNavOpen = false;
+  state.mobileSearchOpen = false;
+  $('sync-view').classList.add('hidden');
+  $('btn-sync').classList.remove('active');
 
-  const onlySeedLinks =
-    state.data.links.length > 0 &&
-    state.data.links.every((l) => String(l.id).startsWith('seed-'));
-  $('chk-import-replace').checked = onlySeedLinks;
+  if (section === 'categories') {
+    if (!state.selectedCategory || !state.data.categories.includes(state.selectedCategory)) {
+      state.selectedCategory = state.data.categories[0] || '';
+    }
+    state.mobileCatPickerOpen = isPhoneViewport() && !opts.skipMobilePicker;
+  } else {
+    state.mobileCatPickerOpen = false;
+  }
 
-  updateMainViewVisibility();
-  applyTranslations();
-  renderSettingsView();
+  if (isSettingsSection(section)) {
+    const onlySeedLinks =
+      state.data.links.length > 0 &&
+      state.data.links.every((l) => String(l.id).startsWith('seed-'));
+    $('chk-import-replace').checked = onlySeedLinks;
+    if (section === 'install') initInstallTarget();
+  }
 
-  if (tab === 'storage' && focusProvider) {
-    const targetBadge = document.querySelector(`[data-set-provider="${focusProvider}"]`);
+  renderAll();
+
+  if (section === 'storage' && opts.focusProvider) {
+    const targetBadge = document.querySelector(`[data-set-provider="${opts.focusProvider}"]`);
     targetBadge?.scrollIntoView({ block: 'nearest' });
     targetBadge?.focus({ preventScroll: true });
   }
 }
 
-function closeSettingsPage() {
-  state.settingsOpen = false;
-  state.settingsReturnToSync = false;
-  state.mobileSettingsSubOpen = false;
-  state.openDropdown = null;
-  updateMainViewVisibility();
+async function toggleNavMenu() {
+  if (isPhoneViewport()) {
+    state.mobileNavOpen = !state.mobileNavOpen;
+    renderLeftNavMenu();
+  } else {
+    state.settings.navCollapsed = !state.settings.navCollapsed;
+    renderLeftNavMenu();
+    await persistSettings();
+  }
+}
+
+function closeMobileNav() {
+  state.mobileNavOpen = false;
+  renderLeftNavMenu();
 }
 
 function openMobileCatPicker() {
+  state.activeSection = 'categories';
   state.mobileCatPickerOpen = true;
-  state.settingsOpen = false;
-  if (state.syncOpen) closeSyncView();
-  renderCategories();
-  updateMainViewVisibility();
+  if (state.syncOpen) closeSyncView(false);
+  renderAll();
 }
 
 function closeMobileCatPicker() {
@@ -1523,10 +1548,12 @@ function closeMobileCatPicker() {
 }
 
 function openMobileSearch() {
+  if (!isLinksSection()) state.activeSection = 'all';
   state.mobileSearchOpen = true;
   state.mobileCatPickerOpen = false;
-  if (state.settingsOpen) closeSettingsPage();
-  if (state.syncOpen) closeSyncView();
+  state.mobileNavOpen = false;
+  if (state.syncOpen) closeSyncView(false);
+  renderLeftNavMenu();
   updateMainViewVisibility();
   renderLinks();
   $('mobile-search-input').focus();
@@ -1544,14 +1571,6 @@ function requestLockApp() {
     return;
   }
   showLockScreen();
-}
-
-async function exitSettingsPage() {
-  const goSync = state.settingsReturnToSync;
-  closeSettingsPage();
-  if (goSync) {
-    await openSyncView();
-  }
 }
 
 function formatSyncTimestamp(ts, dict) {
@@ -1787,24 +1806,26 @@ async function refreshSyncComparison() {
 }
 
 async function openSyncView() {
-  if (state.settingsOpen) closeSettingsPage();
   state.mobileCatPickerOpen = false;
+  state.mobileNavOpen = false;
+  state.settingsReturnToSync = false;
   state.syncOpen = true;
   state.openDropdown = null;
+  renderLeftNavMenu();
   updateMainViewVisibility();
-  $('workspace-main').classList.add('hidden');
-  $('sync-view').classList.remove('hidden');
   $('btn-sync').classList.add('active');
   $('btn-mobile-search').classList.remove('active');
   await refreshSyncComparison();
 }
 
-function closeSyncView() {
+function closeSyncView(shouldRender = true) {
   state.syncOpen = false;
-  $('sync-view').classList.add('hidden');
-  $('workspace-main').classList.remove('hidden');
   $('btn-sync').classList.remove('active');
-  renderLinks();
+  if (shouldRender) {
+    renderLeftNavMenu();
+    updateMainViewVisibility();
+    renderLinks();
+  }
 }
 
 function showLockScreen() {
@@ -1869,7 +1890,7 @@ async function connectProviderOnly() {
       showToast(dict.localFileLinked(res.fileName));
     }
     await updateStorageBadge();
-    if (state.settingsOpen) renderSettingsView();
+    if (isSettingsSection()) renderSettingsView();
     return true;
   } catch (err) {
     showToast(dict.syncError(err.message));
@@ -1893,7 +1914,7 @@ function wireEvents() {
   const applyViewMode = async (mode) => {
     state.settings.viewMode = mode;
     renderLinks();
-    if (state.settingsOpen) renderSettingsView();
+    if (isSettingsSection()) renderSettingsView();
     await persistSettings();
   };
   ['tiles', 'list', 'compact'].forEach((mode) => {
@@ -1901,6 +1922,16 @@ function wireEvents() {
   });
   document.querySelectorAll('[data-set-viewmode]').forEach((btn) => {
     btn.addEventListener('click', () => applyViewMode(btn.dataset.setViewmode));
+  });
+
+  // Left vertical navigation menu
+  $('btn-nav-menu').addEventListener('click', toggleNavMenu);
+  $('btn-nav-collapse').addEventListener('click', toggleNavMenu);
+  $('mobile-nav-backdrop').addEventListener('click', closeMobileNav);
+  $('left-nav-menu').addEventListener('click', (e) => {
+    const itemBtn = e.target.closest('[data-nav-section]');
+    if (!itemBtn) return;
+    navigateSection(itemBtn.dataset.navSection);
   });
 
   // Categories sidebar, dropdowns, wallpapers & mobile delegation
@@ -1911,7 +1942,7 @@ function wireEvents() {
       e.stopPropagation();
       const id = ddToggle.dataset.ddToggle;
       state.openDropdown = state.openDropdown === id ? null : id;
-      if (state.settingsOpen) renderSettingsDropdowns();
+      if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
       return;
     }
@@ -1954,11 +1985,11 @@ function wireEvents() {
       if (action === 'close') {
         closeSyncView();
       } else if (action === 'setup') {
-        openSettingsPage('storage', true);
+        navigateSection('storage', { returnToSync: true });
       } else if (action === 'setup-local') {
-        openSettingsPage('storage', true, 'browser');
+        navigateSection('storage', { returnToSync: true, focusProvider: 'browser' });
       } else if (action === 'setup-remote') {
-        openSettingsPage('storage', true, state.settings.provider || 'browser');
+        navigateSection('storage', { returnToSync: true, focusProvider: state.settings.provider || 'browser' });
       } else if (action === 'connect') {
         const ok = await connectProviderOnly();
         if (ok) await refreshSyncComparison();
@@ -1994,7 +2025,7 @@ function wireEvents() {
 
     if (state.openDropdown && !e.target.closest('.glass-dd')) {
       state.openDropdown = null;
-      if (state.settingsOpen) renderSettingsDropdowns();
+      if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
     }
 
@@ -2040,13 +2071,15 @@ function wireEvents() {
       return;
     }
     if (catBtn) {
-      state.activeCategory = catBtn.dataset.selectCat;
+      state.selectedCategory = catBtn.dataset.selectCat;
+      state.activeSection = 'categories';
       renderCategories();
       renderLinks();
       return;
     }
     if (mobileCatRow) {
-      state.activeCategory = mobileCatRow.dataset.mobileSelectCat;
+      state.selectedCategory = mobileCatRow.dataset.mobileSelectCat;
+      state.activeSection = 'categories';
       state.mobileCatPickerOpen = false;
       updateMainViewVisibility();
       renderCategories();
@@ -2201,7 +2234,7 @@ function wireEvents() {
   }
 
   function getLinkReorderInfo(e) {
-    if (!state.dragLinkId || state.activeCategory === 'recent') return null;
+    if (!state.dragLinkId || state.activeSection === 'recent') return null;
     const card = e.target.closest('[data-open-link]');
     if (!card) return null;
     const targetId = card.dataset.openLink;
@@ -2286,17 +2319,49 @@ function wireEvents() {
     linksContainer.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
   });
 
+  const catDropRootEl = $('cat-drop-root');
   sidebarCats.addEventListener('dragstart', (e) => {
     const row = e.target.closest('[data-cat-path]');
     if (!row) return;
     state.dragSourceCat = row.dataset.catPath;
     state.dragLinkId = null;
     row.classList.add('dragging');
+    catDropRootEl?.classList.remove('hidden');
     if (e.dataTransfer) {
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', state.dragSourceCat);
     }
   });
+
+  if (catDropRootEl) {
+    catDropRootEl.addEventListener('dragover', (e) => {
+      if (!state.dragSourceCat) return;
+      e.preventDefault();
+      catDropRootEl.classList.add('drop-inside');
+    });
+    catDropRootEl.addEventListener('dragleave', () => {
+      catDropRootEl.classList.remove('drop-inside');
+    });
+    catDropRootEl.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      catDropRootEl.classList.remove('drop-inside');
+      catDropRootEl.classList.add('hidden');
+      const src = state.dragSourceCat;
+      state.dragSourceCat = null;
+      if (!src) return;
+      const res = moveCategory(state.data, src, '', 'root');
+      if (!res.moved) {
+        if (res.reason === 'duplicate') showToast(t().categoryDuplicate);
+        return;
+      }
+      if (state.selectedCategory === src || isDescendantOrSelf(state.selectedCategory, src)) {
+        state.selectedCategory = res.newPath;
+      }
+      renderAll();
+      await persistData();
+      showToast(t().categoryMoved(res.newPath));
+    });
+  }
 
   sidebarCats.addEventListener('dragover', (e) => {
     if (state.dragLinkId) {
@@ -2366,9 +2431,10 @@ function wireEvents() {
     if (info.position === 'inside' && info.targetPath) {
       state.collapsedCats.delete(info.targetPath);
     }
-    if (state.activeCategory === src || isDescendantOrSelf(state.activeCategory, src)) {
-      state.activeCategory = res.newPath;
+    if (state.selectedCategory === src || isDescendantOrSelf(state.selectedCategory, src)) {
+      state.selectedCategory = res.newPath;
     }
+    catDropRootEl?.classList.add('hidden');
     renderAll();
     await persistData();
     showToast(t().categoryMoved(res.newPath));
@@ -2376,6 +2442,8 @@ function wireEvents() {
 
   sidebarCats.addEventListener('dragend', () => {
     state.dragSourceCat = null;
+    catDropRootEl?.classList.add('hidden');
+    catDropRootEl?.classList.remove('drop-inside');
     resetHoverExpand();
     clearDropIndicators();
     sidebarCats.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
@@ -2435,30 +2503,15 @@ function wireEvents() {
   $('btn-fetch-preview').addEventListener('click', handleFetchPreview);
   $('link-form').addEventListener('submit', handleSaveLink);
 
-  // Integrated Settings & Mobile 2-step Settings navigation
-  $('storage-status-pill').addEventListener('click', () => openSettingsPage('storage'));
-  $('storage-alert-banner').addEventListener('click', () => openSettingsPage('storage'));
-  $('btn-settings').addEventListener('click', () => {
-    if (state.settingsOpen) closeSettingsPage();
-    else openSettingsPage();
-  });
-  $('btn-settings-back').addEventListener('click', exitSettingsPage);
-  $('btn-mobile-settings-back').addEventListener('click', exitSettingsPage);
-  $('btn-mobile-sub-back').addEventListener('click', () => {
-    state.mobileSettingsSubOpen = false;
-    renderSettingsView();
-  });
-  document.querySelectorAll('[data-mobile-open-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.settingsTab = btn.dataset.mobileOpenTab;
-      state.mobileSettingsSubOpen = true;
-      state.openDropdown = null;
-      renderSettingsView();
-    });
+  // Storage & Settings Actions
+  $('storage-status-pill').addEventListener('click', () => navigateSection('storage'));
+  $('storage-alert-banner').addEventListener('click', () => navigateSection('storage'));
+  $('btn-settings-sync-back').addEventListener('click', async () => {
+    state.settingsReturnToSync = false;
+    await openSyncView();
   });
   $('btn-logout-lock').addEventListener('click', requestLockApp);
   $('btn-logout-drive').addEventListener('click', disconnectCurrentCloudDrive);
-  $('btn-mobile-settings-install').addEventListener('click', openInstallModal);
   $('btn-copy-about').addEventListener('click', async () => {
     if (!cachedAboutSummary) await renderAboutPane();
     try {
@@ -2468,20 +2521,12 @@ function wireEvents() {
       showToast(t().aboutVersionLbl + ': v' + APP_CONFIG.appVersion);
     }
   });
-  document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.settingsTab = btn.dataset.settingsTab;
-      state.openDropdown = null;
-      renderSettingsView();
-    });
-  });
   phoneMediaQuery.addEventListener('change', () => {
     if (!isPhoneViewport()) {
       state.mobileCatPickerOpen = false;
       state.mobileSearchOpen = false;
-      state.mobileSettingsSubOpen = false;
+      state.mobileNavOpen = false;
     }
-    updateMainViewVisibility();
     renderAll();
   });
   $('link-modal').addEventListener('click', (e) => {
@@ -2507,7 +2552,7 @@ function wireEvents() {
   themeMediaQuery.addEventListener('change', () => {
     if (state.settings.theme === 'auto') {
       applyTheme();
-      if (state.settingsOpen) renderSettingsView();
+      if (isSettingsSection()) renderSettingsView();
     }
   });
   document.addEventListener('visibilitychange', () => {
@@ -2531,7 +2576,7 @@ function wireEvents() {
       const handle = await pickExistingLocalFile();
       showToast(t().localFileLinked(handle.name));
       await updateStorageBadge();
-      if (state.settingsOpen) renderSettingsView();
+      if (isSettingsSection()) renderSettingsView();
     } catch (err) {
       showToast(err.message);
     }
@@ -2541,7 +2586,7 @@ function wireEvents() {
       const handle = await createNewLocalFile();
       showToast(t().localFileLinked(handle.name));
       await persistData(true);
-      if (state.settingsOpen) renderSettingsView();
+      if (isSettingsSection()) renderSettingsView();
     } catch (err) {
       showToast(err.message);
     }
@@ -2592,9 +2637,8 @@ function wireEvents() {
         state.data.links = [...newLinks, ...state.data.links];
       }
 
-      state.activeCategory = 'recent';
+      state.activeSection = 'recent';
       collapseAllParents();
-      closeSettingsPage();
       renderAll();
       await persistData(true);
       showToast(t().importedCount(imported.links.length));
@@ -2653,7 +2697,7 @@ function wireEvents() {
   });
   $('btn-sec-modal-go').addEventListener('click', () => {
     closeSecuritySetupModal();
-    openSettingsPage('security');
+    navigateSection('security');
   });
   $('btn-unlock-bio').addEventListener('click', tryUnlockBiometric);
   document.querySelectorAll('[data-digit]').forEach((btn) => {
@@ -2669,17 +2713,13 @@ function wireEvents() {
   });
   $('btn-pin-submit').addEventListener('click', tryUnlockPin);
 
-  // Escape closes modals, Sync view, or Settings view back to Links
+  // Escape closes modals, mobile drawer, Sync view, or returns to Recent links
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (state.openDropdown) {
       state.openDropdown = null;
-      if (state.settingsOpen) renderSettingsDropdowns();
+      if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
-      return;
-    }
-    if (!$('install-modal').classList.contains('hidden')) {
-      closeInstallModal();
       return;
     }
     if (!$('security-setup-modal').classList.contains('hidden')) {
@@ -2691,15 +2731,12 @@ function wireEvents() {
       return;
     }
     if (state.locked) return;
-    if (state.syncOpen) {
+    if (isPhoneViewport() && state.mobileNavOpen) {
+      closeMobileNav();
+    } else if (state.syncOpen) {
       closeSyncView();
-    } else if (state.settingsOpen) {
-      if (isPhoneViewport() && state.mobileSettingsSubOpen) {
-        state.mobileSettingsSubOpen = false;
-        renderSettingsView();
-      } else {
-        closeSettingsPage();
-      }
+    } else if (isSettingsSection()) {
+      navigateSection('recent');
     } else if (isPhoneViewport() && state.mobileCatPickerOpen) {
       closeMobileCatPicker();
     } else if (isPhoneViewport() && state.mobileSearchOpen) {
@@ -2707,23 +2744,16 @@ function wireEvents() {
     }
   });
 
-  // PWA install prompt & Install modal (Windows / Android QR)
+  // PWA install prompt & Integrated Install screen (Windows / Android QR)
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     state.deferredInstallPrompt = e;
-    if (!$('install-modal').classList.contains('hidden')) renderInstallModal();
-  });
-  $('btn-install').addEventListener('click', openInstallModal);
-  $('btn-close-install-modal').addEventListener('click', closeInstallModal);
-  $('btn-install-win-close').addEventListener('click', closeInstallModal);
-  $('btn-install-modal-close').addEventListener('click', closeInstallModal);
-  $('install-modal').addEventListener('click', (e) => {
-    if (e.target === $('install-modal')) closeInstallModal();
+    if (state.activeSection === 'install') renderInstallPane();
   });
   document.querySelectorAll('[data-install-target]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.installTarget = btn.dataset.installTarget;
-      renderInstallModal();
+      renderInstallPane();
     });
   });
   const triggerDeferredInstall = async () => {
@@ -2731,8 +2761,7 @@ function wireEvents() {
     state.deferredInstallPrompt.prompt();
     await state.deferredInstallPrompt.userChoice;
     state.deferredInstallPrompt = null;
-    renderInstallModal();
-    closeInstallModal();
+    renderInstallPane();
   };
   $('btn-install-win-go').addEventListener('click', triggerDeferredInstall);
   $('btn-install-and-go').addEventListener('click', triggerDeferredInstall);

@@ -38,13 +38,13 @@
   <div class="app-backdrop-overlay"></div>
 
   <div class="app-container">
-    <!-- Top Header -->
+    <!-- Top Header (App Icon Toggle Left, Sync & Lock Right) -->
     <header class="topbar glass-panel">
       <div class="topbar-row">
         <div class="brand">
-          <div class="brand-app-icon">
+          <button id="btn-nav-menu" class="brand-menu-btn" type="button" title="Menu">
             <img src="./assets/icon.svg" alt="Babel Hub" width="34" height="34" />
-          </div>
+          </button>
           <div>
             <div id="brand-title" class="brand-title">Babel Hub</div>
           </div>
@@ -55,11 +55,6 @@
         </div>
 
         <div class="topbar-actions">
-          <button id="btn-install" class="glass-btn" type="button">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span id="lbl-install">Installer l’appli</span>
-          </button>
-
           <button id="btn-mobile-search" class="icon-btn mobile-only-btn" type="button" title="Rechercher">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </button>
@@ -73,10 +68,6 @@
           <button id="btn-lock" class="icon-btn" type="button" title="Déconnexion">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
           </button>
-
-          <button id="btn-settings" class="icon-btn" type="button" title="Paramètres">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
         </div>
       </div>
 
@@ -86,421 +77,384 @@
       </button>
     </header>
 
-    <!-- Main Workspace (Shared 2-Column Layout for Links & Settings on Windows) -->
-    <div id="workspace-main" class="workspace">
-      <!-- Desktop Left Sidebar -->
-      <aside class="sidebar glass-panel">
-        <!-- Mode 1: Categories List (with footer hidden during Settings!) -->
-        <div id="sidebar-links-mode" class="sidebar-mode">
-          <div class="sidebar-header">
-            <span id="lbl-categories">Catégories</span>
-            <button id="btn-toggle-cat-input" class="mini-action-btn" type="button" title="Ajouter">+</button>
-          </div>
+    <!-- App Body: Left Collapsible Vertical Menu + Main Workspace / Sync View -->
+    <div class="app-body">
+      <!-- Mobile Drawer Backdrop -->
+      <div id="mobile-nav-backdrop" class="mobile-nav-backdrop hidden"></div>
 
-          <div id="new-cat-form" class="form-row hidden">
-            <input id="inp-new-cat" class="glass-input" type="text" placeholder="..." />
-            <button id="btn-save-cat" class="glass-btn" type="button">✓</button>
+      <!-- Left Vertical Collapsible Navigation Menu -->
+      <aside id="left-nav-menu" class="left-nav-menu glass-panel">
+        <div class="nav-top-group">
+          <div id="nav-header-row" class="nav-header-row">
+            <span id="lbl-nav-title" class="nav-title">Navigation</span>
+            <button id="btn-nav-collapse" class="nav-collapse-btn" type="button" title="Rétracter le menu">«</button>
           </div>
-
-          <div id="sidebar-cats" class="cat-list"></div>
-
-          <div class="sidebar-footer">
-            <span id="lbl-lang-badge">AUTO</span>
-            <span id="lbl-total-links">0 liens</span>
-          </div>
+          <div id="nav-top-items" class="nav-items-group"></div>
         </div>
 
-        <!-- Mode 2: Settings Navigation (No bottom stats footer!) -->
-        <div id="sidebar-settings-mode" class="sidebar-mode hidden">
-          <button id="btn-settings-back" class="glass-btn" type="button" style="width:100%; justify-content:flex-start;">
-            <span>←</span>
-            <span id="lbl-back-links">Retour aux liens</span>
-          </button>
-
-          <div class="sidebar-header">
-            <span id="lbl-settings-title">Paramètres</span>
-          </div>
-
-          <nav class="settings-nav-list">
-            <button class="settings-nav-btn active" data-settings-tab="general" type="button">
-              <span>🎨</span>
-              <span id="lbl-side-general">Apparence & Langue</span>
-            </button>
-            <button class="settings-nav-btn" data-settings-tab="storage" type="button">
-              <span>☁</span>
-              <span id="lbl-side-storage">Stockage</span>
-            </button>
-            <button class="settings-nav-btn" data-settings-tab="transfer" type="button">
-              <span>⇄</span>
-              <span id="lbl-side-transfer">Import & Export</span>
-            </button>
-            <button class="settings-nav-btn" data-settings-tab="security" type="button">
-              <span>🛡</span>
-              <span id="lbl-side-security">Sécurité & Identité</span>
-            </button>
-            <button class="settings-nav-btn" data-settings-tab="about" type="button">
-              <span>ⓘ</span>
-              <span id="lbl-side-about">Version & Appareil</span>
-            </button>
-            <div class="settings-nav-sep" aria-hidden="true"></div>
-            <button class="settings-nav-btn settings-nav-btn-logout" data-settings-tab="logout" type="button">
-              <span style="display:inline-flex; align-items:center;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
-              </span>
-              <span id="lbl-side-logout">Déconnexion</span>
-            </button>
-          </nav>
-        </div>
+        <div id="nav-bottom-items" class="nav-bottom-group"></div>
       </aside>
 
-      <div id="sidebar-resizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
-
-      <!-- Main Column -->
-      <main class="main-col">
-        <!-- View A: Links Browser -->
-        <div id="main-links-view" class="main-view">
-          <!-- Mobile Current Category Trigger & Search Box (Phone <= 820px only) -->
-          <button id="mobile-cat-trigger" class="mobile-cat-trigger glass-panel" type="button">
-            <span id="lbl-mobile-current-cat" class="mobile-cat-trigger-name">Récemment utilisés</span>
-            <span class="mobile-cat-trigger-chev" aria-hidden="true">▾</span>
-          </button>
-
-          <div id="mobile-search-box" class="mobile-search-box hidden">
-            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-            </svg>
-            <input id="mobile-search-input" class="glass-input search-input" type="text" placeholder="Rechercher..." />
-            <button id="btn-mobile-search-close" class="mobile-search-close" type="button" aria-label="Close">✕</button>
-          </div>
-
-          <!-- Search, View Switcher, Add Link (Desktop & Tablet > 820px) -->
-          <div class="toolbar-row">
-            <div class="search-wrap">
-              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-              </svg>
-              <input id="search-input" class="glass-input search-input" type="text" placeholder="Rechercher..." />
-              <button id="btn-clear-search" class="search-clear hidden" type="button" aria-label="Clear">✕</button>
-            </div>
-
-            <div class="view-switcher glass-panel">
-              <button id="view-tiles" class="view-btn active" type="button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                <span id="lbl-view-tiles">Vignettes</span>
-              </button>
-              <button id="view-list" class="view-btn" type="button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                <span id="lbl-view-list">Liste</span>
-              </button>
-              <button id="view-compact" class="view-btn" type="button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="4" rx="1"/><rect x="10" y="4" width="5" height="4" rx="1"/><rect x="17" y="4" width="4" height="4" rx="1"/><rect x="3" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="5" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="16" width="5" height="4" rx="1"/><rect x="10" y="16" width="5" height="4" rx="1"/><rect x="17" y="16" width="4" height="4" rx="1"/></svg>
-                <span id="lbl-view-compact">Compacte</span>
-              </button>
-            </div>
-
-            <button id="btn-add-link" class="glass-btn glass-btn-primary" type="button">
-              <span>+</span>
-              <span id="lbl-add-link">Ajouter</span>
-            </button>
-          </div>
-
-          <!-- Links Container -->
-          <section id="links-container" class="links-grid-tiles"></section>
-        </div>
-
-        <!-- View A2: Mobile Full-Screen Categories Picker (Phone <= 820px) -->
-        <div id="mobile-cat-picker-view" class="main-view hidden">
-          <div class="mobile-subview-header">
-            <button id="btn-mobile-cat-back" class="glass-btn" type="button" style="padding:6px 12px;">
-              <span>←</span>
-              <span id="lbl-mobile-cat-back">Retour</span>
-            </button>
-            <span id="lbl-mobile-cat-title" style="font-size:15px; font-weight:700;">Catégories</span>
-            <button id="btn-mobile-add-cat" class="icon-btn" type="button" title="+">+</button>
-          </div>
-          <div id="mobile-new-cat-form" class="form-row hidden">
-            <input id="inp-mobile-new-cat" class="glass-input" type="text" placeholder="..." />
-            <button id="btn-mobile-save-cat" class="glass-btn glass-btn-primary" type="button">✓</button>
-          </div>
-          <div id="mobile-cat-picker-list" class="mobile-cat-picker-list glass-panel"></div>
-        </div>
-
-        <!-- View B: Integrated Settings Page -->
-        <div id="main-settings-view" class="main-view hidden">
-          <!-- Mobile Settings 2-Step Navigation (Phone <= 820px) -->
-          <div id="mobile-settings-nav" class="mobile-settings-nav">
-            <!-- Screen 1: Options List -->
-            <div id="mobile-settings-home" class="mobile-settings-home">
-              <div class="mobile-subview-header">
-                <button id="btn-mobile-settings-back" class="glass-btn" type="button" style="padding:6px 12px;">
-                  <span>←</span>
-                  <span id="lbl-mobile-back">Retour</span>
-                </button>
-                <span id="lbl-mobile-settings-title" style="font-size:15px; font-weight:700;">Paramètres</span>
-                <span style="width:36px;"></span>
+      <div class="workspace-stage">
+        <!-- Main Workspace (Categories Sidebar on Categories tab + Links / Settings Views) -->
+        <div id="workspace-main" class="workspace no-cat-sidebar">
+          <!-- Categories Sidebar (Shown ONLY on Categories view on Desktop/Tablet > 820px) -->
+          <aside id="cat-sidebar" class="sidebar glass-panel">
+            <div class="sidebar-mode">
+              <div class="sidebar-header">
+                <span id="lbl-categories">Catégories</span>
+                <button id="btn-toggle-cat-input" class="mini-action-btn" type="button" title="Ajouter">+</button>
               </div>
-              <div class="mobile-settings-menu glass-panel">
-                <button class="mobile-menu-row glass-card" data-mobile-open-tab="general" type="button">
-                  <span class="mobile-menu-ico">🎨</span>
-                  <span class="mobile-menu-meta">
-                    <strong id="lbl-mobile-menu-general">Apparence &amp; Langue</strong>
-                    <small id="lbl-mobile-menu-general-sub"></small>
-                  </span>
-                  <span class="mobile-menu-chev">›</span>
-                </button>
-                <button class="mobile-menu-row glass-card" data-mobile-open-tab="storage" type="button">
-                  <span class="mobile-menu-ico">☁</span>
-                  <span class="mobile-menu-meta">
-                    <strong id="lbl-mobile-menu-storage">Stockage</strong>
-                    <small id="lbl-mobile-menu-storage-sub"></small>
-                  </span>
-                  <span class="mobile-menu-chev">›</span>
-                </button>
-                <button class="mobile-menu-row glass-card" data-mobile-open-tab="transfer" type="button">
-                  <span class="mobile-menu-ico">⇄</span>
-                  <span class="mobile-menu-meta">
-                    <strong id="lbl-mobile-menu-transfer">Import &amp; Export</strong>
-                    <small>TXT · CSV · JSON</small>
-                  </span>
-                  <span class="mobile-menu-chev">›</span>
-                </button>
-                <button class="mobile-menu-row glass-card" data-mobile-open-tab="security" type="button">
-                  <span class="mobile-menu-ico">🛡</span>
-                  <span class="mobile-menu-meta">
-                    <strong id="lbl-mobile-menu-security">Sécurité &amp; Identité</strong>
-                    <small id="lbl-mobile-menu-security-sub"></small>
-                  </span>
-                  <span class="mobile-menu-chev">›</span>
-                </button>
-                <button class="mobile-menu-row glass-card" data-mobile-open-tab="about" type="button">
-                  <span class="mobile-menu-ico">ⓘ</span>
-                  <span class="mobile-menu-meta">
-                    <strong id="lbl-mobile-menu-about">Version &amp; Appareil</strong>
-                    <small id="lbl-mobile-menu-about-sub"></small>
-                  </span>
-                  <span class="mobile-menu-chev">›</span>
-                </button>
-                <button id="btn-mobile-settings-install" class="mobile-menu-row glass-card" type="button">
-                  <span class="mobile-menu-ico">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  </span>
-                  <span class="mobile-menu-meta">
-                    <strong id="lbl-mobile-menu-install">Installer</strong>
-                    <small id="lbl-mobile-menu-install-sub"></small>
-                  </span>
-                  <span class="mobile-menu-chev">›</span>
-                </button>
-                <div class="mobile-menu-sep-strong" aria-hidden="true"></div>
-                <button class="mobile-menu-row mobile-menu-row-logout glass-card" data-mobile-open-tab="logout" type="button">
-                  <span class="mobile-menu-ico">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
-                  </span>
-                  <span class="mobile-menu-meta">
-                    <strong id="lbl-mobile-menu-logout">Déconnexion</strong>
-                    <small id="lbl-mobile-menu-logout-sub"></small>
-                  </span>
-                  <span class="mobile-menu-chev">›</span>
-                </button>
+
+              <div id="cat-drop-root" class="cat-drop-root hidden" data-drop-root="true">
+                <span id="lbl-drop-root">Glisser ici pour placer à la racine</span>
+              </div>
+
+              <div id="new-cat-form" class="form-row hidden">
+                <input id="inp-new-cat" class="glass-input" type="text" placeholder="..." />
+                <button id="btn-save-cat" class="glass-btn" type="button">✓</button>
+              </div>
+
+              <div id="sidebar-cats" class="cat-list"></div>
+
+              <div class="sidebar-footer">
+                <span id="lbl-lang-badge">AUTO</span>
+                <span id="lbl-total-links">0 liens</span>
               </div>
             </div>
+          </aside>
 
-            <!-- Screen 2 Header (Selected Option Back Bar) -->
-            <div id="mobile-settings-sub" class="mobile-subview-header hidden">
-              <button id="btn-mobile-sub-back" class="glass-btn" type="button" style="padding:6px 12px;">
-                <span>←</span>
-                <span id="lbl-mobile-sub-back">Paramètres</span>
+          <div id="sidebar-resizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+          <!-- Main Column -->
+          <main class="main-col">
+            <!-- View A: Links Browser (Recent / All / Categories) -->
+            <div id="main-links-view" class="main-view">
+              <!-- Mobile Section Label (Recent / All when <= 820px) -->
+              <div id="mobile-section-pill" class="mobile-section-pill glass-panel hidden">
+                <span id="lbl-mobile-section-name" class="mobile-cat-trigger-name">Récemment utilisés</span>
+                <span id="lbl-mobile-section-count" class="cat-count">0</span>
+              </div>
+
+              <!-- Mobile Current Category Trigger & Search Box (Phone <= 820px only) -->
+              <button id="mobile-cat-trigger" class="mobile-cat-trigger glass-panel hidden" type="button">
+                <span id="lbl-mobile-current-cat" class="mobile-cat-trigger-name">Santé</span>
+                <span class="mobile-cat-trigger-chev" aria-hidden="true">▾</span>
               </button>
-              <span id="lbl-mobile-sub-title" style="font-size:14px; font-weight:700; text-align:right;"></span>
-            </div>
-          </div>
 
-          <!-- Settings Right Scrollable Content -->
-          <div id="settings-scroll-pane" class="settings-scroll-pane glass-panel">
-            <!-- Pane 1: Appearance & Language -->
-            <div id="settings-pane-general" class="settings-pane">
-              <h2 id="lbl-pane-general-title" class="settings-pane-title">Apparence & Langue</h2>
+              <div id="mobile-search-box" class="mobile-search-box hidden">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input id="mobile-search-input" class="glass-input search-input" type="text" placeholder="Rechercher..." />
+                <button id="btn-mobile-search-close" class="mobile-search-close" type="button" aria-label="Close">✕</button>
+              </div>
 
-              <div class="form-row">
-                <div class="form-group" style="flex:1;">
-                  <span id="lbl-theme" class="form-label">Thème d’affichage</span>
-                  <div id="dd-theme" class="glass-dd"></div>
+              <!-- Search, View Switcher, Add Link (Desktop & Tablet > 820px) -->
+              <div class="toolbar-row">
+                <div class="search-wrap">
+                  <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                  </svg>
+                  <input id="search-input" class="glass-input search-input" type="text" placeholder="Rechercher..." />
+                  <button id="btn-clear-search" class="search-clear hidden" type="button" aria-label="Clear">✕</button>
                 </div>
-                <div class="form-group" style="flex:1;">
-                  <span id="lbl-language" class="form-label">Langue de l’interface</span>
-                  <div id="dd-lang" class="glass-dd"></div>
-                </div>
-              </div>
 
-              <div id="settings-viewmode-group" class="form-group">
-                <span id="lbl-settings-viewmode" class="form-label">Mode d’affichage</span>
-                <div class="settings-viewmode-grid">
-                  <button class="glass-pill import-tab" data-set-viewmode="tiles" type="button">
+                <div class="view-switcher glass-panel">
+                  <button id="view-tiles" class="view-btn active" type="button">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                    <span id="lbl-set-vm-tiles">Vignettes</span>
+                    <span id="lbl-view-tiles">Vignettes</span>
                   </button>
-                  <button class="glass-pill import-tab" data-set-viewmode="list" type="button">
+                  <button id="view-list" class="view-btn" type="button">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                    <span id="lbl-set-vm-list">Liste</span>
+                    <span id="lbl-view-list">Liste</span>
                   </button>
-                  <button class="glass-pill import-tab" data-set-viewmode="compact" type="button">
+                  <button id="view-compact" class="view-btn" type="button">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="4" rx="1"/><rect x="10" y="4" width="5" height="4" rx="1"/><rect x="17" y="4" width="4" height="4" rx="1"/><rect x="3" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="5" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="16" width="5" height="4" rx="1"/><rect x="10" y="16" width="5" height="4" rx="1"/><rect x="17" y="16" width="4" height="4" rx="1"/></svg>
-                    <span id="lbl-set-vm-compact">Compacte</span>
+                    <span id="lbl-view-compact">Compacte</span>
                   </button>
                 </div>
+
+                <button id="btn-add-link" class="glass-btn glass-btn-primary" type="button">
+                  <span>+</span>
+                  <span id="lbl-add-link">Ajouter</span>
+                </button>
               </div>
 
-              <div class="form-group">
-                <span id="lbl-wallpaper" class="form-label">Fond d’écran Liquid Glass</span>
-                <div id="wallpaper-grid" class="wallpaper-grid"></div>
-                <input id="inp-custom-wp" type="file" accept="image/*" class="hidden" />
-              </div>
-
-              <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
-                <input id="chk-auto-preview" type="checkbox" />
-                <span id="lbl-auto-preview">Récupérer automatiquement les aperçus (OpenGraph)</span>
-              </label>
+              <!-- Links Container -->
+              <section id="links-container" class="links-grid-tiles"></section>
             </div>
 
-            <!-- Pane 2: Storage & Cloud -->
-            <div id="settings-pane-storage" class="settings-pane hidden">
-              <h2 id="lbl-pane-storage-title" class="settings-pane-title">Stockage</h2>
+            <!-- View A2: Mobile Full-Screen Categories Picker (Phone <= 820px) -->
+            <div id="mobile-cat-picker-view" class="main-view hidden">
+              <div class="mobile-subview-header">
+                <button id="btn-mobile-cat-back" class="glass-btn" type="button" style="padding:6px 12px;">
+                  <span>←</span>
+                  <span id="lbl-mobile-cat-back">Retour</span>
+                </button>
+                <span id="lbl-mobile-cat-title" style="font-size:15px; font-weight:700;">Catégories</span>
+                <button id="btn-mobile-add-cat" class="icon-btn" type="button" title="+">+</button>
+              </div>
+              <div id="mobile-new-cat-form" class="form-row hidden">
+                <input id="inp-mobile-new-cat" class="glass-input" type="text" placeholder="..." />
+                <button id="btn-mobile-save-cat" class="glass-btn glass-btn-primary" type="button">✓</button>
+              </div>
+              <div id="mobile-cat-picker-list" class="mobile-cat-picker-list glass-panel"></div>
+            </div>
 
-              <div class="form-group">
-                <span id="lbl-provider" class="form-label">Destination des données</span>
-                <div id="provider-badges-grid" class="provider-badges-grid"></div>
+            <!-- View B: Integrated Settings Screens (No outer frame) -->
+            <div id="main-settings-view" class="main-view hidden">
+              <div id="sync-back-bar" class="hidden" style="display:flex; align-items:center;">
+                <button id="btn-settings-sync-back" class="glass-btn" type="button">
+                  <span>←</span>
+                  <span id="lbl-back-sync">Retour à la synchronisation</span>
+                </button>
               </div>
 
-              <div class="settings-subsection">
-                <div id="lbl-storage-conn-title" class="settings-section-title">Connexion & Fichier</div>
-                <div id="lbl-storage-hint" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+              <div id="settings-scroll-pane" class="settings-scroll-pane">
+                <!-- Pane 1: Appearance & Language -->
+                <div id="settings-pane-general" class="settings-pane">
+                  <h2 id="lbl-pane-general-title" class="settings-pane-title">Apparence & Langue</h2>
 
-                <!-- Local File Controls -->
-                <div id="panel-local-file" class="form-group hidden" style="gap:8px;">
-                  <div id="lbl-local-unsupported" class="inline-danger-note hidden"></div>
-                  <div class="form-row" style="flex-wrap:wrap;">
-                    <button id="btn-pick-local-file" class="glass-btn" type="button">Ouvrir un fichier .json</button>
-                    <button id="btn-create-local-file" class="glass-btn" type="button">Créer un fichier .json</button>
+                  <div class="glass-panel settings-card settings-card-top">
+                    <div class="form-row">
+                      <div class="form-group" style="flex:1;">
+                        <span id="lbl-theme" class="form-label">Thème d’affichage</span>
+                        <div id="dd-theme" class="glass-dd"></div>
+                      </div>
+                      <div class="form-group" style="flex:1;">
+                        <span id="lbl-language" class="form-label">Langue de l’interface</span>
+                        <div id="dd-lang" class="glass-dd"></div>
+                      </div>
+                    </div>
+
+                    <div id="settings-viewmode-group" class="form-group">
+                      <span id="lbl-settings-viewmode" class="form-label">Mode d’affichage</span>
+                      <div class="settings-viewmode-grid">
+                        <button class="glass-pill import-tab" data-set-viewmode="tiles" type="button">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                          <span id="lbl-set-vm-tiles">Vignettes</span>
+                        </button>
+                        <button class="glass-pill import-tab" data-set-viewmode="list" type="button">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                          <span id="lbl-set-vm-list">Liste</span>
+                        </button>
+                        <button class="glass-pill import-tab" data-set-viewmode="compact" type="button">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="4" rx="1"/><rect x="10" y="4" width="5" height="4" rx="1"/><rect x="17" y="4" width="4" height="4" rx="1"/><rect x="3" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="5" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="16" width="5" height="4" rx="1"/><rect x="10" y="16" width="5" height="4" rx="1"/><rect x="17" y="16" width="4" height="4" rx="1"/></svg>
+                          <span id="lbl-set-vm-compact">Compacte</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="glass-panel settings-card">
+                    <div class="form-group">
+                      <span id="lbl-wallpaper" class="form-label">Fond d’écran Liquid Glass</span>
+                      <div id="wallpaper-grid" class="wallpaper-grid"></div>
+                      <input id="inp-custom-wp" type="file" accept="image/*" class="hidden" />
+                    </div>
+
+                    <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                      <input id="chk-auto-preview" type="checkbox" />
+                      <span id="lbl-auto-preview">Récupérer automatiquement les aperçus (OpenGraph)</span>
+                    </label>
                   </div>
                 </div>
 
-                <div id="lbl-drive-ready-note" class="hidden" style="font-size:12px; color:var(--text-muted);"></div>
+                <!-- Pane 2: Storage & Cloud -->
+                <div id="settings-pane-storage" class="settings-pane hidden">
+                  <h2 id="lbl-pane-storage-title" class="settings-pane-title">Stockage</h2>
 
-                <div class="form-row" style="flex-wrap:wrap;">
-                  <button id="btn-connect-drive" class="glass-btn glass-btn-primary hidden" type="button">Connecter / Vérifier</button>
-                  <button id="btn-disconnect-drive" class="glass-btn hidden" type="button">Déconnecter</button>
-                </div>
-              </div>
-            </div>
+                  <div class="glass-panel settings-card">
+                    <div class="form-group">
+                      <span id="lbl-provider" class="form-label">Destination des données</span>
+                      <div id="provider-badges-grid" class="provider-badges-grid"></div>
+                    </div>
+                  </div>
 
-            <!-- Pane 3: Import & Export (3 formats: TXT / CSV / JSON) -->
-            <div id="settings-pane-transfer" class="settings-pane hidden">
-              <h2 id="lbl-pane-transfer-title" class="settings-pane-title">Import & Export</h2>
+                  <div class="glass-panel settings-card">
+                    <div id="lbl-storage-conn-title" class="settings-section-title">Connexion &amp; Fichier</div>
+                    <div id="lbl-storage-hint" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
 
-              <div class="transfer-mode-tabs">
-                <button class="glass-pill import-tab" id="btn-transfer-import" data-transfer-mode="import" type="button">Importer</button>
-                <button class="glass-pill import-tab active" id="btn-transfer-export" data-transfer-mode="export" type="button">Exporter</button>
-              </div>
+                    <!-- Local File Controls -->
+                    <div id="panel-local-file" class="form-group hidden" style="gap:8px;">
+                      <div id="lbl-local-unsupported" class="inline-danger-note hidden"></div>
+                      <div class="form-row" style="flex-wrap:wrap;">
+                        <button id="btn-pick-local-file" class="glass-btn" type="button">Ouvrir un fichier .json</button>
+                        <button id="btn-create-local-file" class="glass-btn" type="button">Créer un fichier .json</button>
+                      </div>
+                    </div>
 
-              <div class="form-group">
-                <span id="lbl-import-format" class="form-label">Format du fichier</span>
-                <div class="import-format-tabs">
-                  <button class="glass-pill import-tab active" data-transfer-fmt="txt" type="button">TXT</button>
-                  <button class="glass-pill import-tab" data-transfer-fmt="csv" type="button">CSV</button>
-                  <button class="glass-pill import-tab" data-transfer-fmt="json" type="button">JSON</button>
-                </div>
-              </div>
+                    <div id="lbl-drive-ready-note" class="hidden" style="font-size:12px; color:var(--text-muted);"></div>
 
-              <div class="settings-subsection">
-                <div class="transfer-fmt-header">
-                  <div id="transfer-fmt-icon" class="sync-side-icon"></div>
-                  <div style="min-width:0;">
-                    <div id="lbl-import-fmt-title" class="settings-section-title">TXT</div>
-                    <div id="lbl-import-fmt-desc" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+                    <div class="form-row" style="flex-wrap:wrap;">
+                      <button id="btn-connect-drive" class="glass-btn glass-btn-primary hidden" type="button">Connecter / Vérifier</button>
+                      <button id="btn-disconnect-drive" class="glass-btn hidden" type="button">Déconnecter</button>
+                    </div>
                   </div>
                 </div>
-                <div id="lbl-import-expected" style="font-size:12px; font-weight:600; color:var(--text-muted);">Structure attendue :</div>
-                <pre id="pre-import-example" class="import-example"></pre>
-              </div>
 
-              <label id="wrap-import-replace" class="hidden" style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
-                <input id="chk-import-replace" type="checkbox" />
-                <span id="lbl-import-replace">Remplacer mes liens actuels (sinon fusionner)</span>
-              </label>
+                <!-- Pane 3: Import & Export (3 formats: TXT / CSV / JSON) -->
+                <div id="settings-pane-transfer" class="settings-pane hidden">
+                  <h2 id="lbl-pane-transfer-title" class="settings-pane-title">Import &amp; Export</h2>
 
-              <div class="modal-footer">
-                <button id="btn-transfer-export-action" class="glass-btn glass-btn-primary" type="button">Télécharger .txt</button>
-                <label id="lbl-transfer-import-wrap" class="glass-btn glass-btn-primary hidden">
-                  <span id="lbl-import-choose">Choisir un fichier .txt et importer</span>
-                  <input id="inp-import-file" type="file" accept=".txt,text/plain" class="hidden" />
-                </label>
-              </div>
-            </div>
+                  <div class="glass-panel settings-card">
+                    <div class="transfer-mode-tabs">
+                      <button class="glass-pill import-tab" id="btn-transfer-import" data-transfer-mode="import" type="button">Importer</button>
+                      <button class="glass-pill import-tab active" id="btn-transfer-export" data-transfer-mode="export" type="button">Exporter</button>
+                    </div>
 
-            <!-- Pane 4: Security & Identity -->
-            <div id="settings-pane-security" class="settings-pane hidden">
-              <h2 id="lbl-pane-security-title" class="settings-pane-title">Sécurité & Identité</h2>
+                    <div class="form-group">
+                      <span id="lbl-import-format" class="form-label">Format du fichier</span>
+                      <div class="import-format-tabs">
+                        <button class="glass-pill import-tab active" data-transfer-fmt="txt" type="button">TXT</button>
+                        <button class="glass-pill import-tab" data-transfer-fmt="csv" type="button">CSV</button>
+                        <button class="glass-pill import-tab" data-transfer-fmt="json" type="button">JSON</button>
+                      </div>
+                    </div>
 
-              <div class="form-group">
-                <label id="lbl-expected-email" class="form-label" for="inp-expected-email">Email utilisateur attendu</label>
-                <input id="inp-expected-email" class="glass-input" type="email" placeholder="vous@exemple.com" />
-                <div id="lbl-expected-hint" style="font-size:12px; color:var(--text-muted);"></div>
-              </div>
+                    <div class="settings-subsection">
+                      <div class="transfer-fmt-header">
+                        <div id="transfer-fmt-icon" class="sync-side-icon"></div>
+                        <div style="min-width:0;">
+                          <div id="lbl-import-fmt-title" class="settings-section-title">TXT</div>
+                          <div id="lbl-import-fmt-desc" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+                        </div>
+                      </div>
+                      <div id="lbl-import-expected" style="font-size:12px; font-weight:600; color:var(--text-muted);">Structure attendue :</div>
+                      <pre id="pre-import-example" class="import-example"></pre>
+                    </div>
 
-              <div class="form-group">
-                <div id="lbl-bio-title" class="form-label">Biométrie</div>
-                <div id="lbl-bio-desc" style="font-size:12px; color:var(--text-muted);"></div>
-                <div class="form-row">
-                  <button id="btn-register-bio" class="glass-btn glass-btn-primary" type="button">Activer</button>
-                  <button id="btn-disable-bio" class="glass-btn glass-btn-danger hidden" type="button">Désactiver</button>
+                    <label id="wrap-import-replace" class="hidden" style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                      <input id="chk-import-replace" type="checkbox" />
+                      <span id="lbl-import-replace">Remplacer mes liens actuels (sinon fusionner)</span>
+                    </label>
+
+                    <div class="modal-footer">
+                      <button id="btn-transfer-export-action" class="glass-btn glass-btn-primary" type="button">Télécharger .txt</button>
+                      <label id="lbl-transfer-import-wrap" class="glass-btn glass-btn-primary hidden">
+                        <span id="lbl-import-choose">Choisir un fichier .txt et importer</span>
+                        <input id="inp-import-file" type="file" accept=".txt,text/plain" class="hidden" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Pane 4: Security & Identity -->
+                <div id="settings-pane-security" class="settings-pane hidden">
+                  <h2 id="lbl-pane-security-title" class="settings-pane-title">Sécurité &amp; Identité</h2>
+
+                  <div class="glass-panel settings-card">
+                    <div class="form-group">
+                      <label id="lbl-expected-email" class="form-label" for="inp-expected-email">Email utilisateur attendu</label>
+                      <input id="inp-expected-email" class="glass-input" type="email" placeholder="vous@exemple.com" />
+                      <div id="lbl-expected-hint" style="font-size:12px; color:var(--text-muted);"></div>
+                    </div>
+
+                    <div class="form-group">
+                      <div id="lbl-bio-title" class="form-label">Biométrie</div>
+                      <div id="lbl-bio-desc" style="font-size:12px; color:var(--text-muted);"></div>
+                      <div class="form-row">
+                        <button id="btn-register-bio" class="glass-btn glass-btn-primary" type="button">Activer</button>
+                        <button id="btn-disable-bio" class="glass-btn glass-btn-danger hidden" type="button">Désactiver</button>
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <div id="lbl-pin-title" class="form-label">Code PIN de secours</div>
+                      <div class="form-row">
+                        <input id="inp-new-pin" class="glass-input" type="password" inputmode="numeric" maxlength="8" placeholder="4 à 8 chiffres" />
+                        <button id="btn-set-pin" class="glass-btn" type="button">Définir</button>
+                        <button id="btn-clear-pin" class="glass-btn glass-btn-danger hidden" type="button">Supprimer</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Pane 5: Install App (Integrated screen right before Version & Device) -->
+                <div id="settings-pane-install" class="settings-pane hidden">
+                  <h2 id="lbl-pane-install-title" class="settings-pane-title">Installer Babel Hub</h2>
+                  <p id="lbl-install-desc" class="settings-pane-desc">Choisissez l’appareil sur lequel installer l’application :</p>
+
+                  <div id="install-target-grid" class="install-target-grid">
+                    <button id="btn-install-target-win" class="install-target-btn glass-panel active" data-install-target="windows" type="button">
+                      <span class="install-target-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#38bdf8"><path d="M3 5.5 10.8 4.4v7H3v-5.9zm8.8-1.2L21 3v8.4h-9.2V4.3zM3 12.6h7.8v7L3 18.5v-5.9zm8.8 0H21V21l-9.2-1.3v-7.1z"/></svg>
+                      </span>
+                      <span class="install-target-meta">
+                        <strong id="lbl-install-win-title">Windows</strong>
+                        <small id="lbl-install-win-sub">Cet ordinateur</small>
+                      </span>
+                    </button>
+
+                    <button id="btn-install-target-and" class="install-target-btn glass-panel" data-install-target="android" type="button">
+                      <span class="install-target-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#34d399"><path d="M7.5 9.5A4.5 4.5 0 0 1 12 5a4.5 4.5 0 0 1 4.5 4.5V10h-9v-.5zm1.3-5L7.6 3.2a.5.5 0 1 1 .7-.7l1.3 1.4A4.7 4.7 0 0 1 12 3.5c.9 0 1.7.2 2.4.4l1.3-1.4a.5.5 0 1 1 .7.7l-1.2 1.3A4.8 4.8 0 0 1 17.5 9v1.5H6.5V9c0-1.9.9-3.5 2.3-4.5zM10 7.7a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4zm4 0a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4zM6.5 11.5h11V17a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 17v-5.5z"/></svg>
+                      </span>
+                      <span class="install-target-meta">
+                        <strong id="lbl-install-and-title">Android</strong>
+                        <small id="lbl-install-and-sub">Téléphone / tablette</small>
+                      </span>
+                    </button>
+                  </div>
+
+                  <!-- Windows Install Card -->
+                  <div id="install-pane-windows" class="glass-panel settings-card">
+                    <div id="lbl-install-win-note" style="font-size:13px; color:var(--text-muted); line-height:1.5;"></div>
+                    <div class="modal-footer" style="justify-content:flex-start;">
+                      <button id="btn-install-win-go" class="glass-btn glass-btn-primary" type="button">Installer sur Windows</button>
+                    </div>
+                  </div>
+
+                  <!-- Android QR Install Card -->
+                  <div id="install-pane-android" class="glass-panel settings-card hidden" style="align-items:center; text-align:center;">
+                    <div id="install-qr-box" class="install-qr-box"></div>
+                    <div id="lbl-install-and-note" style="font-size:12.5px; color:var(--text-muted); line-height:1.5; max-width:380px;"></div>
+                    <div class="modal-footer" style="width:100%; justify-content:center; flex-wrap:wrap;">
+                      <button id="btn-install-copy-url" class="glass-btn" type="button">Copier le lien</button>
+                      <button id="btn-install-and-go" class="glass-btn glass-btn-primary hidden" type="button">Installer sur Android</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Pane 6: Version & Device Info -->
+                <div id="settings-pane-about" class="settings-pane hidden">
+                  <h2 id="lbl-pane-about-title" class="settings-pane-title">Version &amp; Appareil</h2>
+                  <div id="about-info-content" class="about-info-content"></div>
+                  <div class="modal-footer" style="justify-content:flex-start;">
+                    <button id="btn-copy-about" class="glass-btn" type="button">Copier les informations</button>
+                  </div>
+                </div>
+
+                <!-- Pane 7: Logout / Disconnect -->
+                <div id="settings-pane-logout" class="settings-pane hidden">
+                  <h2 id="lbl-pane-logout-title" class="settings-pane-title">Déconnexion</h2>
+                  <div class="glass-panel settings-card">
+                    <div id="lbl-logout-lock-title" class="settings-section-title">Verrouiller la session</div>
+                    <div id="lbl-logout-lock-desc" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+                    <div class="form-row">
+                      <button id="btn-logout-lock" class="glass-btn glass-btn-danger" type="button">Verrouiller la session</button>
+                    </div>
+                  </div>
+                  <div class="glass-panel settings-card">
+                    <div id="lbl-logout-drive-title" class="settings-section-title">Déconnecter le Drive cloud</div>
+                    <div id="lbl-logout-drive-status" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
+                    <div class="form-row">
+                      <button id="btn-logout-drive" class="glass-btn" type="button">Déconnecter le Drive cloud</button>
+                    </div>
+                  </div>
                 </div>
               </div>
-
-              <div class="form-group">
-                <div id="lbl-pin-title" class="form-label">Code PIN de secours</div>
-                <div class="form-row">
-                  <input id="inp-new-pin" class="glass-input" type="password" inputmode="numeric" maxlength="8" placeholder="4 à 8 chiffres" />
-                  <button id="btn-set-pin" class="glass-btn" type="button">Définir</button>
-                  <button id="btn-clear-pin" class="glass-btn glass-btn-danger hidden" type="button">Supprimer</button>
-                </div>
-              </div>
             </div>
-
-            <!-- Pane 5: Version & Device Info -->
-            <div id="settings-pane-about" class="settings-pane hidden">
-              <h2 id="lbl-pane-about-title" class="settings-pane-title">Version &amp; Appareil</h2>
-              <div id="about-info-content" class="about-info-content"></div>
-              <div class="modal-footer" style="justify-content:flex-start;">
-                <button id="btn-copy-about" class="glass-btn" type="button">Copier les informations</button>
-              </div>
-            </div>
-
-            <!-- Pane 6: Logout / Disconnect -->
-            <div id="settings-pane-logout" class="settings-pane hidden">
-              <h2 id="lbl-pane-logout-title" class="settings-pane-title">Déconnexion</h2>
-              <div class="settings-section">
-                <div id="lbl-logout-lock-title" class="settings-section-title">Verrouiller la session</div>
-                <div id="lbl-logout-lock-desc" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
-                <div class="form-row">
-                  <button id="btn-logout-lock" class="glass-btn glass-btn-danger" type="button">Verrouiller la session</button>
-                </div>
-              </div>
-              <div class="settings-section">
-                <div id="lbl-logout-drive-title" class="settings-section-title">Déconnecter le Drive cloud</div>
-                <div id="lbl-logout-drive-status" style="font-size:12.5px; color:var(--text-muted); line-height:1.45;"></div>
-                <div class="form-row">
-                  <button id="btn-logout-drive" class="glass-btn" type="button">Déconnecter le Drive cloud</button>
-                </div>
-              </div>
-            </div>
-          </div>
+          </main>
         </div>
-      </main>
-    </div>
 
-    <!-- Sync Comparison View (Replaces lower pane below fixed header) -->
-    <section id="sync-view" class="sync-view hidden">
-      <div id="sync-view-card" class="sync-view-card glass-panel"></div>
-    </section>
+        <!-- Sync Comparison View (Keeps Left Nav Menu visible!) -->
+        <section id="sync-view" class="sync-view hidden">
+          <div id="sync-view-card" class="sync-view-card glass-panel"></div>
+        </section>
+      </div>
+    </div>
   </div>
 
   <!-- Add / Edit Link Modal -->
@@ -561,64 +515,6 @@
       <div class="modal-footer">
         <button id="btn-sec-modal-close" class="glass-btn" type="button">Fermer</button>
         <button id="btn-sec-modal-go" class="glass-btn glass-btn-primary" type="button">Configurer la sécurité</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Install App Modal (Windows / Android QR) -->
-  <div id="install-modal" class="modal-backdrop hidden">
-    <div class="modal-card glass-panel" style="max-width:460px;">
-      <div class="modal-header">
-        <h2 id="lbl-install-modal-title" class="modal-title">Installer Babel Hub</h2>
-        <button id="btn-close-install-modal" class="icon-btn" type="button">✕</button>
-      </div>
-
-      <p id="lbl-install-modal-desc" style="margin:0; font-size:13px; color:var(--text-muted); line-height:1.45;">
-        Choisissez l’appareil sur lequel installer l’application :
-      </p>
-
-      <div id="install-target-grid" class="install-target-grid">
-        <button id="btn-install-target-win" class="install-target-btn active" data-install-target="windows" type="button">
-          <span class="install-target-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="#38bdf8"><path d="M3 5.5 10.8 4.4v7H3v-5.9zm8.8-1.2L21 3v8.4h-9.2V4.3zM3 12.6h7.8v7L3 18.5v-5.9zm8.8 0H21V21l-9.2-1.3v-7.1z"/></svg>
-          </span>
-          <span class="install-target-meta">
-            <strong id="lbl-install-win-title">Windows</strong>
-            <small id="lbl-install-win-sub">Cet ordinateur</small>
-          </span>
-        </button>
-
-        <button id="btn-install-target-and" class="install-target-btn" data-install-target="android" type="button">
-          <span class="install-target-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="#34d399"><path d="M7.5 9.5A4.5 4.5 0 0 1 12 5a4.5 4.5 0 0 1 4.5 4.5V10h-9v-.5zm1.3-5L7.6 3.2a.5.5 0 1 1 .7-.7l1.3 1.4A4.7 4.7 0 0 1 12 3.5c.9 0 1.7.2 2.4.4l1.3-1.4a.5.5 0 1 1 .7.7l-1.2 1.3A4.8 4.8 0 0 1 17.5 9v1.5H6.5V9c0-1.9.9-3.5 2.3-4.5zM10 7.7a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4zm4 0a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4zM6.5 11.5h11V17a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 17v-5.5z"/></svg>
-          </span>
-          <span class="install-target-meta">
-            <strong id="lbl-install-and-title">Android</strong>
-            <small id="lbl-install-and-sub">Téléphone / tablette</small>
-          </span>
-        </button>
-      </div>
-
-      <!-- Windows Install Pane -->
-      <div id="install-pane-windows" class="settings-subsection">
-        <div id="lbl-install-win-note" style="font-size:13px; color:var(--text-muted); line-height:1.5;"></div>
-        <div class="modal-footer">
-          <button id="btn-install-win-close" class="glass-btn" type="button">Fermer</button>
-          <button id="btn-install-win-go" class="glass-btn glass-btn-primary" type="button">Installer sur Windows</button>
-        </div>
-      </div>
-
-      <!-- Android QR Install Pane -->
-      <div id="install-pane-android" class="settings-subsection hidden" style="align-items:center; text-align:center;">
-        <div id="install-qr-box" class="install-qr-box"></div>
-        <div id="lbl-install-and-note" style="font-size:12.5px; color:var(--text-muted); line-height:1.5; max-width:360px;"></div>
-        <div class="modal-footer" style="width:100%; justify-content:space-between; flex-wrap:wrap;">
-          <button id="btn-install-copy-url" class="glass-btn" type="button">Copier le lien</button>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="btn-install-and-go" class="glass-btn glass-btn-primary hidden" type="button">Installer sur Android</button>
-            <button id="btn-install-modal-close" class="glass-btn" type="button">Fermer</button>
-          </div>
-        </div>
       </div>
     </div>
   </div>

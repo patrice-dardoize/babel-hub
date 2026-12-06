@@ -53,6 +53,7 @@ export const DEFAULT_SETTINGS = {
   customWallpaper: null,
   viewMode: 'tiles',
   sidebarWidth: 270,
+  navCollapsed: false,
   autoFetchPreview: true,
   provider: 'browser',
   expectedEmail: '',
