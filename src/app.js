@@ -241,10 +241,6 @@ function applyTheme() {
   applyUiStyle();
   applyAccent();
   applyUiZoom();
-  const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
-  if (metaColorScheme) {
-    metaColorScheme.setAttribute('content', isLight ? 'only light' : 'dark');
-  }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
     metaTheme.setAttribute('content', isLight ? '#f1f5f9' : '#111c3a');

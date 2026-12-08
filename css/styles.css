@@ -27,9 +27,17 @@
   color-scheme: dark;
 }
 
-:root[data-theme="light"] {
+:root[data-theme="light"],
+:root[data-theme="light"] body,
+:root[data-theme="light"] .app-container,
+:root[data-theme="light"] .app-backdrop-overlay,
+:root[data-theme="light"] .glass-panel,
+:root[data-theme="light"] .glass-card {
   color-scheme: only light;
   forced-color-adjust: none;
+}
+
+:root[data-theme="light"] {
   --glass-bg: rgba(255, 255, 255, 0.90);
   --glass-bg-hover: rgba(255, 255, 255, 0.97);
   --glass-bg-strong: rgba(255, 255, 255, 0.99);

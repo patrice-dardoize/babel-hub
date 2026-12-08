@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta id="meta-color-scheme" name="color-scheme" content="dark light" />
+  <meta id="meta-color-scheme" name="color-scheme" content="only light" />
   <meta name="theme-color" content="#111c3a" />
   <script>
-    // Apply cached theme synchronously before first CSS paint so Android Chrome Force Dark never latches on load
+    // Apply cached theme synchronously before first CSS paint; keep meta color-scheme "only light" to prevent Chrome Android Auto-Dark latching
     (function syncInitialTheme() {
       try {
         var hint = localStorage.getItem('babelhub_resolved_theme');
@@ -14,8 +14,6 @@
           var isLight = hint === 'light';
           document.documentElement.setAttribute('data-theme', hint);
           document.documentElement.style.colorScheme = isLight ? 'only light' : 'dark';
-          var m = document.getElementById('meta-color-scheme');
-          if (m) m.setAttribute('content', isLight ? 'only light' : 'dark');
           var t = document.querySelector('meta[name="theme-color"]');
           if (t) t.setAttribute('content', isLight ? '#f1f5f9' : '#111c3a');
         }
