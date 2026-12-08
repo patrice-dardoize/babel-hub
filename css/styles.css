@@ -23,14 +23,19 @@
   --radius-pill: 9999px;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 :root[data-theme="light"] {
-  --glass-bg: rgba(255, 255, 255, 0.76);
-  --glass-bg-hover: rgba(255, 255, 255, 0.90);
-  --glass-bg-strong: rgba(255, 255, 255, 0.95);
+  color-scheme: light;
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-bg-hover: rgba(255, 255, 255, 0.96);
+  --glass-bg-strong: rgba(255, 255, 255, 0.98);
   --glass-border: rgba(15, 23, 42, 0.14);
   --glass-border-strong: rgba(15, 23, 42, 0.26);
-  --glass-shadow: 0 2px 8px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.78);
-  --glass-card-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --glass-shadow: 0 2px 8px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-card-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.80);
   --text-main: #020617;
   --text-muted: #1e293b;
   --text-dim: #334155;
@@ -178,11 +183,15 @@ select {
 }
 
 :root[data-theme="light"] .app-backdrop-overlay {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(248, 250, 252, 0.48) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(241, 245, 249, 0.74) 100%);
+}
+
+:root[data-theme="light"][data-backdrop-tone="light"] .app-backdrop-overlay {
+  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.12));
 }
 
 :root[data-theme="light"] .glass-card {
-  background: rgba(255, 255, 255, 0.80);
+  background: rgba(255, 255, 255, 0.88);
   border-color: rgba(15, 23, 42, 0.14);
   color: #020617;
 }

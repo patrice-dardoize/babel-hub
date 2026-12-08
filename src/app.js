@@ -234,9 +234,13 @@ function applyTheme() {
   applyUiStyle();
   applyAccent();
   applyUiZoom();
+  const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+  if (metaColorScheme) {
+    metaColorScheme.setAttribute('content', resolved);
+  }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', resolved === 'light' ? '#e2e8f0' : '#111c3a');
+    metaTheme.setAttribute('content', resolved === 'light' ? '#f1f5f9' : '#111c3a');
   }
 }
 
@@ -299,14 +303,12 @@ function applyWallpaper() {
 
   const target = isClassic ? topbar : backdrop;
   const wp = state.settings.wallpaper || 'wp-aurora';
+  const isWpLight = !state.settings.customWallpaper && LIGHT_WALLPAPERS.has(wp);
+  document.documentElement.setAttribute('data-backdrop-tone', isWpLight ? 'light' : 'dark');
 
   if (topbar) {
     if (isClassic) {
-      topbar.dataset.topbarTone = state.settings.customWallpaper
-        ? 'dark'
-        : LIGHT_WALLPAPERS.has(wp)
-        ? 'light'
-        : 'dark';
+      topbar.dataset.topbarTone = isWpLight ? 'light' : 'dark';
     } else {
       delete topbar.dataset.topbarTone;
     }
