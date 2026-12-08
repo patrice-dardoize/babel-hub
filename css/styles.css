@@ -54,6 +54,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+:root[data-theme="light"],
+:root[data-theme="light"] body {
+  background-color: #f1f5f9;
+}
+
 button,
 input,
 select {
@@ -173,18 +178,18 @@ select {
 }
 
 :root[data-theme="light"] .app-backdrop-overlay {
-  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.10));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(248, 250, 252, 0.48) 100%);
 }
 
 :root[data-theme="light"] .glass-card {
-  background: rgba(255, 255, 255, 0.68);
-  border-color: rgba(15, 23, 42, 0.16);
+  background: rgba(255, 255, 255, 0.80);
+  border-color: rgba(15, 23, 42, 0.14);
   color: #020617;
 }
 
 :root[data-theme="light"] .glass-pill {
-  background: rgba(255, 255, 255, 0.80);
-  border-color: rgba(15, 23, 42, 0.24);
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.20);
   color: #020617;
 }
 
@@ -193,7 +198,7 @@ select {
 }
 
 :root[data-theme="light"] .glass-pill.active {
-  background: var(--accent-soft-light);
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
   border-color: var(--accent-border-light);
   color: var(--accent-text-light);
   box-shadow: 0 2px 8px var(--accent-ring);
@@ -350,7 +355,7 @@ select {
 
 :root[data-theme="light"] .nav-item-btn.active:not(.settings-nav-btn-logout),
 :root[data-theme="light"] .settings-nav-btn.active {
-  background: var(--accent-soft-light);
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
   border-color: var(--accent-border-light);
   color: var(--accent-text-light);
 }
@@ -468,6 +473,23 @@ select {
   border-color: rgba(125, 211, 252, 0.85);
 }
 
+:root[data-theme="light"] .install-target-btn {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .install-target-btn.active {
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
+}
+
+:root[data-theme="light"] .install-target-icon {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
 .install-target-icon {
   width: 34px;
   height: 34px;
@@ -518,7 +540,24 @@ select {
   color: #0c4a6e;
 }
 
+:root[data-theme="light"] :root[data-theme="light"] .install-target-btn {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .install-target-btn.active {
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
+}
+
 :root[data-theme="light"] .install-target-icon {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+.install-target-icon {
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(15, 23, 42, 0.12);
 }
@@ -572,7 +611,7 @@ select {
 }
 
 :root[data-theme="light"] .cat-btn.active {
-  background: var(--accent-soft-light);
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
   border-color: var(--accent-border-light);
   color: var(--accent-text-light);
 }
@@ -623,22 +662,24 @@ select {
   color: #b91c1c;
 }
 
-/* Accentuated Hover Frame on Buttons */
+/* Accentuated Hover Frame on Buttons (desktop/mouse hover only so touch doesn't stick) */
 button:not(.storage-alert-banner):not(.cat-chevron):not(.accent-swatch-btn),
 label.glass-btn {
   transition: box-shadow 0.14s ease, border-color 0.14s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
-button:not(.storage-alert-banner):not(.cat-chevron):not(.accent-swatch-btn):hover:not(:disabled),
-label.glass-btn:hover {
-  box-shadow: 0 0 0 2px var(--accent-border), 0 4px 14px var(--accent-ring);
-  border-color: var(--accent-border);
-}
+@media (hover: hover) and (pointer: fine) {
+  button:not(.storage-alert-banner):not(.cat-chevron):not(.accent-swatch-btn):hover:not(:disabled),
+  label.glass-btn:hover {
+    box-shadow: 0 0 0 2px var(--accent-border), 0 4px 14px var(--accent-ring);
+    border-color: var(--accent-border);
+  }
 
-:root[data-theme="light"] button:not(.storage-alert-banner):not(.cat-chevron):not(.accent-swatch-btn):hover:not(:disabled),
-:root[data-theme="light"] label.glass-btn:hover {
-  box-shadow: 0 0 0 2px var(--accent-border-light), 0 4px 14px var(--accent-ring);
-  border-color: var(--accent-border-light);
+  :root[data-theme="light"] button:not(.storage-alert-banner):not(.cat-chevron):not(.accent-swatch-btn):hover:not(:disabled),
+  :root[data-theme="light"] label.glass-btn:hover {
+    box-shadow: 0 0 0 2px var(--accent-border-light), 0 4px 14px var(--accent-ring);
+    border-color: var(--accent-border-light);
+  }
 }
 
 .app-backdrop-overlay {
@@ -2048,6 +2089,7 @@ label.glass-btn:hover {
 }
 
 :root[data-theme="light"] .wp-card-cap {
+  background: rgba(255, 255, 255, 0.88);
   border-top-color: rgba(15, 23, 42, 0.10);
   color: #0f172a;
 }
@@ -2069,7 +2111,7 @@ label.glass-btn:hover {
 }
 
 :root[data-theme="light"] .wp-card.active .wp-card-cap {
-  background: var(--accent-soft-light);
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
   color: var(--accent-text-light);
   font-weight: 600;
 }
@@ -2348,8 +2390,14 @@ label.glass-btn:hover {
   font-weight: 600;
 }
 
+:root[data-theme="light"] .appearance-tile-btn {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
 :root[data-theme="light"] .appearance-tile-btn.active {
-  background: var(--accent-soft-light);
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
   border-color: var(--accent-border-light);
   color: var(--accent-text-light);
   box-shadow: 0 2px 8px var(--accent-ring);
@@ -2423,9 +2471,10 @@ label.glass-btn:hover {
 :root[data-theme="light"] .settings-pane-title,
 :root[data-theme="light"] .settings-pane-desc,
 :root[data-theme="light"] .appearance-section .form-label,
-:root[data-theme="light"] .gen-right-col .form-label {
+:root[data-theme="light"] .gen-right-col .form-label,
+:root[data-theme="light"] .mobile-subview-header {
   color: #0f172a;
-  text-shadow: none;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.92);
 }
 
 /* Classic UI Style: solid theme-respecting body + wallpaper strictly on app titlebar */
@@ -3442,5 +3491,15 @@ label.glass-btn:hover {
 
   .links-grid-compact {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :root[data-theme="light"] .left-nav-menu {
+    background: rgba(255, 255, 255, 0.92);
+  }
+}
+
+@media (max-width: 520px) {
+  .links-grid-compact {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
