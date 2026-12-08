@@ -230,17 +230,19 @@ function applyUiStyle() {
 
 function applyTheme() {
   const resolved = resolveTheme();
+  const isLight = resolved === 'light';
   document.documentElement.setAttribute('data-theme', resolved);
+  document.documentElement.style.colorScheme = isLight ? 'only light' : 'dark';
   applyUiStyle();
   applyAccent();
   applyUiZoom();
   const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
   if (metaColorScheme) {
-    metaColorScheme.setAttribute('content', resolved);
+    metaColorScheme.setAttribute('content', isLight ? 'only light' : 'dark');
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', resolved === 'light' ? '#f1f5f9' : '#111c3a');
+    metaTheme.setAttribute('content', isLight ? '#f1f5f9' : '#111c3a');
   }
 }
 
