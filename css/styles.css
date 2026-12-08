@@ -266,39 +266,46 @@ select {
   color: #0f172a;
 }
 
-:root[data-theme="light"] .status-pill {
+:root[data-theme="light"] #app-topbar:not([data-topbar-tone="dark"]) .status-pill,
+#app-topbar[data-topbar-tone="light"] .status-pill {
   background: rgba(16, 185, 129, 0.22);
   border-color: rgba(5, 150, 105, 0.4);
   color: #064e3b;
 }
 
-:root[data-theme="light"] .status-pill.warn {
+:root[data-theme="light"] #app-topbar:not([data-topbar-tone="dark"]) .status-pill.warn,
+#app-topbar[data-topbar-tone="light"] .status-pill.warn {
   background: rgba(245, 158, 11, 0.25);
   border-color: rgba(217, 119, 6, 0.45);
   color: #78350f;
 }
 
-:root[data-theme="light"] .status-pill.danger {
+:root[data-theme="light"] #app-topbar:not([data-topbar-tone="dark"]) .status-pill.danger,
+#app-topbar[data-topbar-tone="light"] .status-pill.danger {
   background: rgba(239, 68, 68, 0.16);
   border-color: rgba(220, 38, 38, 0.45);
   color: #7f1d1d;
 }
 
-:root[data-theme="light"] .status-pill.danger .status-dot {
+:root[data-theme="light"] #app-topbar:not([data-topbar-tone="dark"]) .status-pill.danger .status-dot,
+#app-topbar[data-topbar-tone="light"] .status-pill.danger .status-dot {
   background: #dc2626;
 }
 
-:root[data-theme="light"] .storage-alert-banner {
+:root[data-theme="light"] #app-topbar:not([data-topbar-tone="dark"]) .storage-alert-banner,
+#app-topbar[data-topbar-tone="light"] .storage-alert-banner {
   background: rgba(239, 68, 68, 0.14);
   border-top-color: rgba(220, 38, 38, 0.28);
   color: #7f1d1d;
 }
 
-:root[data-theme="light"] .storage-alert-banner:hover {
+:root[data-theme="light"] #app-topbar:not([data-topbar-tone="dark"]) .storage-alert-banner:hover,
+#app-topbar[data-topbar-tone="light"] .storage-alert-banner:hover {
   background: rgba(239, 68, 68, 0.22);
 }
 
-:root[data-theme="light"] .storage-alert-banner.warn {
+:root[data-theme="light"] #app-topbar:not([data-topbar-tone="dark"]) .storage-alert-banner.warn,
+#app-topbar[data-topbar-tone="light"] .storage-alert-banner.warn {
   background: rgba(245, 158, 11, 0.18);
   border-top-color: rgba(217, 119, 6, 0.30);
   color: #78350f;
