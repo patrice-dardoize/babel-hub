@@ -3,8 +3,8 @@
  * Note: OAuth Client IDs for browser SPAs are public identifiers (no client secret is used).
  */
 export const APP_CONFIG = {
-  appVersion: '1.0.44',
-  buildTag: 'babel-hub-v44',
+  appVersion: '1.0.45',
+  buildTag: 'babel-hub-v45',
   googleClientId: '143236483055-oai0uodjs5e1air5fuf8kgbetrb3fck1.apps.googleusercontent.com',
   oneDriveClientId: ''
 };

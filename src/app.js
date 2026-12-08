@@ -2608,11 +2608,11 @@ function wireEvents() {
   $('delete-cat-modal').addEventListener('click', (e) => {
     if (e.target === $('delete-cat-modal')) closeDeleteCatModal();
   });
-  $('del-opt-move-card').addEventListener('click', () => {
+  $('del-opt-move-card').addEventListener('click', (e) => {
+    if (e.target.closest('#del-cat-target-wrap')) return;
     state.delCatMode = 'move';
     renderDeleteCatModal();
   });
-  $('del-cat-target-wrap').addEventListener('click', (e) => e.stopPropagation());
   $('del-opt-delete-card').addEventListener('click', () => {
     state.delCatMode = 'delete';
     if (state.openDropdown === 'delCatTarget') state.openDropdown = null;
