@@ -233,6 +233,11 @@ function applyTheme() {
   const isLight = resolved === 'light';
   document.documentElement.setAttribute('data-theme', resolved);
   document.documentElement.style.colorScheme = isLight ? 'only light' : 'dark';
+  try {
+    localStorage.setItem('babelhub_resolved_theme', resolved);
+  } catch {
+    // Ignore storage restriction
+  }
   applyUiStyle();
   applyAccent();
   applyUiZoom();

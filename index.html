@@ -3,8 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="color-scheme" content="dark light" />
+  <meta id="meta-color-scheme" name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#111c3a" />
+  <script>
+    // Apply cached theme synchronously before first CSS paint so Android Chrome Force Dark never latches on load
+    (function syncInitialTheme() {
+      try {
+        var hint = localStorage.getItem('babelhub_resolved_theme');
+        if (hint === 'light' || hint === 'dark') {
+          var isLight = hint === 'light';
+          document.documentElement.setAttribute('data-theme', hint);
+          document.documentElement.style.colorScheme = isLight ? 'only light' : 'dark';
+          var m = document.getElementById('meta-color-scheme');
+          if (m) m.setAttribute('content', isLight ? 'only light' : 'dark');
+          var t = document.querySelector('meta[name="theme-color"]');
+          if (t) t.setAttribute('content', isLight ? '#f1f5f9' : '#111c3a');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Babel Hub</title>
