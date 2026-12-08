@@ -95,6 +95,7 @@ export function importFromJson(text, fallbackCategory = 'Général') {
       category,
       description: String(item.description || item.note || item.excerpt || '').trim(),
       previewImage: String(item.previewImage || item.cover || '').trim(),
+      pinned: Boolean(item.pinned),
       lastUsedAt: Number(item.lastUsedAt) || Date.now()
     });
   });

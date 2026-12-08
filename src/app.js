@@ -84,6 +84,7 @@ const THEME_ICONS = {
 
 const NAV_ICONS = {
   recent: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+  pinned: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`,
   all: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
   categories: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`,
   general: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
@@ -95,13 +96,13 @@ const NAV_ICONS = {
   logout: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>`
 };
 
-const LINKS_SECTIONS = ['recent', 'all', 'categories'];
+const LINKS_SECTIONS = ['recent', 'pinned', 'all', 'categories'];
 const SETTINGS_SECTIONS = ['general', 'storage', 'transfer', 'security', 'install', 'about', 'logout'];
 
 const state = {
   settings: { ...DEFAULT_SETTINGS },
   data: null,
-  activeSection: 'recent', // 'recent' | 'all' | 'categories' | 'general' | 'storage' | 'transfer' | 'security' | 'install' | 'about' | 'logout'
+  activeSection: 'recent', // 'recent' | 'pinned' | 'all' | 'categories' | 'general' | 'storage' | 'transfer' | 'security' | 'install' | 'about' | 'logout'
   selectedCategory: '',
   mobileNavOpen: false,
   mobileCatPickerOpen: false,
@@ -329,6 +330,7 @@ function applyTranslations() {
   $('lbl-field-cat').textContent = dict.fieldCategory;
   $('lbl-field-desc').textContent = dict.fieldDesc;
   $('lbl-field-img').textContent = dict.fieldPreviewImg;
+  $('lbl-field-pinned').textContent = dict.pinLinkField;
   $('btn-fetch-preview').textContent = dict.fetchPreview;
   $('btn-cancel-link').textContent = dict.cancel;
   $('btn-save-link').textContent = dict.save;
@@ -445,6 +447,7 @@ function renderLeftNavMenu() {
   colBtn.title = isPhone ? dict.securityModalCloseBtn : isCollapsed ? dict.navExpand : dict.navCollapse;
 
   const recentCount = getRecentLinks().length;
+  const pinnedCount = (state.data?.links || []).filter((l) => l.pinned).length;
   const totalCount = state.data?.links?.length || 0;
   const catCount = state.data?.categories?.length || 0;
 
@@ -461,6 +464,7 @@ function renderLeftNavMenu() {
 
   const topItems = [
     { id: 'recent', label: dict.recentCategory, icon: NAV_ICONS.recent, badge: recentCount },
+    { id: 'pinned', label: dict.pinnedCategory, icon: NAV_ICONS.pinned, badge: pinnedCount },
     { id: 'all', label: dict.allCategories, icon: NAV_ICONS.all, badge: totalCount },
     { id: 'categories', label: dict.categories, icon: NAV_ICONS.categories, badge: catCount }
   ];
@@ -561,6 +565,17 @@ function renderCategories() {
   $('lbl-total-links').textContent = dict.linksCount(links.length);
 }
 
+function renderCardActionsHtml(link, dict) {
+  const isPinned = Boolean(link.pinned);
+  const pinSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+  const idAttr = escapeHtml(link.id);
+  return `
+    <button class="card-action-btn ${isPinned ? 'pinned' : ''}" data-pin-link="${idAttr}" type="button" title="${escapeHtml(isPinned ? dict.unpinLink : dict.pinLink)}">${pinSvg}</button>
+    <button class="card-action-btn" data-edit-link="${idAttr}" type="button" title="${escapeHtml(dict.editLink)}">✎</button>
+    <button class="card-action-btn delete" data-del-link="${idAttr}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
+  `;
+}
+
 function renderLinks() {
   const dict = t();
   const isPhone = isPhoneViewport();
@@ -569,14 +584,23 @@ function renderLinks() {
 
   const isCatsView = state.activeSection === 'categories';
   const recentLinks = getRecentLinks();
+  const pinnedLinks = state.data.links.filter((l) => l.pinned);
   $('mobile-section-pill').classList.toggle(
     'hidden',
     !isPhone || state.mobileSearchOpen || isCatsView || !isLinksSection()
   );
   $('lbl-mobile-section-name').textContent =
-    state.activeSection === 'recent' ? dict.recentCategory : dict.allCategories;
+    state.activeSection === 'recent'
+      ? dict.recentCategory
+      : state.activeSection === 'pinned'
+      ? dict.pinnedCategory
+      : dict.allCategories;
   $('lbl-mobile-section-count').textContent =
-    state.activeSection === 'recent' ? recentLinks.length : state.data.links.length;
+    state.activeSection === 'recent'
+      ? recentLinks.length
+      : state.activeSection === 'pinned'
+      ? pinnedLinks.length
+      : state.data.links.length;
 
   $('mobile-cat-trigger').classList.toggle('hidden', !isPhone || state.mobileSearchOpen || !isCatsView);
   $('mobile-search-box').classList.toggle('hidden', !state.mobileSearchOpen);
@@ -597,6 +621,8 @@ function renderLinks() {
     ? state.data.links
     : state.activeSection === 'recent'
     ? recentLinks
+    : state.activeSection === 'pinned'
+    ? pinnedLinks
     : state.activeSection === 'all'
     ? state.data.links
     : state.data.links.filter((l) => matchesCategoryFilter(l.category, state.selectedCategory));
@@ -620,7 +646,7 @@ function renderLinks() {
       : 'links-grid-compact';
 
   if (filtered.length === 0) {
-    const msg = q ? dict.emptySearch : dict.emptyLinks;
+    const msg = q ? dict.emptySearch : state.activeSection === 'pinned' ? dict.emptyPinned : dict.emptyLinks;
     const badge = !q
       ? `<button type="button" class="glass-btn glass-btn-primary empty-state-badge" data-empty-add-link="true">
            <span>+</span>
@@ -640,6 +666,7 @@ function renderLinks() {
       const previewBg = l.previewImage
         ? `background-image: url('${escapeHtml(l.previewImage)}'), ${tint};`
         : `background: ${tint};`;
+      const actionsHtml = renderCardActionsHtml(l, dict);
 
       if (state.settings.viewMode === 'compact') {
         return `
@@ -653,10 +680,7 @@ function renderLinks() {
                 <div class="link-desc">${escapeHtml(l.category)}</div>
               </div>
             </div>
-            <div class="card-actions">
-              <button class="card-action-btn" data-edit-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.editLink)}">✎</button>
-              <button class="card-action-btn delete" data-del-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
-            </div>
+            <div class="card-actions">${actionsHtml}</div>
           </div>
         `;
       }
@@ -678,8 +702,7 @@ function renderLinks() {
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
               <span class="cat-badge">${escapeHtml(l.category)}</span>
-              <button class="card-action-btn" data-edit-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.editLink)}">✎</button>
-              <button class="card-action-btn delete" data-del-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
+              ${actionsHtml}
             </div>
           </div>
         `;
@@ -694,10 +717,7 @@ function renderLinks() {
                 ${fav ? `<img class="favicon-img" draggable="false" src="${escapeHtml(fav)}" alt="" onerror="this.style.display='none'" />` : `<span class="letter-avatar">${letter}</span>`}
                 <span>${escapeHtml(host)}</span>
               </div>
-              <div class="card-actions">
-                <button class="card-action-btn" data-edit-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.editLink)}">✎</button>
-                <button class="card-action-btn delete" data-del-link="${escapeHtml(l.id)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>
-              </div>
+              <div class="card-actions">${actionsHtml}</div>
             </div>
             ${
               l.previewImage
@@ -800,6 +820,7 @@ function openLinkModal(linkId = null) {
     $('inp-link-url').value = link.url;
     $('inp-link-desc').value = link.description || '';
     $('inp-link-img').value = link.previewImage || '';
+    $('chk-link-pinned').checked = Boolean(link.pinned);
     state.modalLinkCategory = state.data.categories.includes(link.category)
       ? link.category
       : state.data.categories[0];
@@ -809,6 +830,7 @@ function openLinkModal(linkId = null) {
     $('inp-link-url').value = '';
     $('inp-link-desc').value = '';
     $('inp-link-img').value = '';
+    $('chk-link-pinned').checked = state.activeSection === 'pinned';
     state.modalLinkCategory =
       state.activeSection === 'categories' &&
       state.selectedCategory &&
@@ -918,6 +940,8 @@ async function handleSaveLink(event) {
     }
   }
 
+  const pinned = Boolean($('chk-link-pinned').checked);
+
   if (state.editingLinkId) {
     const link = state.data.links.find((l) => l.id === state.editingLinkId);
     if (link) {
@@ -926,6 +950,7 @@ async function handleSaveLink(event) {
       link.category = category;
       link.description = description;
       link.previewImage = previewImage;
+      link.pinned = pinned;
     }
   } else {
     state.data.links.unshift({
@@ -935,12 +960,23 @@ async function handleSaveLink(event) {
       category,
       description,
       previewImage,
+      pinned,
       lastUsedAt: Date.now()
     });
   }
 
   closeLinkModal();
   renderAll();
+  await persistData();
+}
+
+async function togglePinLink(id) {
+  const link = state.data.links.find((l) => l.id === id);
+  if (!link) return;
+  const dict = t();
+  link.pinned = !link.pinned;
+  renderAll();
+  showToast(link.pinned ? dict.linkPinnedToast(link.name) : dict.linkUnpinnedToast(link.name));
   await persistData();
 }
 
@@ -1690,7 +1726,8 @@ function normalizeSnapshotForCompare(snap) {
       url: l.url || '',
       category: l.category || '',
       description: l.description || '',
-      previewImage: l.previewImage || ''
+      previewImage: l.previewImage || '',
+      pinned: Boolean(l.pinned)
     }))
   });
 }
@@ -2142,6 +2179,7 @@ function wireEvents() {
     const mobileCatRow = e.target.closest('[data-mobile-select-cat]');
     const renBtn = e.target.closest('[data-rename-cat]');
     const delCatBtn = e.target.closest('[data-del-cat]');
+    const pinLinkBtn = e.target.closest('[data-pin-link]');
     const editLinkBtn = e.target.closest('[data-edit-link]');
     const delLinkBtn = e.target.closest('[data-del-link]');
     const openLinkEl = e.target.closest('[data-open-link]');
@@ -2191,6 +2229,11 @@ function wireEvents() {
       updateMainViewVisibility();
       renderCategories();
       renderLinks();
+      return;
+    }
+    if (pinLinkBtn) {
+      e.stopPropagation();
+      await togglePinLink(pinLinkBtn.dataset.pinLink);
       return;
     }
     if (editLinkBtn) {
