@@ -32,19 +32,33 @@ import {
 } from './storage/provider.js';
 
 const WALLPAPERS = [
+  { id: 'wp-aquatic', key: 'aquatic', cls: 'wp-aquatic' },
+  { id: 'wp-beach', key: 'beach', cls: 'wp-beach' },
   { id: 'wp-aurora', key: 'aurora', cls: 'wp-aurora' },
-  { id: 'wp-ocean', key: 'ocean', cls: 'wp-ocean' },
-  { id: 'wp-sunset', key: 'sunset', cls: 'wp-sunset' },
-  { id: 'wp-forest', key: 'forest', cls: 'wp-forest' },
-  { id: 'wp-amethyst', key: 'amethyst', cls: 'wp-amethyst' },
-  { id: 'wp-obsidian', key: 'obsidian', cls: 'wp-obsidian' },
+  { id: 'wp-starry', key: 'starry', cls: 'wp-starry' },
   { id: 'wp-spring', key: 'spring', cls: 'wp-spring' },
   { id: 'wp-summer', key: 'summer', cls: 'wp-summer' },
   { id: 'wp-autumn', key: 'autumn', cls: 'wp-autumn' },
   { id: 'wp-winter', key: 'winter', cls: 'wp-winter' },
-  { id: 'wp-starry', key: 'starry', cls: 'wp-starry' },
   { id: 'wp-bing', key: 'bing', cls: 'wp-bing' }
 ];
+const ALL_WALLPAPER_CLASSES = [
+  ...WALLPAPERS.map((w) => w.cls),
+  'wp-ocean',
+  'wp-sunset',
+  'wp-forest',
+  'wp-amethyst',
+  'wp-obsidian'
+];
+const LIGHT_WALLPAPERS = new Set(['wp-aquatic', 'wp-beach']);
+const ACCENT_PRESETS = {
+  blue: { hex: '#2563eb', soft: 'rgba(37, 99, 235, 0.30)', softLight: 'rgba(37, 99, 235, 0.14)', border: 'rgba(96, 165, 250, 0.85)', borderLight: '#2563eb', fgLight: '#1e40af', fgDark: '#eff6ff', ring: 'rgba(59, 130, 246, 0.36)' },
+  violet: { hex: '#7c3aed', soft: 'rgba(124, 58, 237, 0.28)', softLight: 'rgba(124, 58, 237, 0.14)', border: 'rgba(167, 139, 250, 0.85)', borderLight: '#7c3aed', fgLight: '#5b21b6', fgDark: '#f5f3ff', ring: 'rgba(139, 92, 246, 0.35)' },
+  teal: { hex: '#0d9488', soft: 'rgba(13, 148, 136, 0.28)', softLight: 'rgba(13, 148, 136, 0.14)', border: 'rgba(45, 212, 191, 0.85)', borderLight: '#0f766e', fgLight: '#115e59', fgDark: '#f0fdfa', ring: 'rgba(20, 184, 166, 0.36)' },
+  green: { hex: '#16a34a', soft: 'rgba(22, 163, 74, 0.28)', softLight: 'rgba(22, 163, 74, 0.14)', border: 'rgba(74, 222, 128, 0.85)', borderLight: '#15803d', fgLight: '#166534', fgDark: '#f0fdf4', ring: 'rgba(34, 197, 94, 0.36)' },
+  amber: { hex: '#b45309', soft: 'rgba(180, 83, 9, 0.28)', softLight: 'rgba(180, 83, 9, 0.14)', border: 'rgba(251, 191, 36, 0.85)', borderLight: '#b45309', fgLight: '#92400e', fgDark: '#fffbeb', ring: 'rgba(245, 158, 11, 0.36)' },
+  pink: { hex: '#be185d', soft: 'rgba(190, 24, 93, 0.28)', softLight: 'rgba(190, 24, 93, 0.14)', border: 'rgba(244, 114, 182, 0.85)', borderLight: '#be185d', fgLight: '#9d174d', fgDark: '#fdf2f8', ring: 'rgba(236, 72, 153, 0.36)' }
+};
 const BING_CACHE_KEY = 'bing_daily_cache';
 const themeMediaQuery = window.matchMedia('(prefers-color-scheme: light)');
 
@@ -80,6 +94,17 @@ const THEME_ICONS = {
   auto: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" opacity="0.35"/></svg>`,
   dark: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   light: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`
+};
+
+const UI_STYLE_ICONS = {
+  modern: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 9-9 9-9-9 9-9z"/></svg>`,
+  classic: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="14" x2="16" y2="14"/></svg>`
+};
+
+const VIEWMODE_ICONS = {
+  tiles: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
+  list: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,
+  compact: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="4" rx="1"/><rect x="10" y="4" width="5" height="4" rx="1"/><rect x="17" y="4" width="4" height="4" rx="1"/><rect x="3" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="5" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="16" width="5" height="4" rx="1"/><rect x="10" y="16" width="5" height="4" rx="1"/><rect x="17" y="16" width="4" height="4" rx="1"/></svg>`
 };
 
 const NAV_ICONS = {
@@ -179,9 +204,36 @@ function resolveTheme(setting = state.settings.theme) {
   return themeMediaQuery.matches ? 'light' : 'dark';
 }
 
+function applyAccent() {
+  const acc = ACCENT_PRESETS[state.settings.accent] || ACCENT_PRESETS.violet;
+  const root = document.documentElement.style;
+  root.setProperty('--accent-hex', acc.hex);
+  root.setProperty('--accent-soft', acc.soft);
+  root.setProperty('--accent-soft-light', acc.softLight);
+  root.setProperty('--accent-border', acc.border);
+  root.setProperty('--accent-border-light', acc.borderLight);
+  root.setProperty('--accent-text-light', acc.fgLight);
+  root.setProperty('--accent-text-dark', acc.fgDark);
+  root.setProperty('--accent-ring', acc.ring);
+}
+
+function applyUiZoom() {
+  const zoom = Math.max(85, Math.min(120, Number(state.settings.uiZoom) || 100));
+  const stage = document.querySelector('.workspace-stage');
+  if (stage) stage.style.zoom = `${zoom}%`;
+}
+
+function applyUiStyle() {
+  const style = state.settings.uiStyle === 'classic' ? 'classic' : 'modern';
+  document.documentElement.setAttribute('data-ui-style', style);
+}
+
 function applyTheme() {
   const resolved = resolveTheme();
   document.documentElement.setAttribute('data-theme', resolved);
+  applyUiStyle();
+  applyAccent();
+  applyUiZoom();
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
     metaTheme.setAttribute('content', resolved === 'light' ? '#e2e8f0' : '#111c3a');
@@ -235,25 +287,47 @@ async function fetchBingDailyImage(force = false) {
 }
 
 function applyWallpaper() {
-  const el = $('app-backdrop');
-  WALLPAPERS.forEach((w) => el.classList.remove(w.cls));
+  const backdrop = $('app-backdrop');
+  const topbar = $('app-topbar');
+  const isClassic = state.settings.uiStyle === 'classic';
+
+  [backdrop, topbar].forEach((el) => {
+    if (!el) return;
+    ALL_WALLPAPER_CLASSES.forEach((cls) => el.classList.remove(cls));
+    el.style.backgroundImage = '';
+  });
+
+  const target = isClassic ? topbar : backdrop;
+  const wp = state.settings.wallpaper || 'wp-aurora';
+
+  if (topbar) {
+    if (isClassic) {
+      topbar.dataset.topbarTone = state.settings.customWallpaper
+        ? 'dark'
+        : LIGHT_WALLPAPERS.has(wp)
+        ? 'light'
+        : 'dark';
+    } else {
+      delete topbar.dataset.topbarTone;
+    }
+  }
+
+  if (!target) return;
 
   if (state.settings.customWallpaper) {
-    el.style.backgroundImage = `url("${state.settings.customWallpaper}")`;
+    target.style.backgroundImage = `url("${state.settings.customWallpaper}")`;
     return;
   }
 
-  const wp = state.settings.wallpaper || 'wp-aurora';
   if (wp === 'wp-bing') {
-    el.classList.add('wp-bing');
+    target.classList.add('wp-bing');
     if (state.bingImageUrl) {
-      el.style.backgroundImage = `url("${state.bingImageUrl}")`;
-    } else {
-      el.style.backgroundImage = '';
+      target.style.backgroundImage = `url("${state.bingImageUrl}")`;
     }
     fetchBingDailyImage().then((url) => {
       if (url && !state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
-        el.style.backgroundImage = `url("${url}")`;
+        const dest = state.settings.uiStyle === 'classic' ? $('app-topbar') : $('app-backdrop');
+        if (dest) dest.style.backgroundImage = `url("${url}")`;
         if (state.activeSection === 'general') {
           renderSettingsView();
         }
@@ -262,8 +336,7 @@ function applyWallpaper() {
     return;
   }
 
-  el.style.backgroundImage = '';
-  el.classList.add(wp);
+  target.classList.add(wp);
 }
 
 function clampSidebarWidth(w) {
@@ -354,10 +427,8 @@ function applyTranslations() {
   $('lbl-install-and-note').textContent = dict.installAndNote;
   $('btn-install-copy-url').textContent = dict.installCopyBtn;
 
+  $('lbl-uistyle').textContent = dict.uiStyleLabel;
   $('lbl-settings-viewmode').textContent = dict.viewModeLabel;
-  $('lbl-set-vm-tiles').textContent = dict.viewTiles;
-  $('lbl-set-vm-list').textContent = dict.viewList;
-  $('lbl-set-vm-compact').textContent = dict.viewCompact;
   $('lbl-pane-general-title').textContent = dict.sideGeneral;
   $('lbl-pane-storage-title').textContent = dict.sideStorage;
   $('lbl-pane-transfer-title').textContent = dict.sideTransfer;
@@ -371,9 +442,11 @@ function applyTranslations() {
   $('lbl-logout-drive-title').textContent = dict.logoutDriveTitle;
   $('btn-logout-drive').textContent = dict.logoutDriveBtn;
   $('lbl-theme').textContent = dict.themeLabel;
+  $('lbl-accent').textContent = dict.accentLabel;
+  $('lbl-zoom').textContent = dict.zoomLabel;
+  $('btn-zoom-reset').textContent = dict.zoomReset;
   $('lbl-language').textContent = dict.languageLabel;
   $('lbl-wallpaper').textContent = dict.wallpaperLabel;
-  $('lbl-auto-preview').textContent = dict.autoPreviewLabel;
   $('lbl-provider').textContent = dict.providerLabel;
   $('lbl-storage-conn-title').textContent = dict.storageConnectionTitle;
   $('lbl-storage-hint').textContent = dict.storageHint;
@@ -931,8 +1004,8 @@ async function handleSaveLink(event) {
 
   if (!name || !url) return;
 
-  // Auto-fetch preview on new links or URL changes if enabled and empty
-  if (state.settings.autoFetchPreview && !previewImage && !description) {
+  // Auto-fetch preview on new links or URL changes when empty (always enabled)
+  if (!previewImage && !description) {
     const meta = await fetchLinkPreview(url);
     if (meta) {
       description = meta.description || description;
@@ -1317,18 +1390,6 @@ function renderProviderBadges() {
 function renderSettingsDropdowns() {
   const dict = t();
   const detected = resolveLocale('auto');
-  const resolvedTheme = resolveTheme('auto');
-
-  renderGlassDropdown(
-    'dd-theme',
-    'theme',
-    [
-      { value: 'auto', label: dict.themeAuto(resolvedTheme), iconSvg: THEME_ICONS.auto },
-      { value: 'dark', label: dict.themeDark, iconSvg: THEME_ICONS.dark },
-      { value: 'light', label: dict.themeLight, iconSvg: THEME_ICONS.light }
-    ],
-    state.settings.theme || 'auto'
-  );
 
   renderGlassDropdown(
     'dd-lang',
@@ -1341,10 +1402,79 @@ function renderSettingsDropdowns() {
   );
 }
 
+function renderAppearanceTileBtn({ active, dataAttr, dataVal, iconSvg, label, title }) {
+  return `
+    <button type="button" class="appearance-tile-btn ${active ? 'active' : ''}" data-${dataAttr}="${escapeHtml(dataVal)}"${title ? ` title="${escapeHtml(title)}"` : ''}>
+      ${iconSvg}
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;">${escapeHtml(label)}</span>
+    </button>
+  `;
+}
+
 function renderSettingsView() {
   const dict = t();
   renderSettingsDropdowns();
   renderProviderBadges();
+
+  const curUiStyle = state.settings.uiStyle === 'classic' ? 'classic' : 'modern';
+  $('gen-uistyle-rows').innerHTML = [
+    { id: 'modern', label: dict.uiStyleModern, icon: UI_STYLE_ICONS.modern },
+    { id: 'classic', label: dict.uiStyleClassic, icon: UI_STYLE_ICONS.classic }
+  ]
+    .map((s) =>
+      renderAppearanceTileBtn({
+        active: curUiStyle === s.id,
+        dataAttr: 'set-uistyle',
+        dataVal: s.id,
+        iconSvg: s.icon,
+        label: s.label
+      })
+    )
+    .join('');
+
+  const curTheme = state.settings.theme || 'auto';
+  const resolvedTheme = resolveTheme('auto');
+  $('gen-theme-rows').innerHTML = [
+    { id: 'auto', label: dict.themeAutoShort, icon: THEME_ICONS.auto, title: dict.themeAuto(resolvedTheme) },
+    { id: 'light', label: dict.themeLight, icon: THEME_ICONS.light },
+    { id: 'dark', label: dict.themeDark, icon: THEME_ICONS.dark }
+  ]
+    .map((th) =>
+      renderAppearanceTileBtn({
+        active: curTheme === th.id,
+        dataAttr: 'set-theme',
+        dataVal: th.id,
+        iconSvg: th.icon,
+        label: th.label,
+        title: th.title
+      })
+    )
+    .join('');
+
+  $('gen-viewmode-rows').innerHTML = [
+    { id: 'tiles', label: dict.viewTiles, icon: VIEWMODE_ICONS.tiles },
+    { id: 'list', label: dict.viewList, icon: VIEWMODE_ICONS.list },
+    { id: 'compact', label: dict.viewCompact, icon: VIEWMODE_ICONS.compact }
+  ]
+    .map((m) =>
+      renderAppearanceTileBtn({
+        active: state.settings.viewMode === m.id,
+        dataAttr: 'set-viewmode',
+        dataVal: m.id,
+        iconSvg: m.icon,
+        label: m.label
+      })
+    )
+    .join('');
+
+  const curAccent = state.settings.accent || 'violet';
+  $('gen-accent-bar').innerHTML = Object.entries(ACCENT_PRESETS)
+    .map(([key, cfg]) => `
+      <button type="button" class="accent-swatch-btn ${curAccent === key ? 'active' : ''}" data-set-accent="${key}" style="background:${cfg.hex};" title="${key}"></button>
+    `)
+    .join('');
+
+  $('lbl-zoom-val').textContent = `${Math.max(85, Math.min(120, Number(state.settings.uiZoom) || 100))} %`;
 
   const wpTiles = WALLPAPERS.map((w) => {
     const active = !state.settings.customWallpaper && state.settings.wallpaper === w.id ? 'active' : '';
@@ -1352,26 +1482,33 @@ function renderSettingsView() {
       w.id === 'wp-bing' && state.bingImageUrl
         ? `style="background-image: url('${escapeHtml(state.bingImageUrl)}');"`
         : '';
-    return `<button class="wp-swatch ${w.cls} ${active}" data-set-wp="${w.id}" ${extraStyle} type="button">${escapeHtml(dict.wallpapers[w.key])}</button>`;
+    return `
+      <button class="wp-card ${active}" data-set-wp="${w.id}" type="button">
+        <div class="wp-card-thumb ${w.cls}" ${extraStyle}></div>
+        <div class="wp-card-cap">${escapeHtml(dict.wallpapers[w.key])}</div>
+      </button>
+    `;
   }).join('');
 
   const customActive = state.settings.customWallpaper ? 'active' : '';
   const customStyle = state.settings.customWallpaper
-    ? `style="background-image: url('${escapeHtml(state.settings.customWallpaper)}'); border-style: solid;"`
+    ? `style="background-image: url('${escapeHtml(state.settings.customWallpaper)}');"`
     : '';
   const customClear = state.settings.customWallpaper
     ? `<button class="wp-swatch-clear" data-clear-custom-wp="true" type="button" title="${escapeHtml(dict.clearCustomWallpaper)}">✕</button>`
     : '';
   const customTile = `
-    <div class="wp-swatch wp-swatch-custom ${customActive}" data-pick-custom-wp="true" ${customStyle} role="button" tabindex="0">
-      ${customClear}
-      <span>${state.settings.customWallpaper ? escapeHtml(dict.wallpapers.custom) : `+ ${escapeHtml(dict.wallpapers.custom)}`}</span>
-    </div>
+    <button class="wp-card wp-card-custom ${customActive}" data-pick-custom-wp="true" type="button">
+      <div class="wp-card-thumb" ${customStyle}>
+        ${state.settings.customWallpaper ? '' : '<span class="wp-card-custom-plus">+</span>'}
+        ${customClear}
+      </div>
+      <div class="wp-card-cap">${escapeHtml(dict.wallpapers.custom)}</div>
+    </button>
   `;
 
   $('wallpaper-grid').innerHTML = wpTiles + customTile;
 
-  $('chk-auto-preview').checked = Boolean(state.settings.autoFetchPreview);
   $('inp-expected-email').value = state.settings.expectedEmail || '';
 
   const prov = state.settings.provider;
@@ -2059,8 +2196,22 @@ function wireEvents() {
   ['tiles', 'list', 'compact'].forEach((mode) => {
     $(`view-${mode}`).addEventListener('click', () => applyViewMode(mode));
   });
-  document.querySelectorAll('[data-set-viewmode]').forEach((btn) => {
-    btn.addEventListener('click', () => applyViewMode(btn.dataset.setViewmode));
+
+  // Interface Zoom controls
+  const adjustZoom = async (delta) => {
+    const next = Math.max(85, Math.min(120, (Number(state.settings.uiZoom) || 100) + delta));
+    state.settings.uiZoom = next;
+    applyUiZoom();
+    renderSettingsView();
+    await persistSettings();
+  };
+  $('btn-zoom-dec').addEventListener('click', () => adjustZoom(-5));
+  $('btn-zoom-inc').addEventListener('click', () => adjustZoom(5));
+  $('btn-zoom-reset').addEventListener('click', async () => {
+    state.settings.uiZoom = 100;
+    applyUiZoom();
+    renderSettingsView();
+    await persistSettings();
   });
 
   // Left vertical navigation menu
@@ -2186,6 +2337,37 @@ function wireEvents() {
     const clearCustomWpBtn = e.target.closest('[data-clear-custom-wp]');
     const pickCustomWpBtn = e.target.closest('[data-pick-custom-wp]');
     const wpBtn = e.target.closest('[data-set-wp]');
+    const uiStyleBtn = e.target.closest('[data-set-uistyle]');
+    const themeBtn = e.target.closest('[data-set-theme]');
+    const accentBtn = e.target.closest('[data-set-accent]');
+    const viewModeBtn = e.target.closest('[data-set-viewmode]');
+
+    if (uiStyleBtn) {
+      state.settings.uiStyle = uiStyleBtn.dataset.setUistyle;
+      applyUiStyle();
+      applyWallpaper();
+      renderSettingsView();
+      await persistSettings();
+      return;
+    }
+    if (themeBtn) {
+      state.settings.theme = themeBtn.dataset.setTheme;
+      applyTheme();
+      renderSettingsView();
+      await persistSettings();
+      return;
+    }
+    if (accentBtn) {
+      state.settings.accent = accentBtn.dataset.setAccent;
+      applyAccent();
+      renderSettingsView();
+      await persistSettings();
+      return;
+    }
+    if (viewModeBtn) {
+      await applyViewMode(viewModeBtn.dataset.setViewmode);
+      return;
+    }
 
     if (toggleBtn) {
       e.stopPropagation();
@@ -2699,10 +2881,6 @@ function wireEvents() {
   });
   $('link-modal').addEventListener('click', (e) => {
     if (e.target === $('link-modal')) closeLinkModal();
-  });
-  $('chk-auto-preview').addEventListener('change', async (e) => {
-    state.settings.autoFetchPreview = e.target.checked;
-    await persistSettings();
   });
   $('inp-custom-wp').addEventListener('change', (e) => {
     const file = e.target.files?.[0];

@@ -48,7 +48,10 @@ export async function kvDel(key) {
 
 export const DEFAULT_SETTINGS = {
   lang: 'auto',
+  uiStyle: 'modern',
   theme: 'auto',
+  accent: 'violet',
+  uiZoom: 100,
   wallpaper: 'wp-aurora',
   customWallpaper: null,
   viewMode: 'tiles',

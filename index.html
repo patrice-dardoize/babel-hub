@@ -39,7 +39,7 @@
 
   <div class="app-container">
     <!-- Top Header (App Icon Toggle Left, Sync & Lock Right) -->
-    <header class="topbar glass-panel">
+    <header id="app-topbar" class="topbar glass-panel">
       <div class="topbar-row">
         <div class="brand">
           <button id="btn-nav-menu" class="brand-menu-btn" type="button" title="Menu">
@@ -212,52 +212,55 @@
               </div>
 
               <div id="settings-scroll-pane" class="settings-scroll-pane">
-                <!-- Pane 1: Appearance & Language -->
+                <!-- Pane 1: Appearance (2-Column Screenshot-Inspired Layout) -->
                 <div id="settings-pane-general" class="settings-pane">
-                  <h2 id="lbl-pane-general-title" class="settings-pane-title">Apparence & Langue</h2>
+                  <h2 id="lbl-pane-general-title" class="settings-pane-title">Apparence</h2>
 
-                  <div class="glass-panel settings-card settings-card-top">
-                    <div class="form-row">
-                      <div class="form-group" style="flex:1;">
-                        <span id="lbl-theme" class="form-label">Thème d’affichage</span>
-                        <div id="dd-theme" class="glass-dd"></div>
+                  <div id="gen-layout-grid" class="gen-layout-grid">
+                    <!-- Left Column: Style, Theme, Display Mode, Accent Tint, Interface Zoom, Language -->
+                    <div class="gen-left-col">
+                      <div class="appearance-section">
+                        <span id="lbl-uistyle" class="form-label">Style de l’interface</span>
+                        <div id="gen-uistyle-rows" class="appearance-tile-grid-2"></div>
                       </div>
-                      <div class="form-group" style="flex:1;">
-                        <span id="lbl-language" class="form-label">Langue de l’interface</span>
+
+                      <div class="appearance-section">
+                        <span id="lbl-theme" class="form-label">Thème</span>
+                        <div id="gen-theme-rows" class="appearance-tile-grid-3"></div>
+                      </div>
+
+                      <div id="settings-viewmode-group" class="appearance-section">
+                        <span id="lbl-settings-viewmode" class="form-label">Mode d’affichage</span>
+                        <div id="gen-viewmode-rows" class="appearance-tile-grid-3"></div>
+                      </div>
+
+                      <div class="appearance-section">
+                        <span id="lbl-accent" class="form-label">Teinte d’accentuation</span>
+                        <div id="gen-accent-bar" class="glass-panel accent-swatch-bar"></div>
+                      </div>
+
+                      <div class="appearance-section">
+                        <span id="lbl-zoom" class="form-label">Zoom de l’interface</span>
+                        <div class="zoom-control-row">
+                          <button id="btn-zoom-dec" type="button" class="glass-panel zoom-step-btn" title="-">−</button>
+                          <span id="lbl-zoom-val" class="glass-panel zoom-val-box">100 %</span>
+                          <button id="btn-zoom-inc" type="button" class="glass-panel zoom-step-btn" title="+">+</button>
+                          <button id="btn-zoom-reset" type="button" class="glass-panel zoom-reset-btn">Réinitialiser</button>
+                        </div>
+                      </div>
+
+                      <div class="appearance-section" style="position:relative; z-index:30;">
+                        <span id="lbl-language" class="form-label">Langue</span>
                         <div id="dd-lang" class="glass-dd"></div>
                       </div>
                     </div>
 
-                    <div id="settings-viewmode-group" class="form-group">
-                      <span id="lbl-settings-viewmode" class="form-label">Mode d’affichage</span>
-                      <div class="settings-viewmode-grid">
-                        <button class="glass-pill import-tab" data-set-viewmode="tiles" type="button">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                          <span id="lbl-set-vm-tiles">Vignettes</span>
-                        </button>
-                        <button class="glass-pill import-tab" data-set-viewmode="list" type="button">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                          <span id="lbl-set-vm-list">Liste</span>
-                        </button>
-                        <button class="glass-pill import-tab" data-set-viewmode="compact" type="button">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="4" rx="1"/><rect x="10" y="4" width="5" height="4" rx="1"/><rect x="17" y="4" width="4" height="4" rx="1"/><rect x="3" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="5" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="16" width="5" height="4" rx="1"/><rect x="10" y="16" width="5" height="4" rx="1"/><rect x="17" y="16" width="4" height="4" rx="1"/></svg>
-                          <span id="lbl-set-vm-compact">Compacte</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="glass-panel settings-card">
-                    <div class="form-group">
-                      <span id="lbl-wallpaper" class="form-label">Fond d’écran Liquid Glass</span>
+                    <!-- Right Column: Framed Wallpaper Gallery -->
+                    <div class="gen-right-col">
+                      <span id="lbl-wallpaper" class="form-label">Fond d’écran</span>
                       <div id="wallpaper-grid" class="wallpaper-grid"></div>
                       <input id="inp-custom-wp" type="file" accept="image/*" class="hidden" />
                     </div>
-
-                    <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
-                      <input id="chk-auto-preview" type="checkbox" />
-                      <span id="lbl-auto-preview">Récupérer automatiquement les aperçus (OpenGraph)</span>
-                    </label>
                   </div>
                 </div>
 
