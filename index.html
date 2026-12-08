@@ -519,6 +519,46 @@
     </div>
   </div>
 
+  <!-- Delete Category Confirmation Modal -->
+  <div id="delete-cat-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel del-cat-modal-card">
+      <div class="modal-header">
+        <h2 id="lbl-del-cat-title" class="modal-title">Supprimer la catégorie</h2>
+        <button id="btn-close-del-cat-modal" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <p id="lbl-del-cat-summary" style="margin:0; font-size:13.5px; color:var(--text-muted); line-height:1.5;"></p>
+
+      <div id="del-cat-options-box" class="del-cat-options">
+        <!-- Option 1: Move links -->
+        <div id="del-opt-move-card" class="glass-card del-cat-opt-card del-cat-opt-move active" role="button" tabindex="0">
+          <div class="del-cat-opt-head">
+            <span class="del-cat-radio" aria-hidden="true"></span>
+            <span id="lbl-del-opt-move" class="del-cat-opt-title">Déplacer les liens vers une autre catégorie</span>
+          </div>
+          <div id="del-cat-target-wrap" class="del-cat-target-wrap">
+            <span id="lbl-del-cat-target" class="form-label" style="font-size:12px;">Catégorie de destination</span>
+            <div id="dd-del-cat-target" class="glass-dd"></div>
+          </div>
+        </div>
+
+        <!-- Option 2: Delete all links -->
+        <div id="del-opt-delete-card" class="glass-card del-cat-opt-card del-cat-opt-delete" role="button" tabindex="0">
+          <div class="del-cat-opt-head">
+            <span class="del-cat-radio" aria-hidden="true"></span>
+            <span id="lbl-del-opt-delete" class="del-cat-opt-title">Supprimer tous les liens de cette catégorie</span>
+          </div>
+          <div id="lbl-del-opt-delete-warn" class="del-cat-warn-note"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-del-cat-cancel" class="glass-btn" type="button">Annuler</button>
+        <button id="btn-del-cat-confirm" class="glass-btn glass-btn-danger" type="button">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Lock / Identity Screen -->
   <div id="lock-screen" class="lock-screen hidden">
     <div class="lock-card glass-panel">

@@ -192,18 +192,34 @@ export function renameCategoryPath(data, oldPath, newLeafRaw) {
   return { renamed: true, newPath };
 }
 
-export function deleteCategoryPath(data, targetPath, fallbackCategory) {
+export function deleteCategoryPath(data, targetPath, fallbackCategory, options = {}) {
   const tgt = normalizeCategoryPath(targetPath);
   const parent = getCategoryParent(tgt);
+  const mode = options.mode === 'delete' ? 'delete' : 'move';
 
-  const allCats = ensureHierarchy(data.categories).filter(
+  const remaining = ensureHierarchy(data.categories).filter(
     (c) => !isDescendantOrSelf(c, tgt)
   );
-  const destination = parent || (tgt === fallbackCategory ? allCats[0] || fallbackCategory : fallbackCategory);
-  if (!parent && !allCats.includes(destination)) {
-    allCats.push(destination);
+  if (remaining.length === 0) {
+    return null;
   }
-  data.categories = ensureHierarchy(allCats);
+
+  data.categories = remaining;
+
+  if (mode === 'delete') {
+    data.links = data.links.filter((link) => !isDescendantOrSelf(link.category, tgt));
+    return null;
+  }
+
+  const explicitDest = options.destination ? normalizeCategoryPath(options.destination) : '';
+  const destination =
+    explicitDest && remaining.includes(explicitDest)
+      ? explicitDest
+      : parent && remaining.includes(parent)
+      ? parent
+      : remaining.includes(fallbackCategory)
+      ? fallbackCategory
+      : remaining[0];
 
   data.links.forEach((link) => {
     if (isDescendantOrSelf(link.category, tgt)) {

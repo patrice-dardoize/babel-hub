@@ -5,6 +5,7 @@ import {
   deleteCategoryPath,
   ensureHierarchy,
   getCategoryLeaf,
+  getCategoryParent,
   isDescendantOrSelf,
   matchesCategoryFilter,
   moveCategory,
@@ -113,6 +114,9 @@ const state = {
   syncRemoteError: '',
   openDropdown: null,
   modalLinkCategory: '',
+  delCatPath: null,
+  delCatMode: 'move',
+  delCatTarget: '',
   collapsedCats: new Set(),
   bingImageUrl: null,
   dragSourceCat: null,
@@ -508,11 +512,11 @@ function renderCategories() {
         ? `<button class="cat-chevron" data-toggle-cat="${escapeHtml(node.path)}" type="button">${isCollapsed ? '▸' : '▾'}</button>`
         : `<span class="cat-spacer"></span>`;
 
-      const canDelete = state.data.categories.length > 1;
+      const canDelete = getRemainingCategoriesForDelete(node.path).length > 0;
       const actions = `<span class="cat-actions-mini">
              <button class="mini-action-btn" data-add-subcat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
              <button class="mini-action-btn" data-rename-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.renameCategory)}">✎</button>
-             ${canDelete ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.deleteLink)}">✕</button>` : ''}
+             ${canDelete ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.deleteCategory)}">✕</button>` : ''}
            </span>`;
 
       return `
@@ -539,13 +543,17 @@ function renderCategories() {
   $('mobile-cat-picker-list').innerHTML = mobilePickerItems
     .map((c) => {
       const active = state.selectedCategory === c.key ? 'active' : '';
+      const canDel = getRemainingCategoriesForDelete(c.key).length > 0;
       return `
-        <button class="mobile-cat-row ${active}" style="--depth: ${c.depth};" data-mobile-select-cat="${escapeHtml(c.key)}" type="button">
+        <div class="mobile-cat-row ${active}" style="--depth: ${c.depth};" data-mobile-select-cat="${escapeHtml(c.key)}">
           <span style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(c.label)}</span>
           </span>
-          <span class="cat-count">${c.count}</span>
-        </button>
+          <span style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            ${canDel ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.deleteCategory)}">✕</button>` : ''}
+            <span class="cat-count">${c.count}</span>
+          </span>
+        </div>
       `;
     })
     .join('');
@@ -974,15 +982,109 @@ async function renameCategory(oldPath) {
   await persistData();
 }
 
-async function deleteCategory(catPath) {
-  const dict = t();
-  if (!confirm(dict.deleteCategoryConfirm)) return;
-  deleteCategoryPath(state.data, catPath, dict.generalCategory);
-  if (state.selectedCategory === catPath || isDescendantOrSelf(state.selectedCategory, catPath)) {
-    state.selectedCategory = state.data.categories[0] || '';
+function getRemainingCategoriesForDelete(catPath) {
+  return ensureHierarchy(state.data?.categories || []).filter(
+    (c) => !isDescendantOrSelf(c, catPath)
+  );
+}
+
+function renderDeleteCatTargetDropdown(remaining) {
+  const options = remaining.map((c) => ({ value: c, label: c }));
+  if (!remaining.includes(state.delCatTarget)) {
+    const dict = t();
+    state.delCatTarget = remaining.includes(dict.generalCategory)
+      ? dict.generalCategory
+      : remaining[0] || '';
   }
+  renderGlassDropdown('dd-del-cat-target', 'delCatTarget', options, state.delCatTarget);
+}
+
+function renderDeleteCatModal() {
+  if (!state.delCatPath) return;
+  const dict = t();
+  const remaining = getRemainingCategoriesForDelete(state.delCatPath);
+  const affectedCount = state.data.links.filter((l) =>
+    isDescendantOrSelf(l.category, state.delCatPath)
+  ).length;
+
+  $('lbl-del-cat-title').textContent = dict.deleteCategoryTitle;
+  $('lbl-del-cat-summary').textContent =
+    affectedCount > 0
+      ? dict.deleteCategorySummaryLinks(state.delCatPath, affectedCount)
+      : dict.deleteCategorySummaryEmpty(state.delCatPath);
+  $('btn-del-cat-cancel').textContent = dict.cancel;
+  $('btn-del-cat-confirm').textContent = dict.deleteCategoryConfirm;
+
+  const optBox = $('del-cat-options-box');
+  optBox.classList.toggle('hidden', affectedCount === 0);
+
+  if (affectedCount > 0) {
+    const isMove = state.delCatMode !== 'delete';
+    $('lbl-del-opt-move').textContent = dict.deleteCategoryMoveOption;
+    $('lbl-del-cat-target').textContent = dict.deleteCategoryTargetLabel;
+    $('lbl-del-opt-delete').textContent = dict.deleteCategoryDeleteOption;
+    $('lbl-del-opt-delete-warn').textContent = dict.deleteCategoryDeleteWarn(affectedCount);
+
+    $('del-opt-move-card').classList.toggle('active', isMove);
+    $('del-opt-delete-card').classList.toggle('active', !isMove);
+    $('del-cat-target-wrap').classList.toggle('disabled', !isMove);
+    renderDeleteCatTargetDropdown(remaining);
+  }
+}
+
+function openDeleteCatModal(catPath) {
+  const remaining = getRemainingCategoriesForDelete(catPath);
+  if (remaining.length === 0) return;
+  const dict = t();
+  const parent = getCategoryParent(catPath);
+  state.delCatPath = catPath;
+  state.delCatMode = 'move';
+  state.delCatTarget =
+    parent && remaining.includes(parent)
+      ? parent
+      : remaining.includes(dict.generalCategory)
+      ? dict.generalCategory
+      : remaining[0];
+  state.openDropdown = null;
+  renderDeleteCatModal();
+  $('delete-cat-modal').classList.remove('hidden');
+}
+
+function closeDeleteCatModal() {
+  state.delCatPath = null;
+  if (state.openDropdown === 'delCatTarget') state.openDropdown = null;
+  $('delete-cat-modal').classList.add('hidden');
+}
+
+async function confirmDeleteCategory() {
+  const catPath = state.delCatPath;
+  if (!catPath) return;
+  const dict = t();
+  const remaining = getRemainingCategoriesForDelete(catPath);
+  if (remaining.length === 0) return;
+
+  const affectedCount = state.data.links.filter((l) =>
+    isDescendantOrSelf(l.category, catPath)
+  ).length;
+  const mode = affectedCount > 0 && state.delCatMode === 'delete' ? 'delete' : 'move';
+  const target = remaining.includes(state.delCatTarget) ? state.delCatTarget : remaining[0];
+
+  deleteCategoryPath(state.data, catPath, dict.generalCategory, {
+    mode,
+    destination: target
+  });
+
+  if (state.selectedCategory === catPath || isDescendantOrSelf(state.selectedCategory, catPath)) {
+    state.selectedCategory = mode === 'move' ? target : state.data.categories[0] || '';
+  }
+
+  closeDeleteCatModal();
   renderAll();
   await persistData();
+
+  if (affectedCount === 0) showToast(dict.deleteCategoryEmptyToast(catPath));
+  else if (mode === 'delete') showToast(dict.deleteCategoryDeletedToast(catPath, affectedCount));
+  else showToast(dict.deleteCategoryMovedToast(catPath, affectedCount, target));
 }
 
 function getFormatIconSvg(fmt, size = 16) {
@@ -1944,6 +2046,7 @@ function wireEvents() {
       state.openDropdown = state.openDropdown === id ? null : id;
       if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
+      if (state.delCatPath) renderDeleteCatModal();
       return;
     }
     if (ddPick) {
@@ -1963,6 +2066,9 @@ function wireEvents() {
       } else if (id === 'linkCat') {
         state.modalLinkCategory = val;
         renderLinkCategoryDropdown();
+      } else if (id === 'delCatTarget') {
+        state.delCatTarget = val;
+        renderDeleteCatModal();
       }
       return;
     }
@@ -2027,6 +2133,7 @@ function wireEvents() {
       state.openDropdown = null;
       if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
+      if (state.delCatPath) renderDeleteCatModal();
     }
 
     const toggleBtn = e.target.closest('[data-toggle-cat]');
@@ -2067,7 +2174,7 @@ function wireEvents() {
     }
     if (delCatBtn) {
       e.stopPropagation();
-      await deleteCategory(delCatBtn.dataset.delCat);
+      openDeleteCatModal(delCatBtn.dataset.delCat);
       return;
     }
     if (catBtn) {
@@ -2495,6 +2602,24 @@ function wireEvents() {
     }
   });
 
+  // Delete Category confirmation modal
+  $('btn-close-del-cat-modal').addEventListener('click', closeDeleteCatModal);
+  $('btn-del-cat-cancel').addEventListener('click', closeDeleteCatModal);
+  $('delete-cat-modal').addEventListener('click', (e) => {
+    if (e.target === $('delete-cat-modal')) closeDeleteCatModal();
+  });
+  $('del-opt-move-card').addEventListener('click', () => {
+    state.delCatMode = 'move';
+    renderDeleteCatModal();
+  });
+  $('del-cat-target-wrap').addEventListener('click', (e) => e.stopPropagation());
+  $('del-opt-delete-card').addEventListener('click', () => {
+    state.delCatMode = 'delete';
+    if (state.openDropdown === 'delCatTarget') state.openDropdown = null;
+    renderDeleteCatModal();
+  });
+  $('btn-del-cat-confirm').addEventListener('click', confirmDeleteCategory);
+
   // Add / Edit link modal
   $('btn-add-link').addEventListener('click', () => openLinkModal(null));
   $('btn-mobile-add-link').addEventListener('click', () => openLinkModal(null));
@@ -2720,6 +2845,11 @@ function wireEvents() {
       state.openDropdown = null;
       if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
+      if (state.delCatPath) renderDeleteCatModal();
+      return;
+    }
+    if (!$('delete-cat-modal').classList.contains('hidden')) {
+      closeDeleteCatModal();
       return;
     }
     if (!$('security-setup-modal').classList.contains('hidden')) {
