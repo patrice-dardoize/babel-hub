@@ -2895,7 +2895,10 @@ label.glass-btn {
   display: none;
 }
 
-.mobile-add-icon-btn {
+.icon-btn.mobile-add-icon-btn,
+:root[data-theme="light"] .icon-btn.mobile-add-icon-btn,
+:root[data-ui-style="classic"] #app-topbar[data-topbar-tone="light"] .icon-btn.mobile-add-icon-btn,
+:root[data-ui-style="classic"] #app-topbar[data-topbar-tone="dark"] .icon-btn.mobile-add-icon-btn {
   background: var(--accent-hex);
   border-color: var(--accent-border);
   color: #ffffff;
@@ -2904,8 +2907,13 @@ label.glass-btn {
   line-height: 1;
 }
 
-.mobile-add-icon-btn:hover {
+.icon-btn.mobile-add-icon-btn:hover,
+:root[data-theme="light"] .icon-btn.mobile-add-icon-btn:hover,
+:root[data-ui-style="classic"] #app-topbar[data-topbar-tone="light"] .icon-btn.mobile-add-icon-btn:hover,
+:root[data-ui-style="classic"] #app-topbar[data-topbar-tone="dark"] .icon-btn.mobile-add-icon-btn:hover {
   background: var(--accent-hex);
+  border-color: var(--accent-border);
+  color: #ffffff;
   filter: brightness(1.08);
 }
 
@@ -2918,6 +2926,19 @@ label.glass-btn {
   gap: 10px;
   text-align: left;
   cursor: pointer;
+}
+
+.mobile-cat-trigger:hover,
+.mobile-cat-trigger:focus-visible {
+  outline: none;
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
+}
+
+:root[data-theme="light"] .mobile-cat-trigger:hover,
+:root[data-theme="light"] .mobile-cat-trigger:focus-visible {
+  border-color: var(--accent-border-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
 }
 
 .mobile-cat-trigger-name {
