@@ -6,9 +6,11 @@ import { openOAuthPopup } from './oauthPopup.js';
 const MS_AUTH_ENDPOINT = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize';
 const MS_TOKEN_ENDPOINT = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token';
 const GRAPH_ME = 'https://graph.microsoft.com/v1.0/me';
+const GRAPH_ME_PHOTO = 'https://graph.microsoft.com/v1.0/me/photo/$value';
 const GRAPH_APPROOT_FILE =
   'https://graph.microsoft.com/v1.0/me/drive/special/approot:/glasslinks-data.json:/content';
 const SESSION_KV_KEY = 'onedrive_session';
+const PROFILE_KV_KEY = 'onedrive_profile_cache';
 const MS_SCOPES = 'User.Read Files.ReadWrite.AppFolder offline_access';
 const REFRESH_MARGIN_MS = 120 * 1000;
 
@@ -16,6 +18,8 @@ let accessToken = null;
 let refreshToken = null;
 let tokenExpiresAt = 0;
 let cachedEmail = null;
+let cachedName = null;
+let cachedPicture = null;
 let lastClientId = APP_CONFIG.oneDriveClientId || null;
 let tokenRefreshPromise = null;
 
@@ -23,14 +27,46 @@ function getRedirectUri() {
   return window.location.origin + window.location.pathname;
 }
 
-async function persistOneDriveSession() {
-  if (!accessToken && !refreshToken) return;
+function blobToDataUrl(blob) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function fetchOneDrivePhotoDataUrl(token) {
   try {
+    const res = await fetch(GRAPH_ME_PHOTO, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!blob || !blob.size) return null;
+    return await blobToDataUrl(blob);
+  } catch {
+    return null;
+  }
+}
+
+async function persistOneDriveSession() {
+  try {
+    if (cachedEmail || cachedName || cachedPicture) {
+      await kvSet(PROFILE_KV_KEY, {
+        email: cachedEmail || null,
+        name: cachedName || null,
+        picture: cachedPicture || null
+      });
+    }
+    if (!accessToken && !refreshToken) return;
     await kvSet(SESSION_KV_KEY, {
       accessToken,
       refreshToken,
       tokenExpiresAt,
-      email: cachedEmail || null
+      email: cachedEmail || null,
+      name: cachedName || null,
+      picture: cachedPicture || null
     });
   } catch {
     // Ignore IndexedDB quota/private mode errors
@@ -40,13 +76,28 @@ async function persistOneDriveSession() {
 export async function restoreOneDriveSession(clientId = APP_CONFIG.oneDriveClientId) {
   if (clientId) lastClientId = clientId;
   try {
+    const profile = await kvGet(PROFILE_KV_KEY, null);
+    if (profile) {
+      if (profile.email) cachedEmail = profile.email;
+      if (profile.name) cachedName = profile.name;
+      if (profile.picture) cachedPicture = profile.picture;
+    }
     const saved = await kvGet(SESSION_KV_KEY, null);
     if (!saved) return getOneDriveSession();
     if (saved.email) cachedEmail = saved.email;
+    if (saved.name) cachedName = saved.name;
+    if (saved.picture) cachedPicture = saved.picture;
     if (saved.refreshToken) refreshToken = saved.refreshToken;
     if (saved.accessToken && Number(saved.tokenExpiresAt) > Date.now()) {
       accessToken = saved.accessToken;
       tokenExpiresAt = Number(saved.tokenExpiresAt);
+      if (!cachedPicture && navigator.onLine) {
+        const pic = await fetchOneDrivePhotoDataUrl(accessToken);
+        if (pic) {
+          cachedPicture = pic;
+          await persistOneDriveSession();
+        }
+      }
     } else {
       accessToken = null;
       tokenExpiresAt = 0;
@@ -64,6 +115,8 @@ export function getOneDriveSession() {
     hasRefreshToken: Boolean(refreshToken),
     email: valid ? cachedEmail : null,
     knownEmail: cachedEmail || null,
+    name: cachedName || null,
+    picture: cachedPicture || null,
     expiresAt: tokenExpiresAt || 0
   };
 }
@@ -77,8 +130,11 @@ export async function disconnectOneDrive() {
   refreshToken = null;
   tokenExpiresAt = 0;
   cachedEmail = null;
+  cachedName = null;
+  cachedPicture = null;
   try {
     await kvDel(SESSION_KV_KEY);
+    await kvDel(PROFILE_KV_KEY);
   } catch {
     // Ignore cleanup error
   }
@@ -102,13 +158,18 @@ async function parseTokenError(res) {
   return detail;
 }
 
-async function fetchMicrosoftEmail(token) {
-  const meRes = await fetch(GRAPH_ME, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
+async function fetchMicrosoftProfile(token) {
+  const [meRes, photoUrl] = await Promise.all([
+    fetch(GRAPH_ME, { headers: { Authorization: `Bearer ${token}` } }),
+    fetchOneDrivePhotoDataUrl(token)
+  ]);
   if (!meRes.ok) throw new Error(`Failed to fetch Microsoft profile (${meRes.status})`);
   const me = await meRes.json();
-  return me.mail || me.userPrincipalName || null;
+  return {
+    email: me.mail || me.userPrincipalName || null,
+    name: me.displayName || null,
+    picture: photoUrl || null
+  };
 }
 
 async function applyTokenJson(tokenJson, hint = '') {
@@ -120,8 +181,10 @@ async function applyTokenJson(tokenJson, hint = '') {
   tokenExpiresAt = Date.now() + expiresIn * 1000 - REFRESH_MARGIN_MS;
 
   try {
-    const email = await fetchMicrosoftEmail(accessToken);
-    if (email) cachedEmail = email;
+    const profile = await fetchMicrosoftProfile(accessToken);
+    if (profile.email) cachedEmail = profile.email;
+    if (profile.name) cachedName = profile.name;
+    if (profile.picture) cachedPicture = profile.picture;
   } catch (err) {
     if (!cachedEmail && hint) cachedEmail = hint;
     else if (!cachedEmail) throw err;

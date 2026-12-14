@@ -258,4 +258,10 @@ export async function saveRemoteData(settings, data) {
   return true;
 }
 
+export function getCloudAccountProfile(provider) {
+  if (provider === 'googleDrive') return getGoogleSession();
+  if (provider === 'oneDrive') return getOneDriveSession();
+  return null;
+}
+
 export { pickExistingLocalFile, createNewLocalFile, isFileSystemAccessSupported };

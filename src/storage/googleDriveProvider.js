@@ -9,12 +9,16 @@ const DRIVE_FILES_API = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
 const FILE_NAME = 'glasslinks-data.json';
 const SESSION_KV_KEY = 'gdrive_session';
-const SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email';
+const PROFILE_KV_KEY = 'gdrive_profile_cache';
+const SCOPES =
+  'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
 const REFRESH_MARGIN_MS = 120 * 1000;
 
 let accessToken = null;
 let tokenExpiresAt = 0;
 let cachedEmail = null;
+let cachedName = null;
+let cachedPicture = null;
 let lastClientId = APP_CONFIG.googleClientId || null;
 let gisLoadPromise = null;
 let tokenRefreshPromise = null;
@@ -24,12 +28,21 @@ function getRedirectUri() {
 }
 
 async function saveGoogleSession() {
-  if (!accessToken) return;
   try {
+    if (cachedEmail || cachedName || cachedPicture) {
+      await kvSet(PROFILE_KV_KEY, {
+        email: cachedEmail || null,
+        name: cachedName || null,
+        picture: cachedPicture || null
+      });
+    }
+    if (!accessToken) return;
     await kvSet(SESSION_KV_KEY, {
       accessToken,
       tokenExpiresAt,
-      email: cachedEmail || null
+      email: cachedEmail || null,
+      name: cachedName || null,
+      picture: cachedPicture || null
     });
   } catch {
     // Ignore IndexedDB quota/private mode errors
@@ -39,12 +52,31 @@ async function saveGoogleSession() {
 export async function restoreGoogleSession(clientId = APP_CONFIG.googleClientId) {
   if (clientId) lastClientId = clientId;
   try {
+    const profile = await kvGet(PROFILE_KV_KEY, null);
+    if (profile) {
+      if (profile.email) cachedEmail = profile.email;
+      if (profile.name) cachedName = profile.name;
+      if (profile.picture) cachedPicture = profile.picture;
+    }
     const saved = await kvGet(SESSION_KV_KEY, null);
     if (!saved) return getGoogleSession();
     if (saved.email) cachedEmail = saved.email;
+    if (saved.name) cachedName = saved.name;
+    if (saved.picture) cachedPicture = saved.picture;
     if (saved.accessToken && Number(saved.tokenExpiresAt) > Date.now()) {
       accessToken = saved.accessToken;
       tokenExpiresAt = Number(saved.tokenExpiresAt);
+      if (!cachedPicture && navigator.onLine) {
+        try {
+          const info = await fetchGoogleUserInfo(accessToken);
+          if (info.email) cachedEmail = info.email;
+          if (info.name) cachedName = info.name;
+          if (info.picture) cachedPicture = info.picture;
+          await saveGoogleSession();
+        } catch {
+          // Ignore profile refresh failure
+        }
+      }
     } else {
       accessToken = null;
       tokenExpiresAt = 0;
@@ -61,6 +93,8 @@ export function getGoogleSession() {
     connected: valid,
     email: valid ? cachedEmail : null,
     knownEmail: cachedEmail || null,
+    name: cachedName || null,
+    picture: cachedPicture || null,
     expiresAt: tokenExpiresAt || 0
   };
 }
@@ -74,6 +108,8 @@ export async function disconnectGoogle() {
   accessToken = null;
   tokenExpiresAt = 0;
   cachedEmail = null;
+  cachedName = null;
+  cachedPicture = null;
   try {
     if (prevToken && window.google?.accounts?.oauth2?.revoke) {
       window.google.accounts.oauth2.revoke(prevToken, () => {});
@@ -83,6 +119,7 @@ export async function disconnectGoogle() {
   }
   try {
     await kvDel(SESSION_KV_KEY);
+    await kvDel(PROFILE_KV_KEY);
   } catch {
     // Ignore cleanup error
   }
@@ -181,13 +218,12 @@ async function requestTokenViaOAuthPopup(clientId, { prompt = 'select_account', 
   return await openOAuthPopup(authUrl, state);
 }
 
-async function fetchGoogleEmail(token) {
+async function fetchGoogleUserInfo(token) {
   const userRes = await fetch(GOOGLE_USERINFO_ENDPOINT, {
     headers: { Authorization: `Bearer ${token}` }
   });
   if (!userRes.ok) throw new Error('Failed to fetch Google user profile');
-  const userInfo = await userRes.json();
-  return userInfo.email || null;
+  return await userRes.json();
 }
 
 async function applyTokenResult(result, hint = '') {
@@ -196,8 +232,10 @@ async function applyTokenResult(result, hint = '') {
   tokenExpiresAt = Date.now() + expiresIn * 1000 - REFRESH_MARGIN_MS;
 
   try {
-    const email = await fetchGoogleEmail(accessToken);
-    if (email) cachedEmail = email;
+    const info = await fetchGoogleUserInfo(accessToken);
+    if (info.email) cachedEmail = info.email;
+    if (info.name) cachedName = info.name;
+    if (info.picture) cachedPicture = info.picture;
   } catch (err) {
     if (!cachedEmail && hint) cachedEmail = hint;
     else if (!cachedEmail) throw err;

@@ -1073,6 +1073,128 @@ label.glass-btn {
   border-color: #ffffff;
 }
 
+/* Rightmost Titlebar Account / Browser / Device Sync Avatar */
+@keyframes bh-sync-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.sync-avatar-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  overflow: visible;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+:root[data-theme="light"] .sync-avatar-btn {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+.sync-avatar-btn.is-ok {
+  border-color: rgba(52, 211, 153, 0.85);
+}
+
+.sync-avatar-btn.is-warn {
+  border-color: rgba(251, 191, 36, 0.88);
+}
+
+.sync-avatar-btn.is-danger {
+  border-color: rgba(248, 113, 113, 0.82);
+}
+
+.sync-avatar-btn.active,
+.sync-avatar-btn.is-syncing {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+:root[data-theme="light"] .sync-avatar-btn.active,
+:root[data-theme="light"] .sync-avatar-btn.is-syncing {
+  border-color: var(--accent-border-light);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sync-avatar-btn:hover {
+    transform: scale(1.05);
+    border-color: var(--accent-border);
+    box-shadow: 0 0 0 2px var(--accent-ring);
+  }
+  :root[data-theme="light"] .sync-avatar-btn:hover {
+    border-color: var(--accent-border-light);
+  }
+}
+
+.sync-avatar-media {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sync-avatar-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sync-avatar-media.is-dimmed img,
+.sync-avatar-media.is-dimmed svg {
+  opacity: 0.72;
+}
+
+.sync-avatar-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+  background: #475569;
+}
+
+.sync-avatar-badge.is-ok {
+  background: #10b981;
+}
+
+.sync-avatar-badge.is-warn {
+  background: #f59e0b;
+}
+
+.sync-avatar-badge.is-danger {
+  background: #ef4444;
+}
+
+.sync-avatar-badge.is-syncing {
+  background: var(--accent-hex);
+}
+
+.sync-avatar-badge.is-syncing svg {
+  animation: bh-sync-spin 0.85s linear infinite;
+}
+
 .mobile-screen-banner {
   display: none;
 }
@@ -3752,6 +3874,18 @@ label.glass-btn {
     height: 31px;
   }
 
+  .sync-avatar-btn {
+    width: 33px;
+    height: 33px;
+  }
+
+  .sync-avatar-badge {
+    width: 15px;
+    height: 15px;
+    right: -2px;
+    bottom: -2px;
+  }
+
   .mobile-screen-banner {
     display: flex;
     align-items: center;
@@ -3819,7 +3953,6 @@ label.glass-btn {
     display: none;
   }
 
-  .topbar #btn-lock,
   .toolbar-row,
   .sidebar,
   .sidebar-resizer {

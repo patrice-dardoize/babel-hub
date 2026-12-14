@@ -22,6 +22,7 @@ import {
   connectStorageProvider,
   createNewLocalFile,
   disconnectStorageProvider,
+  getCloudAccountProfile,
   getStorageStatus,
   isFileSystemAccessSupported,
   loadRemoteData,
@@ -135,6 +136,7 @@ const state = {
   settingsReturnToSync: false,
   syncOpen: false,
   syncLoading: false,
+  syncBusyCount: 0,
   syncRemoteData: null,
   syncRemoteReady: false,
   syncRemoteError: '',
@@ -194,10 +196,15 @@ async function persistData(syncRemote = true) {
   state.data.updatedAt = Date.now();
   await kvSet('data', state.data);
   if (syncRemote && state.settings.provider !== 'browser') {
+    state.syncBusyCount += 1;
+    renderSyncAvatar();
     try {
       await saveRemoteData(state.settings, state.data);
     } catch (err) {
       showToast(t().syncError(err.message));
+    } finally {
+      state.syncBusyCount = Math.max(0, state.syncBusyCount - 1);
+      renderSyncAvatar();
     }
   }
   await updateStorageBadge();
@@ -359,6 +366,106 @@ function applySidebarWidth(width = state.settings.sidebarWidth) {
   return clamped;
 }
 
+function buildFallbackAvatarSvg(nameOrEmail = '', { from = '#0284c7', to = '#10b981', idSuffix = 'bh' } = {}) {
+  const gradId = `bh-av-bg-${idSuffix}`;
+  const initial = String(nameOrEmail || '').trim().charAt(0).toUpperCase();
+  if (initial && /[A-Z0-9]/.test(initial)) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="38" height="38" style="display:block;width:100%;height:100%;">
+      <defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${from}"/><stop offset="100%" stop-color="${to}"/></linearGradient></defs>
+      <rect width="64" height="64" fill="url(#${gradId})"/>
+      <text x="32" y="42" text-anchor="middle" fill="#ffffff" font-family="system-ui,sans-serif" font-size="28" font-weight="700">${escapeHtml(initial)}</text>
+    </svg>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="38" height="38" style="display:block;width:100%;height:100%;">
+    <defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${from}"/><stop offset="100%" stop-color="${to}"/></linearGradient></defs>
+    <rect width="64" height="64" fill="url(#${gradId})"/>
+    <circle cx="32" cy="24" r="11" fill="#f8fafc" fill-opacity="0.92"/>
+    <path d="M13 56c2-11 10-17 19-17s17 6 19 17" fill="#f8fafc" fill-opacity="0.92"/>
+  </svg>`;
+}
+
+const SYNC_OVERLAY_ICONS = {
+  syncing: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>`,
+  ok: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  warn: `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>`,
+  danger: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="13"/><circle cx="12" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></svg>`
+};
+
+function renderSyncAvatar(statusSnapshot = null) {
+  const btn = $('btn-sync-avatar');
+  const media = $('sync-avatar-media');
+  const badge = $('sync-avatar-badge');
+  if (!btn || !media || !badge) return;
+
+  const dict = t();
+  const prov = state.settings.provider || 'browser';
+  const isSyncing = state.syncBusyCount > 0 || state.syncLoading;
+  const ready = statusSnapshot ? Boolean(statusSnapshot.ready) : null;
+  const browser = detectBrowserInfo(dict);
+  const os = detectOsInfo(dict);
+  const cloudProfile = getCloudAccountProfile(prov);
+
+  let badgeState = 'danger';
+  let statusTitle = dict.syncNow;
+
+  if (prov === 'googleDrive' || prov === 'oneDrive') {
+    const isConnected = ready !== null ? ready : Boolean(cloudProfile?.connected);
+    badgeState = isConnected ? 'ok' : 'warn';
+    const accLabel = cloudProfile?.name || cloudProfile?.knownEmail || getProviderMeta(prov, dict).title;
+    statusTitle = isConnected
+      ? `${accLabel} (${dict.statusSynced}) — ${dict.syncNow}`
+      : `${accLabel} (${dict.statusPending}) — ${dict.syncNow}`;
+
+    media.classList.toggle('is-dimmed', !isConnected);
+    if (cloudProfile?.picture) {
+      const existingImg = media.querySelector('img');
+      if (!existingImg || existingImg.dataset.src !== cloudProfile.picture) {
+        media.innerHTML = `<img src="${escapeHtml(cloudProfile.picture)}" data-src="${escapeHtml(cloudProfile.picture)}" referrerpolicy="no-referrer" alt="${escapeHtml(accLabel)}" />`;
+        const imgEl = media.querySelector('img');
+        if (imgEl) {
+          imgEl.onerror = () => {
+            media.innerHTML = buildFallbackAvatarSvg(cloudProfile.name || cloudProfile.knownEmail, {
+              from: prov === 'oneDrive' ? '#0ea5e9' : '#0284c7',
+              to: prov === 'oneDrive' ? '#2563eb' : '#10b981',
+              idSuffix: prov
+            });
+          };
+        }
+      }
+    } else if (isConnected || cloudProfile?.knownEmail || cloudProfile?.name) {
+      media.innerHTML = buildFallbackAvatarSvg(cloudProfile?.name || cloudProfile?.knownEmail, {
+        from: prov === 'oneDrive' ? '#0ea5e9' : '#0284c7',
+        to: prov === 'oneDrive' ? '#2563eb' : '#10b981',
+        idSuffix: prov
+      });
+    } else {
+      media.innerHTML = PROVIDER_SVGS[prov] || PROVIDER_SVGS.cloudFallback;
+    }
+  } else if (prov === 'localFile') {
+    media.classList.remove('is-dimmed');
+    media.innerHTML = os.svg;
+    const isLinked = ready !== null ? ready : Boolean(statusSnapshot?.ready);
+    badgeState = isLinked ? 'ok' : 'danger';
+    statusTitle = `${dict.providerTitleLocalFile(os.name)} — ${dict.syncNow}`;
+  } else {
+    media.classList.remove('is-dimmed');
+    media.innerHTML = browser.svg;
+    badgeState = 'danger';
+    statusTitle = `${dict.providerTitleBrowser(browser.name)} — ${dict.syncNow}`;
+  }
+
+  btn.classList.toggle('active', Boolean(state.syncOpen));
+  btn.classList.toggle('is-syncing', isSyncing);
+  btn.classList.toggle('is-ok', !isSyncing && badgeState === 'ok');
+  btn.classList.toggle('is-warn', !isSyncing && badgeState === 'warn');
+  btn.classList.toggle('is-danger', !isSyncing && badgeState === 'danger');
+  btn.title = isSyncing ? dict.syncLoading : statusTitle;
+
+  const effectiveBadge = isSyncing ? 'syncing' : badgeState;
+  badge.className = `sync-avatar-badge is-${effectiveBadge}`;
+  badge.innerHTML = SYNC_OVERLAY_ICONS[effectiveBadge];
+}
+
 async function updateStorageBadge() {
   const dict = t();
   const status = await getStorageStatus(state.settings, dict);
@@ -375,6 +482,7 @@ async function updateStorageBadge() {
   } else {
     banner.classList.add('hidden');
   }
+  renderSyncAvatar(status);
 }
 
 function applyTranslations() {
@@ -398,8 +506,6 @@ function applyTranslations() {
   $('lbl-view-list').textContent = dict.viewList;
   $('lbl-view-compact').textContent = dict.viewCompact;
   $('lbl-add-link').textContent = dict.addLink;
-  $('btn-lock').title = dict.lockApp;
-  $('btn-sync').title = dict.syncNow;
   $('lbl-mobile-cat-back').textContent = dict.backShort;
   $('lbl-mobile-cat-title').textContent = dict.categories;
   $('btn-mobile-add-cat').title = dict.addCategory;
@@ -1910,7 +2016,7 @@ async function restoreViewSnapshot(snap) {
   state.mobileNavOpen = false;
   state.mobileSearchOpen = false;
   $('sync-view').classList.add('hidden');
-  $('btn-sync').classList.remove('active');
+  $('btn-sync-avatar')?.classList.remove('active');
 
   if (snap.syncOpen) {
     await openSyncView({ fromHistory: true });
@@ -2009,7 +2115,7 @@ function navigateSection(section, opts = {}) {
   state.mobileNavOpen = false;
   state.mobileSearchOpen = false;
   $('sync-view').classList.add('hidden');
-  $('btn-sync').classList.remove('active');
+  $('btn-sync-avatar')?.classList.remove('active');
 
   if (section === 'categories') {
     if (!state.selectedCategory || !state.data.categories.includes(state.selectedCategory)) {
@@ -2320,6 +2426,8 @@ async function refreshSyncComparison() {
   state.syncLoading = true;
   state.syncRemoteError = '';
   renderSyncView();
+  renderSyncAvatar();
+  const startedAt = Date.now();
 
   try {
     let status = await getStorageStatus(state.settings, dict);
@@ -2334,6 +2442,10 @@ async function refreshSyncComparison() {
     state.syncRemoteError = err.message;
     state.syncRemoteData = null;
   } finally {
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < 420) {
+      await new Promise((r) => setTimeout(r, 420 - elapsed));
+    }
     state.syncLoading = false;
     renderSyncView();
     await updateStorageBadge();
@@ -2351,7 +2463,7 @@ async function openSyncView(opts = {}) {
   state.openDropdown = null;
   renderLeftNavMenu();
   updateMainViewVisibility();
-  $('btn-sync').classList.add('active');
+  $('btn-sync-avatar')?.classList.add('active');
   $('btn-mobile-search').classList.remove('active');
   await refreshSyncComparison();
 }
@@ -2363,7 +2475,7 @@ function closeSyncView(shouldRender = true, opts = {}) {
     if (!opts.fromPopstate) popBrowserToken('nav');
   }
   state.syncOpen = false;
-  $('btn-sync').classList.remove('active');
+  $('btn-sync-avatar')?.classList.remove('active');
   if (shouldRender) {
     renderLeftNavMenu();
     updateMainViewVisibility();
@@ -2576,6 +2688,8 @@ function wireEvents() {
           renderSyncView();
         }
       } else if (action === 'push-update' || action === 'push-discard') {
+        state.syncBusyCount += 1;
+        renderSyncAvatar();
         try {
           await saveRemoteData(state.settings, state.data);
           state.syncRemoteData = structuredClone(state.data);
@@ -2584,6 +2698,9 @@ function wireEvents() {
           renderSyncView();
         } catch (err) {
           showToast(dict.syncError(err.message));
+        } finally {
+          state.syncBusyCount = Math.max(0, state.syncBusyCount - 1);
+          renderSyncAvatar();
         }
       }
       return;
@@ -3227,9 +3344,9 @@ function wireEvents() {
   });
   $('btn-connect-drive').addEventListener('click', () => connectProviderOnly());
   $('btn-disconnect-drive').addEventListener('click', disconnectCurrentCloudDrive);
-  $('btn-sync').addEventListener('click', () => {
-    if (state.syncOpen) closeSyncView();
-    else openSyncView();
+  $('btn-sync-avatar').addEventListener('click', async () => {
+    if (!state.syncOpen) await openSyncView();
+    else await refreshSyncComparison();
   });
 
   // Dedicated Import / Export pane (JSON, CSV, TXT)
@@ -3322,8 +3439,7 @@ function wireEvents() {
     renderSettingsView();
   });
 
-  // Lock screen
-  $('btn-lock').addEventListener('click', requestLockApp);
+  // Lock screen modal & keypad
   $('btn-close-sec-modal').addEventListener('click', closeSecuritySetupModal);
   $('btn-sec-modal-close').addEventListener('click', closeSecuritySetupModal);
   $('security-setup-modal').addEventListener('click', (e) => {
