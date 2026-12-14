@@ -1,28 +1,87 @@
+import { APP_CONFIG } from '../config.js';
 import { randomBytes, toBase64Url } from '../core/crypto.js';
+import { kvDel, kvGet, kvSet } from '../core/db.js';
 import { openOAuthPopup } from './oauthPopup.js';
 
-const MS_AUTH_ENDPOINT = 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize';
-const MS_TOKEN_ENDPOINT = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
+const MS_AUTH_ENDPOINT = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize';
+const MS_TOKEN_ENDPOINT = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token';
 const GRAPH_ME = 'https://graph.microsoft.com/v1.0/me';
-const GRAPH_APPROOT_FILE = 'https://graph.microsoft.com/v1.0/me/drive/special/approot:/glasslinks-data.json:/content';
+const GRAPH_APPROOT_FILE =
+  'https://graph.microsoft.com/v1.0/me/drive/special/approot:/glasslinks-data.json:/content';
+const SESSION_KV_KEY = 'onedrive_session';
+const MS_SCOPES = 'User.Read Files.ReadWrite.AppFolder offline_access';
+const REFRESH_MARGIN_MS = 120 * 1000;
 
 let accessToken = null;
+let refreshToken = null;
 let tokenExpiresAt = 0;
 let cachedEmail = null;
+let lastClientId = APP_CONFIG.oneDriveClientId || null;
+let tokenRefreshPromise = null;
 
 function getRedirectUri() {
   return window.location.origin + window.location.pathname;
 }
 
-export function getOneDriveSession() {
-  const valid = Boolean(accessToken && Date.now() < tokenExpiresAt);
-  return { connected: valid, email: valid ? cachedEmail : null };
+async function persistOneDriveSession() {
+  if (!accessToken && !refreshToken) return;
+  try {
+    await kvSet(SESSION_KV_KEY, {
+      accessToken,
+      refreshToken,
+      tokenExpiresAt,
+      email: cachedEmail || null
+    });
+  } catch {
+    // Ignore IndexedDB quota/private mode errors
+  }
 }
 
-export function disconnectOneDrive() {
+export async function restoreOneDriveSession(clientId = APP_CONFIG.oneDriveClientId) {
+  if (clientId) lastClientId = clientId;
+  try {
+    const saved = await kvGet(SESSION_KV_KEY, null);
+    if (!saved) return getOneDriveSession();
+    if (saved.email) cachedEmail = saved.email;
+    if (saved.refreshToken) refreshToken = saved.refreshToken;
+    if (saved.accessToken && Number(saved.tokenExpiresAt) > Date.now()) {
+      accessToken = saved.accessToken;
+      tokenExpiresAt = Number(saved.tokenExpiresAt);
+    } else {
+      accessToken = null;
+      tokenExpiresAt = 0;
+    }
+  } catch {
+    // Ignore restore failure cleanly
+  }
+  return getOneDriveSession();
+}
+
+export function getOneDriveSession() {
+  const valid = Boolean(accessToken && Date.now() < tokenExpiresAt);
+  return {
+    connected: valid,
+    hasRefreshToken: Boolean(refreshToken),
+    email: valid ? cachedEmail : null,
+    knownEmail: cachedEmail || null,
+    expiresAt: tokenExpiresAt || 0
+  };
+}
+
+export function isOneDriveTokenExpiringSoon(withinMs = 10 * 60 * 1000) {
+  return !accessToken || Date.now() >= tokenExpiresAt - withinMs;
+}
+
+export async function disconnectOneDrive() {
   accessToken = null;
+  refreshToken = null;
   tokenExpiresAt = 0;
   cachedEmail = null;
+  try {
+    await kvDel(SESSION_KV_KEY);
+  } catch {
+    // Ignore cleanup error
+  }
 }
 
 async function generatePkcePair() {
@@ -32,11 +91,77 @@ async function generatePkcePair() {
   return { verifier, challenge };
 }
 
-export async function connectOneDrive(clientId) {
-  if (!clientId) {
-    throw new Error('Microsoft Azure App Client ID required');
+async function parseTokenError(res) {
+  let detail = '';
+  try {
+    const errJson = await res.json();
+    detail = errJson.error_description || errJson.error || '';
+  } catch {
+    // Ignore JSON parse error
+  }
+  return detail;
+}
+
+async function fetchMicrosoftEmail(token) {
+  const meRes = await fetch(GRAPH_ME, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!meRes.ok) throw new Error(`Failed to fetch Microsoft profile (${meRes.status})`);
+  const me = await meRes.json();
+  return me.mail || me.userPrincipalName || null;
+}
+
+async function applyTokenJson(tokenJson, hint = '') {
+  accessToken = tokenJson.access_token;
+  if (tokenJson.refresh_token) {
+    refreshToken = tokenJson.refresh_token;
+  }
+  const expiresIn = Math.max(120, Number(tokenJson.expires_in || 3600));
+  tokenExpiresAt = Date.now() + expiresIn * 1000 - REFRESH_MARGIN_MS;
+
+  try {
+    const email = await fetchMicrosoftEmail(accessToken);
+    if (email) cachedEmail = email;
+  } catch (err) {
+    if (!cachedEmail && hint) cachedEmail = hint;
+    else if (!cachedEmail) throw err;
   }
 
+  await persistOneDriveSession();
+  return cachedEmail;
+}
+
+async function refreshWithRefreshToken(clientId, hint = '') {
+  if (!refreshToken) throw new Error('NO_REFRESH_TOKEN');
+  const body = new URLSearchParams({
+    client_id: clientId,
+    grant_type: 'refresh_token',
+    refresh_token: refreshToken,
+    scope: MS_SCOPES
+  });
+
+  const res = await fetch(MS_TOKEN_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  });
+
+  if (!res.ok) {
+    const detail = await parseTokenError(res);
+    if (res.status === 400 || res.status === 401) {
+      refreshToken = null;
+      accessToken = null;
+      tokenExpiresAt = 0;
+      await kvDel(SESSION_KV_KEY).catch(() => {});
+    }
+    throw new Error(`OneDrive refresh failed (${res.status})${detail ? `: ${detail}` : ''}`);
+  }
+
+  const json = await res.json();
+  return await applyTokenJson(json, hint);
+}
+
+async function requestTokenInteractive(clientId, { forceSelectAccount = false, hint = '' } = {}) {
   const { verifier, challenge } = await generatePkcePair();
   const state = 'onedrive_' + Math.random().toString(36).slice(2);
   const redirectUri = getRedirectUri();
@@ -45,15 +170,23 @@ export async function connectOneDrive(clientId) {
     client_id: clientId,
     response_type: 'code',
     redirect_uri: redirectUri,
-    response_mode: 'query',
-    scope: 'Files.ReadWrite.AppFolder User.Read',
+    response_mode: 'fragment',
+    scope: MS_SCOPES,
     code_challenge: challenge,
     code_challenge_method: 'S256',
-    prompt: 'select_account',
     state
   });
+  if (forceSelectAccount) {
+    params.set('prompt', 'select_account');
+  } else if (hint) {
+    params.set('login_hint', hint);
+  } else {
+    params.set('prompt', 'select_account');
+  }
 
-  const codeResult = await openOAuthPopup(`${MS_AUTH_ENDPOINT}?${params.toString()}`, state);
+  // Use RFC 3986 %20 encoding (account.live.com/Consent/Update can reject '+' in scope)
+  const authUrl = `${MS_AUTH_ENDPOINT}?${params.toString().replace(/\+/g, '%20')}`;
+  const codeResult = await openOAuthPopup(authUrl, state);
   const code = codeResult.code;
   if (!code) throw new Error('Authorization code missing');
 
@@ -62,7 +195,8 @@ export async function connectOneDrive(clientId) {
     grant_type: 'authorization_code',
     code,
     redirect_uri: redirectUri,
-    code_verifier: verifier
+    code_verifier: verifier,
+    scope: MS_SCOPES
   });
 
   const tokenRes = await fetch(MS_TOKEN_ENDPOINT, {
@@ -72,39 +206,109 @@ export async function connectOneDrive(clientId) {
   });
 
   if (!tokenRes.ok) {
-    throw new Error(`OneDrive token exchange failed (${tokenRes.status})`);
+    const detail = await parseTokenError(tokenRes);
+    throw new Error(`OneDrive token exchange failed (${tokenRes.status})${detail ? `: ${detail}` : ''}`);
   }
-  const tokenJson = await tokenRes.json();
-  accessToken = tokenJson.access_token;
-  tokenExpiresAt = Date.now() + (Number(tokenJson.expires_in || 3600) - 60) * 1000;
 
-  const meRes = await fetch(GRAPH_ME, {
-    headers: { Authorization: `Bearer ${accessToken}` }
+  const tokenJson = await tokenRes.json();
+  return await applyTokenJson(tokenJson, hint);
+}
+
+/**
+ * Ensures a valid Microsoft Graph access token for OneDrive AppFolder,
+ * using persisted IndexedDB state, silent refresh_token exchange, and PKCE popup fallback when interactive.
+ */
+export async function ensureOneDriveToken(
+  clientId = APP_CONFIG.oneDriveClientId,
+  { interactive = false, forceSelectAccount = false, hintEmail = '' } = {}
+) {
+  if (clientId) lastClientId = clientId;
+  const effectiveClientId = String(clientId || lastClientId || APP_CONFIG.oneDriveClientId || '').trim();
+
+  if (!forceSelectAccount && accessToken && Date.now() < tokenExpiresAt) {
+    return { token: accessToken, email: cachedEmail, refreshed: false };
+  }
+
+  if (!effectiveClientId) throw new Error('Microsoft Azure App Client ID required');
+
+  if (tokenRefreshPromise) {
+    return await tokenRefreshPromise;
+  }
+
+  const hint = (hintEmail || cachedEmail || '').trim();
+
+  tokenRefreshPromise = (async () => {
+    if (!forceSelectAccount && refreshToken && navigator.onLine) {
+      try {
+        const email = await refreshWithRefreshToken(effectiveClientId, hint);
+        return { token: accessToken, email, refreshed: true };
+      } catch {
+        // Silent refresh_token failed; fall through to interactive popup if allowed
+      }
+    }
+
+    if (!interactive) {
+      return { token: null, email: cachedEmail, refreshed: false };
+    }
+
+    const email = await requestTokenInteractive(effectiveClientId, { forceSelectAccount, hint });
+    return { token: accessToken, email, refreshed: true };
+  })();
+
+  try {
+    return await tokenRefreshPromise;
+  } finally {
+    tokenRefreshPromise = null;
+  }
+}
+
+export async function connectOneDrive(clientId = APP_CONFIG.oneDriveClientId, options = {}) {
+  const { interactive = true, forceSelectAccount = !cachedEmail && !options.hintEmail, hintEmail = '' } = options;
+  const res = await ensureOneDriveToken(clientId, {
+    interactive,
+    forceSelectAccount,
+    hintEmail
   });
-  if (!meRes.ok) throw new Error('Failed to fetch Microsoft profile');
-  const me = await meRes.json();
-  cachedEmail = me.mail || me.userPrincipalName || null;
-  return cachedEmail;
+  if (!res.token) throw new Error('OneDrive not connected');
+  return res.email;
+}
+
+async function graphFetch(url, options = {}) {
+  const ensureRes = await ensureOneDriveToken(lastClientId, { interactive: true });
+  if (!ensureRes.token) throw new Error('OneDrive not connected');
+
+  const exec = (token) =>
+    fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+  let res = await exec(ensureRes.token);
+  if (res.status === 401 && lastClientId) {
+    accessToken = null;
+    tokenExpiresAt = 0;
+    const retried = await ensureOneDriveToken(lastClientId, { interactive: true });
+    if (retried.token) {
+      res = await exec(retried.token);
+    }
+  }
+  return res;
 }
 
 export async function readFromOneDrive() {
-  if (!getOneDriveSession().connected) throw new Error('OneDrive not connected');
-  const res = await fetch(GRAPH_APPROOT_FILE, {
-    headers: { Authorization: `Bearer ${accessToken}` }
-  });
+  const res = await graphFetch(GRAPH_APPROOT_FILE);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`OneDrive read failed (${res.status})`);
   return await res.json();
 }
 
 export async function writeToOneDrive(payload) {
-  if (!getOneDriveSession().connected) throw new Error('OneDrive not connected');
-  const res = await fetch(GRAPH_APPROOT_FILE, {
+  const res = await graphFetch(GRAPH_APPROOT_FILE, {
     method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json'
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload, null, 2)
   });
   if (!res.ok) throw new Error(`OneDrive write failed (${res.status})`);

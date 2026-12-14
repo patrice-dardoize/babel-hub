@@ -1649,7 +1649,7 @@ async function renderLogoutPane() {
 
 async function disconnectCurrentCloudDrive() {
   await disconnectStorageProvider(state.settings.provider);
-  if (state.settings.provider === 'googleDrive') {
+  if (state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive') {
     state.settings.verifiedEmail = null;
     await persistSettings();
   }
@@ -2323,7 +2323,8 @@ async function refreshSyncComparison() {
 
   try {
     let status = await getStorageStatus(state.settings, dict);
-    if (!status.ready && state.settings.provider === 'googleDrive' && (state.settings.verifiedEmail || state.settings.expectedEmail)) {
+    const isCloud = state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive';
+    if (!status.ready && isCloud && (state.settings.verifiedEmail || state.settings.expectedEmail)) {
       const remoteData = await loadRemoteData(state.settings);
       status = await getStorageStatus(state.settings, dict);
       state.syncRemoteReady = Boolean(status.ready);
@@ -3195,7 +3196,7 @@ function wireEvents() {
     if (!document.hidden && !state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
       applyWallpaper();
     }
-    if (!document.hidden && state.settings.provider === 'googleDrive') {
+    if (!document.hidden && (state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive')) {
       trySilentProviderRefresh(state.settings).then((ok) => {
         if (ok) updateStorageBadge();
       });
@@ -3416,7 +3417,7 @@ async function init() {
   wireEvents();
   renderAll();
 
-  if (state.settings.provider === 'googleDrive') {
+  if (state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive') {
     trySilentProviderRefresh(state.settings).then((ok) => {
       if (ok) updateStorageBadge();
     });
@@ -3438,9 +3439,9 @@ async function init() {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  // Automatic silent Google Drive token renewal before expiration
+  // Automatic silent Cloud Drive (Google Drive / OneDrive) token renewal before expiration
   setInterval(() => {
-    if (!document.hidden && state.settings.provider === 'googleDrive') {
+    if (!document.hidden && (state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive')) {
       trySilentProviderRefresh(state.settings).then((ok) => {
         if (ok) updateStorageBadge();
       });
