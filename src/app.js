@@ -2324,15 +2324,12 @@ async function refreshSyncComparison() {
   try {
     let status = await getStorageStatus(state.settings, dict);
     const isCloud = state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive';
-    if (!status.ready && isCloud && (state.settings.verifiedEmail || state.settings.expectedEmail)) {
-      const remoteData = await loadRemoteData(state.settings);
+    if (!status.ready && isCloud) {
+      await trySilentProviderRefresh(state.settings);
       status = await getStorageStatus(state.settings, dict);
-      state.syncRemoteReady = Boolean(status.ready);
-      state.syncRemoteData = status.ready ? remoteData : null;
-    } else {
-      state.syncRemoteReady = Boolean(status.ready);
-      state.syncRemoteData = status.ready ? await loadRemoteData(state.settings) : null;
     }
+    state.syncRemoteReady = Boolean(status.ready);
+    state.syncRemoteData = status.ready ? await loadRemoteData(state.settings) : null;
   } catch (err) {
     state.syncRemoteError = err.message;
     state.syncRemoteData = null;
