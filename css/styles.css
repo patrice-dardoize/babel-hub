@@ -1065,6 +1065,7 @@ label.glass-btn {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 2px;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -1115,7 +1116,7 @@ label.glass-btn {
 
 .nav-footer-group {
   margin-top: auto;
-  padding-top: 8px;
+  padding: 8px 2px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.16);
   display: flex;
   flex-direction: column;
@@ -1196,7 +1197,7 @@ label.glass-btn {
 .nav-collapse-btn:focus-visible {
   outline: none;
   border-color: var(--accent-border);
-  box-shadow: 0 0 0 1px var(--accent-ring);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
   background: var(--accent-soft);
 }
 
@@ -1204,6 +1205,7 @@ label.glass-btn {
 :root[data-theme="light"] .nav-section-toggle:focus-visible,
 :root[data-theme="light"] .nav-collapse-btn:focus-visible {
   border-color: var(--accent-border-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
   background: var(--accent-soft-light);
 }
 
@@ -1212,7 +1214,7 @@ label.glass-btn {
   .nav-section-toggle:hover,
   .nav-collapse-btn:hover {
     border-color: var(--accent-border);
-    box-shadow: 0 0 0 1px var(--accent-ring);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
     background: var(--accent-soft);
     color: var(--accent-text-dark);
   }
@@ -1221,6 +1223,7 @@ label.glass-btn {
   :root[data-theme="light"] .nav-section-toggle:hover,
   :root[data-theme="light"] .nav-collapse-btn:hover {
     border-color: var(--accent-border-light);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
     background: var(--accent-soft-light);
     color: var(--accent-text-light);
   }
@@ -2467,7 +2470,7 @@ label.glass-btn {
   .settings-nav-btn-logout:hover {
     background: var(--accent-soft);
     border-color: var(--accent-border);
-    box-shadow: 0 0 0 1px var(--accent-ring);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
     color: var(--accent-text-dark);
   }
 }
@@ -2490,7 +2493,7 @@ label.glass-btn {
   :root[data-theme="light"] .settings-nav-btn-logout:hover {
     background: var(--accent-soft-light);
     border-color: var(--accent-border-light);
-    box-shadow: 0 0 0 1px var(--accent-ring);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
     color: var(--accent-text-light);
   }
 }
