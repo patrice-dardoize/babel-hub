@@ -1051,19 +1051,19 @@ label.glass-btn {
   font-size: 9.5px;
   font-weight: 800;
   line-height: 1;
-  background: rgba(30, 41, 59, 0.92);
-  color: #f8fafc;
-  border: 1.5px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.34);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), #0f172a;
+  color: var(--accent-text-dark);
+  border: 1.5px solid var(--accent-border);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.55), 0 1px 4px rgba(0, 0, 0, 0.36);
   pointer-events: none;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 :root[data-theme="light"] .nav-menu-badge {
-  background: #e2e8f0;
-  color: #0f172a;
-  border-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), #ffffff;
+  color: var(--accent-text-light);
+  border-color: var(--accent-border-light);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.92), 0 1px 3px rgba(15, 23, 42, 0.24);
 }
 
 .nav-menu-badge.is-open,
@@ -1071,6 +1071,7 @@ label.glass-btn {
   background: var(--accent-hex);
   color: #ffffff;
   border-color: #ffffff;
+  box-shadow: 0 0 0 1.5px var(--accent-ring), 0 1px 4px rgba(0, 0, 0, 0.34);
 }
 
 /* Rightmost Titlebar Account / Browser / Device Sync Avatar */
