@@ -393,7 +393,6 @@ input[type="radio"] {
   color: var(--accent-text-light);
 }
 
-:root[data-theme="light"] .nav-header-row,
 :root[data-theme="light"] .nav-footer-group,
 :root[data-theme="light"] .nav-collapsed-sep {
   border-color: rgba(15, 23, 42, 0.14);
@@ -1306,37 +1305,6 @@ label.glass-btn {
   flex-shrink: 0;
 }
 
-.nav-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: 2px 6px 8px;
-  margin-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-  flex-shrink: 0;
-}
-
-.left-nav-menu.collapsed .nav-header-row {
-  justify-content: center;
-  padding: 2px 0 8px;
-}
-
-.nav-collapse-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
-}
-
 .nav-item-btn {
   width: 100%;
   display: flex;
@@ -1367,8 +1335,7 @@ label.glass-btn {
 }
 
 .nav-item-btn:focus-visible,
-.nav-section-toggle:focus-visible,
-.nav-collapse-btn:focus-visible {
+.nav-section-toggle:focus-visible {
   outline: none;
   border-color: var(--accent-border);
   box-shadow: inset 0 0 0 1px var(--accent-ring);
@@ -1376,8 +1343,7 @@ label.glass-btn {
 }
 
 :root[data-theme="light"] .nav-item-btn:focus-visible,
-:root[data-theme="light"] .nav-section-toggle:focus-visible,
-:root[data-theme="light"] .nav-collapse-btn:focus-visible {
+:root[data-theme="light"] .nav-section-toggle:focus-visible {
   border-color: var(--accent-border-light);
   box-shadow: inset 0 0 0 1px var(--accent-ring);
   background: var(--accent-soft-light);
@@ -1385,8 +1351,7 @@ label.glass-btn {
 
 @media (hover: hover) and (pointer: fine) {
   .nav-item-btn:hover,
-  .nav-section-toggle:hover,
-  .nav-collapse-btn:hover {
+  .nav-section-toggle:hover {
     border-color: var(--accent-border);
     box-shadow: inset 0 0 0 1px var(--accent-ring);
     background: var(--accent-soft);
@@ -1394,8 +1359,7 @@ label.glass-btn {
   }
 
   :root[data-theme="light"] .nav-item-btn:hover,
-  :root[data-theme="light"] .nav-section-toggle:hover,
-  :root[data-theme="light"] .nav-collapse-btn:hover {
+  :root[data-theme="light"] .nav-section-toggle:hover {
     border-color: var(--accent-border-light);
     box-shadow: inset 0 0 0 1px var(--accent-ring);
     background: var(--accent-soft-light);
@@ -3956,10 +3920,6 @@ label.glass-btn {
 
   .left-nav-menu.mobile-open {
     display: flex;
-  }
-
-  .left-nav-menu #nav-header-row {
-    display: none;
   }
 
   .mobile-only-btn {

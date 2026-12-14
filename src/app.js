@@ -675,13 +675,6 @@ function renderLeftNavMenu() {
     if (bTitle) bTitle.textContent = meta.label;
   }
 
-  const colBtn = $('btn-nav-collapse');
-  if (colBtn) {
-    colBtn.textContent = isCollapsed ? '»' : '«';
-    colBtn.title = isCollapsed ? dict.navExpand : dict.navCollapse;
-    colBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
-  }
-
   const recentCount = getRecentLinks().length;
   const pinnedCount = (state.data?.links || []).filter((l) => l.pinned).length;
   const totalCount = state.data?.links?.length || 0;
@@ -2597,7 +2590,6 @@ function wireEvents() {
 
   // Left vertical navigation menu
   $('btn-nav-menu').addEventListener('click', toggleNavMenu);
-  $('btn-nav-collapse').addEventListener('click', toggleNavMenu);
   $('mobile-nav-backdrop').addEventListener('click', closeMobileNav);
   $('left-nav-menu').addEventListener('click', async (e) => {
     const groupBtn = e.target.closest('[data-toggle-nav-group]');
