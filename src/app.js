@@ -491,7 +491,6 @@ function applyTranslations() {
   document.documentElement.lang = resolved;
 
   $('brand-title').textContent = dict.appName;
-  $('lbl-nav-title').textContent = dict.navTitle;
   $('lbl-categories').textContent = dict.categories;
   $('lbl-drop-root').textContent = dict.categoryDropRootHint;
   $('lbl-lang-badge').textContent =
@@ -676,7 +675,6 @@ function renderLeftNavMenu() {
     if (bTitle) bTitle.textContent = meta.label;
   }
 
-  $('lbl-nav-title').classList.toggle('hidden', isCollapsed);
   const colBtn = $('btn-nav-collapse');
   if (colBtn) {
     colBtn.textContent = isCollapsed ? '»' : '«';
@@ -733,6 +731,7 @@ function renderLeftNavMenu() {
         <div class="nav-section-items">
           ${navItems.map((it) => renderBtn(it)).join('')}
         </div>
+        <div class="nav-sections-spacer" aria-hidden="true"></div>
         <div class="nav-collapsed-sep" aria-hidden="true"></div>
         <div class="nav-section-items">
           ${settingsItems.map((it) => renderBtn(it)).join('')}
@@ -741,6 +740,7 @@ function renderLeftNavMenu() {
     } else {
       sectionsWrap.innerHTML = `
         ${renderSection('nav', dict.navTitle, navItems, Boolean(state.settings.navGroupCollapsed))}
+        <div class="nav-sections-spacer" aria-hidden="true"></div>
         ${renderSection('settings', dict.settingsTitle, settingsItems, Boolean(state.settings.settingsGroupCollapsed))}
       `;
     }

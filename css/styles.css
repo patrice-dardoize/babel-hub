@@ -1291,6 +1291,11 @@ label.glass-btn {
   margin: 4px 6px;
 }
 
+.nav-sections-spacer {
+  flex: 1 1 auto;
+  min-height: 4px;
+}
+
 .nav-footer-group {
   margin-top: auto;
   padding: 8px 2px 0;
@@ -1304,7 +1309,7 @@ label.glass-btn {
 .nav-header-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 6px;
   padding: 2px 6px 8px;
   margin-bottom: 6px;
@@ -1315,14 +1320,6 @@ label.glass-btn {
 .left-nav-menu.collapsed .nav-header-row {
   justify-content: center;
   padding: 2px 0 8px;
-}
-
-.nav-title {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
 }
 
 .nav-collapse-btn {

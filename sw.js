@@ -1,4 +1,4 @@
-const CACHE_NAME = 'babel-hub-v66';
+const CACHE_NAME = 'babel-hub-v67';
 const APP_SHELL = [
   './',
   './index.html',
