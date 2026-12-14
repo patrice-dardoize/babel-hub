@@ -501,7 +501,8 @@ function applyTranslations() {
   $('btn-clear-search').title = dict.clearSearch;
   $('btn-mobile-search-close').title = dict.clearSearch;
   $('btn-mobile-search').title = dict.searchPlaceholder;
-  $('btn-mobile-add-link').title = dict.addLink;
+  $('fab-mobile-add-link').title = dict.addLink;
+  $('fab-mobile-add-link').setAttribute('aria-label', dict.addLink);
   $('lbl-view-tiles').textContent = dict.viewTiles;
   $('lbl-view-list').textContent = dict.viewList;
   $('lbl-view-compact').textContent = dict.viewCompact;
@@ -1926,6 +1927,7 @@ function updateMainViewVisibility() {
   $('sync-view').classList.toggle('hidden', !state.syncOpen);
   $('workspace-main').classList.toggle('no-cat-sidebar', !showWinCats);
   $('main-links-view').classList.toggle('hidden', !isLinks || showCatPicker);
+  $('fab-mobile-add-link')?.classList.toggle('hidden', !isPhone || state.syncOpen || !isLinks || showCatPicker || state.mobileNavOpen);
   $('mobile-cat-picker-view').classList.toggle('hidden', !showCatPicker);
   $('main-settings-view').classList.toggle('hidden', isLinks);
   $('sync-back-bar').classList.toggle('hidden', !state.settingsReturnToSync);
@@ -3247,7 +3249,7 @@ function wireEvents() {
 
   // Add / Edit link modal
   $('btn-add-link').addEventListener('click', () => openLinkModal(null));
-  $('btn-mobile-add-link').addEventListener('click', () => openLinkModal(null));
+  $('fab-mobile-add-link').addEventListener('click', () => openLinkModal(null));
   $('btn-close-link-modal').addEventListener('click', closeLinkModal);
   $('btn-cancel-link').addEventListener('click', closeLinkModal);
   $('btn-fetch-preview').addEventListener('click', handleFetchPreview);

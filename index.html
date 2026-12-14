@@ -76,8 +76,6 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </button>
 
-          <button id="btn-mobile-add-link" class="icon-btn mobile-only-btn mobile-add-icon-btn" type="button" title="Ajouter">+</button>
-
           <button id="btn-sync-avatar" class="sync-avatar-btn" type="button" title="Synchroniser">
             <span id="sync-avatar-media" class="sync-avatar-media"></span>
             <span id="sync-avatar-badge" class="sync-avatar-badge is-danger" aria-hidden="true"></span>
@@ -194,6 +192,14 @@
 
               <!-- Links Container -->
               <section id="links-container" class="links-grid-tiles"></section>
+
+              <!-- Floating Add Link Button (Phone <= 820px on links screens only, viewport-fixed) -->
+              <button id="fab-mobile-add-link" class="fab-mobile-add hidden" type="button" title="Ajouter un lien" aria-label="Ajouter un lien">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"/>
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </button>
             </div>
 
             <!-- View A2: Mobile Full-Screen Categories Picker (Phone <= 820px) -->
