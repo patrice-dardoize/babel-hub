@@ -156,7 +156,8 @@ const state = {
   installTarget: 'windows',
   navHistory: []
 };
-let historyGuardActive = false;
+const historyTokens = [];
+let historySeq = 0;
 let ignoringPopCount = 0;
 
 const isLinksSection = (sec = state.activeSection) => LINKS_SECTIONS.includes(sec);
@@ -836,7 +837,6 @@ function renderAll() {
     renderSettingsView();
   }
   updateStorageBadge();
-  syncHistoryGuard();
 }
 
 async function openLink(id) {
@@ -923,26 +923,26 @@ function openLinkModal(linkId = null) {
 
   renderLinkCategoryDropdown();
   $('link-modal').classList.remove('hidden');
-  syncHistoryGuard();
+  pushBrowserToken('modal:link');
   $('inp-link-name').focus();
 }
 
-function closeLinkModal() {
+function closeLinkModal(opts = {}) {
   state.editingLinkId = null;
   if (state.openDropdown === 'linkCat') state.openDropdown = null;
   $('link-modal').classList.add('hidden');
-  syncHistoryGuard();
+  if (!opts.fromPopstate) popBrowserToken('modal:link');
 }
 
 function openSecuritySetupModal() {
   $('security-setup-modal').classList.remove('hidden');
-  syncHistoryGuard();
+  pushBrowserToken('modal:sec');
   $('btn-sec-modal-go').focus();
 }
 
-function closeSecuritySetupModal() {
+function closeSecuritySetupModal(opts = {}) {
   $('security-setup-modal').classList.add('hidden');
-  syncHistoryGuard();
+  if (!opts.fromPopstate) popBrowserToken('modal:sec');
 }
 
 function getInstallAppUrl() {
@@ -1170,14 +1170,14 @@ function openDeleteCatModal(catPath) {
   state.openDropdown = null;
   renderDeleteCatModal();
   $('delete-cat-modal').classList.remove('hidden');
-  syncHistoryGuard();
+  pushBrowserToken('modal:delCat');
 }
 
-function closeDeleteCatModal() {
+function closeDeleteCatModal(opts = {}) {
   state.delCatPath = null;
   if (state.openDropdown === 'delCatTarget') state.openDropdown = null;
   $('delete-cat-modal').classList.add('hidden');
-  syncHistoryGuard();
+  if (!opts.fromPopstate) popBrowserToken('modal:delCat');
 }
 
 async function confirmDeleteCategory() {
@@ -1773,6 +1773,46 @@ function initInstallTarget() {
   }
 }
 
+function pushBrowserToken(kind) {
+  const id = ++historySeq;
+  historyTokens.push({ id, kind });
+  if (historyTokens.length > 40) historyTokens.shift();
+  try {
+    history.pushState({ glasslinksToken: id, kind }, '');
+  } catch {
+    // Ignore restricted history contexts
+  }
+}
+
+function consumeMobileNavAsNavToken() {
+  const top = historyTokens[historyTokens.length - 1];
+  if (top && top.kind === 'mobileNav') {
+    top.kind = 'nav';
+    try {
+      history.replaceState({ glasslinksToken: top.id, kind: 'nav' }, '');
+    } catch {
+      // Ignore restricted history contexts
+    }
+    return true;
+  }
+  return false;
+}
+
+function popBrowserToken(expectedKind) {
+  const top = historyTokens[historyTokens.length - 1];
+  if (!top || (expectedKind && top.kind !== expectedKind)) return false;
+  historyTokens.pop();
+  try {
+    if (history.state?.glasslinksToken === top.id) {
+      ignoringPopCount += 1;
+      history.back();
+    }
+  } catch {
+    // Ignore restricted history contexts
+  }
+  return true;
+}
+
 function getViewSnapshot() {
   return {
     section: state.activeSection,
@@ -1793,53 +1833,15 @@ function snapshotsMatch(a, b) {
   );
 }
 
-function pushNavHistory(snap = getViewSnapshot()) {
+function pushNavHistory(snap = getViewSnapshot(), tokenKind = 'nav') {
   const last = state.navHistory[state.navHistory.length - 1];
-  if (snapshotsMatch(last, snap)) return;
+  if (snapshotsMatch(last, snap)) return false;
   state.navHistory.push(snap);
   if (state.navHistory.length > 25) state.navHistory.shift();
-}
-
-function hasOpenTransientUi() {
-  return Boolean(
-    state.openDropdown ||
-      !$('delete-cat-modal').classList.contains('hidden') ||
-      !$('security-setup-modal').classList.contains('hidden') ||
-      !$('link-modal').classList.contains('hidden') ||
-      !$('new-cat-form').classList.contains('hidden') ||
-      !$('mobile-new-cat-form').classList.contains('hidden') ||
-      (isPhoneViewport() && state.mobileNavOpen) ||
-      (isPhoneViewport() && state.mobileSearchOpen)
-  );
-}
-
-function canGoBack() {
-  if (state.locked) return false;
-  if (hasOpenTransientUi()) return true;
-  if (state.navHistory.length > 0) return true;
-  return (
-    state.syncOpen ||
-    (isPhoneViewport() && state.mobileCatPickerOpen) ||
-    state.activeSection !== 'recent'
-  );
-}
-
-function syncHistoryGuard() {
-  try {
-    const shouldGuard = canGoBack();
-    if (shouldGuard && !historyGuardActive) {
-      history.pushState({ glasslinksGuard: true }, '');
-      historyGuardActive = true;
-    } else if (!shouldGuard && historyGuardActive) {
-      historyGuardActive = false;
-      if (history.state?.glasslinksGuard) {
-        ignoringPopCount += 1;
-        history.back();
-      }
-    }
-  } catch {
-    // Ignore restricted history contexts
+  if (!consumeMobileNavAsNavToken()) {
+    pushBrowserToken(tokenKind);
   }
+  return true;
 }
 
 async function restoreViewSnapshot(snap) {
@@ -1862,67 +1864,65 @@ async function restoreViewSnapshot(snap) {
   renderAll();
 }
 
-function handleBackAction() {
+function handleBackAction(opts = {}) {
+  const fromPopstate = Boolean(opts.fromPopstate);
   if (state.openDropdown) {
     state.openDropdown = null;
     if (isSettingsSection()) renderSettingsDropdowns();
     renderLinkCategoryDropdown();
     if (state.delCatPath) renderDeleteCatModal();
-    syncHistoryGuard();
-    return true;
+    if (!fromPopstate) return true;
   }
   if (!$('delete-cat-modal').classList.contains('hidden')) {
-    closeDeleteCatModal();
+    closeDeleteCatModal({ fromPopstate });
     return true;
   }
   if (!$('security-setup-modal').classList.contains('hidden')) {
-    closeSecuritySetupModal();
+    closeSecuritySetupModal({ fromPopstate });
     return true;
   }
   if (!$('link-modal').classList.contains('hidden')) {
-    closeLinkModal();
+    closeLinkModal({ fromPopstate });
     return true;
   }
   if (state.locked) {
-    syncHistoryGuard();
     return false;
   }
   if (!$('mobile-new-cat-form').classList.contains('hidden')) {
     $('mobile-new-cat-form').classList.add('hidden');
-    syncHistoryGuard();
     return true;
   }
   if (!$('new-cat-form').classList.contains('hidden')) {
     $('new-cat-form').classList.add('hidden');
-    syncHistoryGuard();
     return true;
   }
   if (isPhoneViewport() && state.mobileNavOpen) {
-    closeMobileNav();
+    closeMobileNav({ fromPopstate });
     return true;
   }
   if (isPhoneViewport() && state.mobileSearchOpen) {
-    closeMobileSearch();
+    closeMobileSearch({ fromPopstate });
     return true;
   }
   if (state.navHistory.length > 0) {
     const prev = state.navHistory.pop();
+    if (!fromPopstate) popBrowserToken('nav');
     restoreViewSnapshot(prev);
     return true;
   }
   if (state.syncOpen) {
-    closeSyncView();
+    closeSyncView(true, { fromPopstate });
     return true;
   }
   if (isPhoneViewport() && state.mobileCatPickerOpen) {
-    closeMobileCatPicker();
+    closeMobileCatPicker({ fromPopstate });
     return true;
   }
   if (state.activeSection !== 'recent') {
+    if (!fromPopstate) popBrowserToken('nav');
     navigateSection('recent', { fromHistory: true });
     return true;
   }
-  syncHistoryGuard();
   return false;
 }
 
@@ -1973,9 +1973,11 @@ function navigateSection(section, opts = {}) {
 
 async function toggleNavMenu() {
   if (isPhoneViewport()) {
-    state.mobileNavOpen = !state.mobileNavOpen;
+    const next = !state.mobileNavOpen;
+    state.mobileNavOpen = next;
     renderLeftNavMenu();
-    syncHistoryGuard();
+    if (next) pushBrowserToken('mobileNav');
+    else popBrowserToken('mobileNav');
   } else {
     state.settings.navCollapsed = !state.settings.navCollapsed;
     renderLeftNavMenu();
@@ -1983,10 +1985,10 @@ async function toggleNavMenu() {
   }
 }
 
-function closeMobileNav() {
+function closeMobileNav(opts = {}) {
   state.mobileNavOpen = false;
   renderLeftNavMenu();
-  syncHistoryGuard();
+  if (!opts.fromPopstate) popBrowserToken('mobileNav');
 }
 
 function openMobileCatPicker() {
@@ -1995,18 +1997,18 @@ function openMobileCatPicker() {
   }
   state.activeSection = 'categories';
   state.mobileCatPickerOpen = true;
-  if (state.syncOpen) closeSyncView(false);
+  if (state.syncOpen) closeSyncView(false, { fromPopstate: true });
   renderAll();
 }
 
-function closeMobileCatPicker() {
+function closeMobileCatPicker(opts = {}) {
   const top = state.navHistory[state.navHistory.length - 1];
   if (top && top.section === 'categories' && !top.mobileCatPickerOpen) {
     state.navHistory.pop();
+    if (!opts.fromPopstate) popBrowserToken('nav');
   }
   state.mobileCatPickerOpen = false;
   updateMainViewVisibility();
-  syncHistoryGuard();
 }
 
 function openMobileSearch() {
@@ -2014,22 +2016,23 @@ function openMobileSearch() {
     pushNavHistory(getViewSnapshot());
     state.activeSection = 'all';
   }
+  const wasOpen = state.mobileSearchOpen;
   state.mobileSearchOpen = true;
   state.mobileCatPickerOpen = false;
   state.mobileNavOpen = false;
-  if (state.syncOpen) closeSyncView(false);
+  if (state.syncOpen) closeSyncView(false, { fromPopstate: true });
   renderLeftNavMenu();
   updateMainViewVisibility();
   renderLinks();
-  syncHistoryGuard();
+  if (!wasOpen) pushBrowserToken('mobileSearch');
   $('mobile-search-input').focus();
 }
 
-function closeMobileSearch() {
+function closeMobileSearch(opts = {}) {
   state.mobileSearchOpen = false;
   $('mobile-search-input').value = '';
   renderLinks();
-  syncHistoryGuard();
+  if (!opts.fromPopstate) popBrowserToken('mobileSearch');
 }
 
 function requestLockApp() {
@@ -2284,16 +2287,16 @@ async function openSyncView(opts = {}) {
   state.openDropdown = null;
   renderLeftNavMenu();
   updateMainViewVisibility();
-  syncHistoryGuard();
   $('btn-sync').classList.add('active');
   $('btn-mobile-search').classList.remove('active');
   await refreshSyncComparison();
 }
 
-function closeSyncView(shouldRender = true) {
+function closeSyncView(shouldRender = true, opts = {}) {
   const top = state.navHistory[state.navHistory.length - 1];
   if (top && !top.syncOpen && top.section === state.activeSection) {
     state.navHistory.pop();
+    if (!opts.fromPopstate) popBrowserToken('nav');
   }
   state.syncOpen = false;
   $('btn-sync').classList.remove('active');
@@ -2302,7 +2305,6 @@ function closeSyncView(shouldRender = true) {
     updateMainViewVisibility();
     renderLinks();
   }
-  syncHistoryGuard();
 }
 
 function showLockScreen() {
@@ -2436,7 +2438,6 @@ function wireEvents() {
       if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
       if (state.delCatPath) renderDeleteCatModal();
-      syncHistoryGuard();
       return;
     }
     if (ddPick) {
@@ -2460,7 +2461,6 @@ function wireEvents() {
         state.delCatTarget = val;
         renderDeleteCatModal();
       }
-      syncHistoryGuard();
       return;
     }
 
@@ -2525,7 +2525,6 @@ function wireEvents() {
       if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
       if (state.delCatPath) renderDeleteCatModal();
-      syncHistoryGuard();
     }
 
     const toggleBtn = e.target.closest('[data-toggle-cat]');
@@ -2609,7 +2608,6 @@ function wireEvents() {
       state.activeSection = 'categories';
       renderCategories();
       renderLinks();
-      syncHistoryGuard();
       return;
     }
     if (mobileCatRow) {
@@ -2620,7 +2618,6 @@ function wireEvents() {
       updateMainViewVisibility();
       renderCategories();
       renderLinks();
-      syncHistoryGuard();
       return;
     }
     if (pinLinkBtn) {
@@ -2998,19 +2995,16 @@ function wireEvents() {
       $('inp-new-cat').value = '';
       $('inp-new-cat').focus();
     }
-    syncHistoryGuard();
   });
   $('btn-save-cat').addEventListener('click', async () => {
     await addCategory($('inp-new-cat').value);
     $('new-cat-form').classList.add('hidden');
-    syncHistoryGuard();
   });
   $('inp-new-cat').addEventListener('keydown', async (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       await addCategory($('inp-new-cat').value);
       $('new-cat-form').classList.add('hidden');
-      syncHistoryGuard();
     }
   });
   $('mobile-cat-trigger').addEventListener('click', openMobileCatPicker);
@@ -3021,7 +3015,6 @@ function wireEvents() {
       $('inp-mobile-new-cat').value = '';
       $('inp-mobile-new-cat').focus();
     }
-    syncHistoryGuard();
   });
   const saveMobileNewCat = async () => {
     const val = $('inp-mobile-new-cat').value.trim();
@@ -3285,12 +3278,12 @@ function wireEvents() {
     }
   });
   window.addEventListener('popstate', () => {
-    historyGuardActive = false;
     if (ignoringPopCount > 0) {
       ignoringPopCount -= 1;
       return;
     }
-    handleBackAction();
+    historyTokens.pop();
+    handleBackAction({ fromPopstate: true });
   });
 
   // PWA install prompt & Integrated Install screen (Windows / Android QR)
