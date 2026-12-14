@@ -57,6 +57,8 @@ export const DEFAULT_SETTINGS = {
   viewMode: 'tiles',
   sidebarWidth: 270,
   navCollapsed: false,
+  navGroupCollapsed: false,
+  settingsGroupCollapsed: false,
   autoFetchPreview: true,
   provider: 'browser',
   expectedEmail: '',

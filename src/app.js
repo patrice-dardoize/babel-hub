@@ -383,7 +383,6 @@ function applyTranslations() {
   document.documentElement.lang = resolved;
 
   $('brand-title').textContent = dict.appName;
-  $('btn-nav-menu').title = dict.navToggleMenu;
   $('lbl-nav-title').textContent = dict.navTitle;
   $('lbl-categories').textContent = dict.categories;
   $('lbl-drop-root').textContent = dict.categoryDropRootHint;
@@ -511,22 +510,72 @@ function getRecentLinks() {
     .slice(0, RECENT_LIMIT);
 }
 
+const SYNC_NAV_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>`;
+
+function getMobileBannerMeta(dict) {
+  if (state.syncOpen) {
+    return { label: dict.syncViewTitle, icon: SYNC_NAV_ICON };
+  }
+  const map = {
+    recent: { label: dict.navRecentLabel, icon: NAV_ICONS.recent },
+    pinned: { label: dict.pinnedCategory, icon: NAV_ICONS.pinned },
+    all: { label: dict.allCategories, icon: NAV_ICONS.all },
+    categories: { label: dict.categories, icon: NAV_ICONS.categories },
+    general: { label: dict.sideGeneral, icon: NAV_ICONS.general },
+    storage: { label: dict.sideStorage, icon: NAV_ICONS.storage },
+    transfer: { label: dict.sideTransfer, icon: NAV_ICONS.transfer },
+    security: { label: dict.sideSecurity, icon: NAV_ICONS.security },
+    install: { label: dict.installApp, icon: NAV_ICONS.install },
+    about: { label: dict.sideAbout, icon: NAV_ICONS.about },
+    logout: { label: dict.sideLogout, icon: NAV_ICONS.logout }
+  };
+  return map[state.activeSection] || map.recent;
+}
+
 function renderLeftNavMenu() {
   const dict = t();
   const isPhone = isPhoneViewport();
   const isCollapsed = !isPhone && Boolean(state.settings.navCollapsed);
+  const isMenuOpen = isPhone ? Boolean(state.mobileNavOpen) : !isCollapsed;
   const nav = $('left-nav-menu');
   const backdrop = $('mobile-nav-backdrop');
   if (!nav || !backdrop) return;
 
   nav.classList.toggle('collapsed', isCollapsed);
   nav.classList.toggle('mobile-open', isPhone && state.mobileNavOpen);
-  backdrop.classList.toggle('hidden', !(isPhone && state.mobileNavOpen));
+  backdrop.classList.add('hidden');
+  $('app-body')?.classList.toggle('mobile-menu-open', isPhone && state.mobileNavOpen);
+
+  const menuBtn = $('btn-nav-menu');
+  const menuBadge = $('nav-menu-badge');
+  if (menuBtn) {
+    menuBtn.setAttribute('aria-expanded', isMenuOpen ? 'true' : 'false');
+    menuBtn.title = isPhone
+      ? (isMenuOpen ? dict.navCloseMenu : dict.navOpenMenu)
+      : (isMenuOpen ? dict.navCollapse : dict.navExpand);
+  }
+  if (menuBadge) {
+    menuBadge.textContent = isMenuOpen ? (isPhone ? '✕' : '‹') : '☰';
+    menuBadge.classList.toggle('is-open', isMenuOpen);
+  }
+
+  const mobileBanner = $('mobile-screen-banner');
+  if (mobileBanner) {
+    mobileBanner.classList.toggle('hidden', !isPhone || state.mobileNavOpen);
+    const meta = getMobileBannerMeta(dict);
+    const bIcon = $('mobile-screen-banner-icon');
+    const bTitle = $('mobile-screen-banner-title');
+    if (bIcon) bIcon.innerHTML = meta.icon;
+    if (bTitle) bTitle.textContent = meta.label;
+  }
 
   $('lbl-nav-title').classList.toggle('hidden', isCollapsed);
   const colBtn = $('btn-nav-collapse');
-  colBtn.textContent = isPhone ? '✕' : isCollapsed ? '»' : '«';
-  colBtn.title = isPhone ? dict.securityModalCloseBtn : isCollapsed ? dict.navExpand : dict.navCollapse;
+  if (colBtn) {
+    colBtn.textContent = isCollapsed ? '»' : '«';
+    colBtn.title = isCollapsed ? dict.navExpand : dict.navCollapse;
+    colBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+  }
 
   const recentCount = getRecentLinks().length;
   const pinnedCount = (state.data?.links || []).filter((l) => l.pinned).length;
@@ -537,21 +586,21 @@ function renderLeftNavMenu() {
     const active = !state.syncOpen && state.activeSection === item.id;
     return `
       <button type="button" class="nav-item-btn ${active ? 'active' : ''} ${extraClass}" data-nav-section="${item.id}" title="${escapeHtml(item.label)}">
-        ${item.icon}
+        <span class="nav-item-icon">${item.icon}</span>
         ${isCollapsed ? '' : `<span class="nav-item-label">${escapeHtml(item.label)}</span>`}
         ${!isCollapsed && typeof item.badge === 'number' ? `<span class="nav-item-badge">${item.badge}</span>` : ''}
       </button>
     `;
   };
 
-  const topItems = [
-    { id: 'recent', label: dict.recentCategory, icon: NAV_ICONS.recent, badge: recentCount },
+  const navItems = [
+    { id: 'recent', label: dict.navRecentLabel, icon: NAV_ICONS.recent, badge: recentCount },
     { id: 'pinned', label: dict.pinnedCategory, icon: NAV_ICONS.pinned, badge: pinnedCount },
     { id: 'all', label: dict.allCategories, icon: NAV_ICONS.all, badge: totalCount },
     { id: 'categories', label: dict.categories, icon: NAV_ICONS.categories, badge: catCount }
   ];
 
-  const bottomItems = [
+  const settingsItems = [
     { id: 'general', label: dict.sideGeneral, icon: NAV_ICONS.general },
     { id: 'storage', label: dict.sideStorage, icon: NAV_ICONS.storage },
     { id: 'transfer', label: dict.sideTransfer, icon: NAV_ICONS.transfer },
@@ -560,12 +609,40 @@ function renderLeftNavMenu() {
     { id: 'about', label: dict.sideAbout, icon: NAV_ICONS.about }
   ];
 
-  $('nav-top-items').innerHTML = topItems.map((it) => renderBtn(it)).join('');
-  $('nav-bottom-items').innerHTML = `
-    ${bottomItems.map((it) => renderBtn(it)).join('')}
-    <div class="settings-nav-sep" aria-hidden="true"></div>
-    ${renderBtn({ id: 'logout', label: dict.sideLogout, icon: NAV_ICONS.logout }, 'settings-nav-btn-logout')}
+  const renderSection = (groupKey, title, items, collapsedFlag) => `
+    <div class="nav-section-group" data-nav-group="${groupKey}">
+      <button type="button" class="nav-section-toggle" data-toggle-nav-group="${groupKey}" aria-expanded="${!collapsedFlag}" title="${escapeHtml(dict.navToggleSection)}">
+        <span>${escapeHtml(title)}</span>
+        <span class="nav-section-chev" aria-hidden="true">${collapsedFlag ? '▸' : '▾'}</span>
+      </button>
+      ${collapsedFlag ? '' : `<div class="nav-section-items">${items.map((it) => renderBtn(it)).join('')}</div>`}
+    </div>
   `;
+
+  const sectionsWrap = $('nav-sections-wrap');
+  if (sectionsWrap) {
+    if (isCollapsed) {
+      sectionsWrap.innerHTML = `
+        <div class="nav-section-items">
+          ${navItems.map((it) => renderBtn(it)).join('')}
+        </div>
+        <div class="nav-collapsed-sep" aria-hidden="true"></div>
+        <div class="nav-section-items">
+          ${settingsItems.map((it) => renderBtn(it)).join('')}
+        </div>
+      `;
+    } else {
+      sectionsWrap.innerHTML = `
+        ${renderSection('nav', dict.navTitle, navItems, Boolean(state.settings.navGroupCollapsed))}
+        ${renderSection('settings', dict.settingsTitle, settingsItems, Boolean(state.settings.settingsGroupCollapsed))}
+      `;
+    }
+  }
+
+  $('nav-bottom-items').innerHTML = renderBtn(
+    { id: 'logout', label: dict.sideLogout, icon: NAV_ICONS.logout },
+    'settings-nav-btn-logout'
+  );
 }
 
 function renderCategories() {
@@ -667,22 +744,6 @@ function renderLinks() {
   const isCatsView = state.activeSection === 'categories';
   const recentLinks = getRecentLinks();
   const pinnedLinks = state.data.links.filter((l) => l.pinned);
-  $('mobile-section-pill').classList.toggle(
-    'hidden',
-    !isPhone || state.mobileSearchOpen || isCatsView || !isLinksSection()
-  );
-  $('lbl-mobile-section-name').textContent =
-    state.activeSection === 'recent'
-      ? dict.recentCategory
-      : state.activeSection === 'pinned'
-      ? dict.pinnedCategory
-      : dict.allCategories;
-  $('lbl-mobile-section-count').textContent =
-    state.activeSection === 'recent'
-      ? recentLinks.length
-      : state.activeSection === 'pinned'
-      ? pinnedLinks.length
-      : state.data.links.length;
 
   $('mobile-cat-trigger').classList.toggle('hidden', !isPhone || state.mobileSearchOpen || !isCatsView);
   $('mobile-search-box').classList.toggle('hidden', !state.mobileSearchOpen);
@@ -1927,6 +1988,7 @@ function handleBackAction(opts = {}) {
 }
 
 function navigateSection(section, opts = {}) {
+  const wasMobileNavOpen = state.mobileNavOpen;
   if (!opts.fromHistory) {
     const cur = getViewSnapshot();
     const targetPicker = section === 'categories' && isPhoneViewport() && !opts.skipMobilePicker;
@@ -1934,7 +1996,11 @@ function navigateSection(section, opts = {}) {
       section !== cur.section ||
       cur.syncOpen ||
       targetPicker !== cur.mobileCatPickerOpen;
-    if (willChange) pushNavHistory(cur);
+    if (willChange) {
+      pushNavHistory(cur);
+    } else if (wasMobileNavOpen) {
+      popBrowserToken('mobileNav');
+    }
   }
   state.activeSection = section;
   state.syncOpen = false;
@@ -2421,7 +2487,19 @@ function wireEvents() {
   $('btn-nav-menu').addEventListener('click', toggleNavMenu);
   $('btn-nav-collapse').addEventListener('click', toggleNavMenu);
   $('mobile-nav-backdrop').addEventListener('click', closeMobileNav);
-  $('left-nav-menu').addEventListener('click', (e) => {
+  $('left-nav-menu').addEventListener('click', async (e) => {
+    const groupBtn = e.target.closest('[data-toggle-nav-group]');
+    if (groupBtn) {
+      const grp = groupBtn.dataset.toggleNavGroup;
+      if (grp === 'nav') {
+        state.settings.navGroupCollapsed = !state.settings.navGroupCollapsed;
+      } else if (grp === 'settings') {
+        state.settings.settingsGroupCollapsed = !state.settings.settingsGroupCollapsed;
+      }
+      renderLeftNavMenu();
+      await persistSettings();
+      return;
+    }
     const itemBtn = e.target.closest('[data-nav-section]');
     if (!itemBtn) return;
     navigateSection(itemBtn.dataset.navSection);

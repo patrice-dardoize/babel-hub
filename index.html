@@ -58,8 +58,9 @@
     <header id="app-topbar" class="topbar glass-panel">
       <div class="topbar-row">
         <div class="brand">
-          <button id="btn-nav-menu" class="brand-menu-btn" type="button" title="Menu">
+          <button id="btn-nav-menu" class="brand-menu-btn" type="button" title="Menu" aria-expanded="true" aria-controls="left-nav-menu">
             <img src="./assets/icon.svg" alt="Babel Hub" width="34" height="34" />
+            <span id="nav-menu-badge" class="nav-menu-badge" aria-hidden="true">‹</span>
           </button>
           <div>
             <div id="brand-title" class="brand-title">Babel Hub</div>
@@ -93,22 +94,25 @@
       </button>
     </header>
 
+    <!-- Mobile Non-Clickable Active Screen Banner (<= 820px only) -->
+    <div id="mobile-screen-banner" class="mobile-screen-banner hidden">
+      <span id="mobile-screen-banner-icon" class="mobile-screen-banner-icon" aria-hidden="true"></span>
+      <span id="mobile-screen-banner-title" class="mobile-screen-banner-title">Récents</span>
+    </div>
+
     <!-- App Body: Left Collapsible Vertical Menu + Main Workspace / Sync View -->
-    <div class="app-body">
+    <div id="app-body" class="app-body">
       <!-- Mobile Drawer Backdrop -->
       <div id="mobile-nav-backdrop" class="mobile-nav-backdrop hidden"></div>
 
       <!-- Left Vertical Collapsible Navigation Menu -->
-      <aside id="left-nav-menu" class="left-nav-menu glass-panel">
-        <div class="nav-top-group">
-          <div id="nav-header-row" class="nav-header-row">
-            <span id="lbl-nav-title" class="nav-title">Navigation</span>
-            <button id="btn-nav-collapse" class="nav-collapse-btn" type="button" title="Rétracter le menu">«</button>
-          </div>
-          <div id="nav-top-items" class="nav-items-group"></div>
+      <aside id="left-nav-menu" class="left-nav-menu glass-panel" aria-label="Menu principal">
+        <div id="nav-header-row" class="nav-header-row">
+          <span id="lbl-nav-title" class="nav-title">Menu</span>
+          <button id="btn-nav-collapse" class="nav-collapse-btn" type="button" title="Rétracter le menu">«</button>
         </div>
-
-        <div id="nav-bottom-items" class="nav-bottom-group"></div>
+        <div id="nav-sections-wrap" class="nav-sections-wrap"></div>
+        <div id="nav-bottom-items" class="nav-footer-group"></div>
       </aside>
 
       <div class="workspace-stage">
@@ -144,14 +148,8 @@
 
           <!-- Main Column -->
           <main class="main-col">
-            <!-- View A: Links Browser (Recent / All / Categories) -->
+            <!-- View A: Links Browser (Recent / Pinned / All / Categories) -->
             <div id="main-links-view" class="main-view">
-              <!-- Mobile Section Label (Recent / All when <= 820px) -->
-              <div id="mobile-section-pill" class="mobile-section-pill glass-panel hidden">
-                <span id="lbl-mobile-section-name" class="mobile-cat-trigger-name">Récemment utilisés</span>
-                <span id="lbl-mobile-section-count" class="cat-count">0</span>
-              </div>
-
               <!-- Mobile Current Category Trigger & Search Box (Phone <= 820px only) -->
               <button id="mobile-cat-trigger" class="mobile-cat-trigger glass-panel hidden" type="button">
                 <span id="lbl-mobile-current-cat" class="mobile-cat-trigger-name">Santé</span>
