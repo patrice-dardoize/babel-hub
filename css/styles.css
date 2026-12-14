@@ -80,6 +80,11 @@ select {
   color: inherit;
 }
 
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent-hex);
+}
+
 /* Dynamic Wallpapers */
 .app-backdrop {
   position: fixed;
@@ -212,14 +217,16 @@ select {
 }
 
 :root[data-theme="light"] .glass-pill:not(.active):hover {
-  background: rgba(255, 255, 255, 0.96);
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.96);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
 }
 
 :root[data-theme="light"] .glass-pill.active {
   background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
   border-color: var(--accent-border-light);
   color: var(--accent-text-light);
-  box-shadow: 0 2px 8px var(--accent-ring);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
 }
 
 :root[data-theme="light"] .transfer-mode-tabs {
@@ -234,8 +241,9 @@ select {
 }
 
 :root[data-theme="light"] .transfer-mode-tabs .glass-pill:not(.active):hover {
-  background: rgba(255, 255, 255, 0.65);
-  color: #020617;
+  background: var(--accent-soft-light);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
 }
 
 :root[data-theme="light"] .glass-btn {
@@ -245,20 +253,22 @@ select {
 }
 
 :root[data-theme="light"] .glass-btn:not(.glass-btn-primary):not(.glass-btn-danger):hover {
-  background: rgba(255, 255, 255, 0.96);
-  color: #020617;
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.96);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
 }
 
 :root[data-theme="light"] .glass-btn-primary {
-  background: linear-gradient(135deg, #0284c7, #4f46e5);
-  border-color: rgba(255, 255, 255, 0.45);
+  background: var(--accent-hex);
+  border-color: var(--accent-border);
   color: #ffffff;
 }
 
 :root[data-theme="light"] .glass-btn-primary:hover,
 :root[data-theme="light"] .glass-btn-primary:focus-visible {
-  background: linear-gradient(135deg, #0369a1, #4338ca);
-  border-color: rgba(255, 255, 255, 0.65);
+  background: var(--accent-hex);
+  filter: brightness(1.08);
+  border-color: var(--accent-border-light);
   color: #ffffff;
 }
 
@@ -346,24 +356,29 @@ select {
   color: #0f172a;
 }
 
-:root[data-theme="light"] .glass-dd-btn:hover {
-  background: rgba(255, 255, 255, 0.86);
+:root[data-theme="light"] .glass-dd-btn:hover,
+:root[data-theme="light"] .glass-dd-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: var(--accent-border-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
 }
 
 :root[data-theme="light"] .glass-dd-menu {
-  background: rgba(255, 255, 255, 0.90);
+  background: rgba(255, 255, 255, 0.92);
   border-color: rgba(15, 23, 42, 0.16);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   color: #0f172a;
 }
 
 :root[data-theme="light"] .glass-dd-item:hover {
-  background: rgba(15, 23, 42, 0.08);
+  background: var(--accent-soft-light);
+  color: var(--accent-text-light);
 }
 
 :root[data-theme="light"] .glass-dd-item.active {
-  background: rgba(14, 165, 233, 0.20);
-  color: #0369a1;
+  background: var(--accent-soft-light);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
 }
 
 :root[data-theme="light"] .nav-item-btn,
@@ -397,14 +412,17 @@ select {
   color: #020617;
 }
 
-:root[data-theme="light"] .view-btn:hover,
-:root[data-theme="light"] .view-btn.active {
-  color: #0c4a6e;
+:root[data-theme="light"] .view-btn:hover {
+  background: var(--accent-soft-light);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
 }
 
 :root[data-theme="light"] .view-btn.active {
-  background: rgba(224, 242, 254, 0.96);
-  box-shadow: 0 1px 4px rgba(2, 132, 199, 0.14);
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.96);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
 }
 
 :root[data-theme="light"] .provider-badge-card {
@@ -460,13 +478,15 @@ select {
 }
 
 :root[data-theme="light"] .icon-btn:not(.active):hover {
-  background: rgba(255, 255, 255, 0.96);
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.96);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
 }
 
 :root[data-theme="light"] .icon-btn.active {
-  background: rgba(224, 242, 254, 0.96);
-  border-color: #0284c7;
-  color: #0c4a6e;
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.96);
+  border-color: var(--accent-border-light);
+  color: var(--accent-text-light);
 }
 
 :root[data-theme="light"] .modal-card {
@@ -492,25 +512,22 @@ select {
 }
 
 .install-target-btn.active {
-  background: rgba(56, 189, 248, 0.24);
-  border-color: rgba(125, 211, 252, 0.85);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text-dark);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
 }
 
-:root[data-theme="light"] .install-target-btn {
-  background: rgba(255, 255, 255, 0.84);
-  border-color: rgba(15, 23, 42, 0.16);
-  color: #0f172a;
-}
-
-:root[data-theme="light"] .install-target-btn.active {
-  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
-  border-color: var(--accent-border-light);
-  color: var(--accent-text-light);
-}
-
-:root[data-theme="light"] .install-target-icon {
-  background: rgba(15, 23, 42, 0.06);
-  border-color: rgba(15, 23, 42, 0.12);
+@media (hover: hover) and (pointer: fine) {
+  .install-target-btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+  :root[data-theme="light"] .install-target-btn:hover {
+    background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.96);
+    border-color: var(--accent-border-light);
+    color: var(--accent-text-light);
+  }
 }
 
 .install-target-icon {
@@ -552,18 +569,6 @@ select {
 }
 
 :root[data-theme="light"] .install-target-btn {
-  background: rgba(255, 255, 255, 0.80);
-  border-color: rgba(15, 23, 42, 0.22);
-  color: #020617;
-}
-
-:root[data-theme="light"] .install-target-btn.active {
-  background: rgba(224, 242, 254, 0.96);
-  border-color: #0284c7;
-  color: #0c4a6e;
-}
-
-:root[data-theme="light"] :root[data-theme="light"] .install-target-btn {
   background: rgba(255, 255, 255, 0.84);
   border-color: rgba(15, 23, 42, 0.16);
   color: #0f172a;
@@ -573,14 +578,10 @@ select {
   background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
   border-color: var(--accent-border-light);
   color: var(--accent-text-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
 }
 
 :root[data-theme="light"] .install-target-icon {
-  background: rgba(15, 23, 42, 0.06);
-  border-color: rgba(15, 23, 42, 0.12);
-}
-
-.install-target-icon {
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(15, 23, 42, 0.12);
 }
@@ -623,19 +624,24 @@ select {
   color: #020617;
 }
 
-:root[data-theme="light"] .cat-btn:not(.active):hover {
-  background: rgba(255, 255, 255, 0.65);
-  color: #020617;
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme="light"] .cat-btn:not(.active):hover {
+    background: var(--accent-soft-light);
+    border-color: var(--accent-border-light);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
+    color: var(--accent-text-light);
+  }
 }
 
 :root[data-theme="light"] .cat-chevron:hover {
-  background: rgba(15, 23, 42, 0.10);
-  color: #020617;
+  background: var(--accent-soft-light);
+  color: var(--accent-text-light);
 }
 
 :root[data-theme="light"] .cat-btn.active {
   background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
   border-color: var(--accent-border-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
   color: var(--accent-text-light);
 }
 
@@ -811,13 +817,16 @@ label.glass-btn {
 }
 
 .glass-pill:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text-dark);
 }
 
 .glass-pill.active {
-  background: rgba(255, 255, 255, 0.30);
-  border-color: rgba(255, 255, 255, 0.58);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text-dark);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
   font-weight: 600;
 }
 
@@ -839,8 +848,8 @@ label.glass-btn {
 }
 
 .glass-btn:hover {
-  background: rgba(255, 255, 255, 0.28);
-  border-color: rgba(255, 255, 255, 0.52);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
 }
 
 .glass-btn:active {
@@ -848,12 +857,14 @@ label.glass-btn {
 }
 
 .glass-btn-primary {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.55), rgba(99, 102, 241, 0.55));
-  border-color: rgba(255, 255, 255, 0.5);
+  background: var(--accent-hex);
+  border-color: var(--accent-border);
+  color: #ffffff;
 }
 
 .glass-btn-primary:hover {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.72), rgba(99, 102, 241, 0.72));
+  background: var(--accent-hex);
+  filter: brightness(1.08);
 }
 
 .glass-btn-danger {
@@ -884,8 +895,16 @@ label.glass-btn {
 
 .glass-input:focus,
 .glass-select:focus {
-  border-color: rgba(255, 255, 255, 0.65);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
   background: rgba(255, 255, 255, 0.19);
+}
+
+:root[data-theme="light"] .glass-input:focus,
+:root[data-theme="light"] .glass-select:focus {
+  border-color: var(--accent-border-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .glass-select option {
@@ -1450,7 +1469,7 @@ label.glass-btn {
 .sidebar-resizer:focus-visible::after {
   width: 4px;
   height: 72px;
-  background: rgba(125, 211, 252, 0.85);
+  background: var(--accent-hex);
 }
 
 .sidebar {
@@ -1479,11 +1498,11 @@ label.glass-btn {
 .cat-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 2px;
+  padding: 2px;
 }
 
 .cat-btn {
@@ -1512,16 +1531,16 @@ label.glass-btn {
 }
 
 .cat-btn.drop-inside {
-  background: rgba(56, 189, 248, 0.28);
-  border-color: rgba(125, 211, 252, 0.85);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
 }
 
 .cat-btn.drop-before {
-  box-shadow: inset 0 2px 0 #38bdf8;
+  box-shadow: inset 0 2px 0 var(--accent-hex);
 }
 
 .cat-btn.drop-after {
-  box-shadow: inset 0 -2px 0 #38bdf8;
+  box-shadow: inset 0 -2px 0 var(--accent-hex);
 }
 
 .cat-chevron {
@@ -1560,13 +1579,20 @@ label.glass-btn {
   opacity: 1;
 }
 
-.cat-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+@media (hover: hover) and (pointer: fine) {
+  .cat-btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
+    color: var(--accent-text-dark);
+  }
 }
 
 .cat-btn.active {
-  background: rgba(255, 255, 255, 0.26);
-  border-color: rgba(255, 255, 255, 0.45);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
+  color: var(--accent-text-dark);
   font-weight: 600;
 }
 
@@ -1680,7 +1706,7 @@ label.glass-btn {
 .view-btn {
   padding: 6px 10px;
   border-radius: 10px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
   display: inline-flex;
@@ -1688,17 +1714,20 @@ label.glass-btn {
   gap: 5px;
   font-size: 12px;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .view-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text-dark);
 }
 
 .view-btn.active {
-  background: rgba(255, 255, 255, 0.28);
-  color: #fff;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
+  color: var(--accent-text-dark);
   font-weight: 600;
 }
 
@@ -2130,8 +2159,8 @@ label.glass-btn {
 }
 
 .del-cat-opt-move.active {
-  border-color: rgba(125, 211, 252, 0.85);
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.30), var(--glass-card-shadow);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-ring), var(--glass-card-shadow);
 }
 
 .del-cat-opt-delete.active {
@@ -2157,7 +2186,7 @@ label.glass-btn {
 }
 
 .del-cat-opt-move.active .del-cat-radio {
-  border-color: #38bdf8;
+  border-color: var(--accent-border);
 }
 
 .del-cat-opt-move.active .del-cat-radio::after {
@@ -2165,7 +2194,7 @@ label.glass-btn {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #38bdf8;
+  background: var(--accent-hex);
 }
 
 .del-cat-opt-delete.active .del-cat-radio {
@@ -2208,16 +2237,16 @@ label.glass-btn {
 }
 
 :root[data-theme="light"] .del-cat-opt-move.active {
-  border-color: #0284c7;
-  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25), var(--glass-card-shadow);
+  border-color: var(--accent-border-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring), var(--glass-card-shadow);
 }
 
 :root[data-theme="light"] .del-cat-opt-move.active .del-cat-radio {
-  border-color: #0284c7;
+  border-color: var(--accent-border-light);
 }
 
 :root[data-theme="light"] .del-cat-opt-move.active .del-cat-radio::after {
-  background: #0284c7;
+  background: var(--accent-hex);
 }
 
 :root[data-theme="light"] .del-cat-opt-delete.active {
@@ -2393,9 +2422,12 @@ label.glass-btn {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.glass-dd-btn:hover {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.48);
+.glass-dd-btn:hover,
+.glass-dd-btn:focus-visible {
+  outline: none;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
 }
 
 .glass-dd-menu {
@@ -2424,21 +2456,25 @@ label.glass-btn {
   gap: 8px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: inherit;
   font-size: 13px;
   text-align: left;
   cursor: pointer;
-  transition: background 0.12s ease;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
 
 .glass-dd-item:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text-dark);
 }
 
 .glass-dd-item.active {
-  background: rgba(56, 189, 248, 0.28);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text-dark);
   font-weight: 600;
 }
 
@@ -2620,8 +2656,22 @@ label.glass-btn {
 .appearance-tile-btn.active {
   background: var(--accent-soft);
   border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
   color: var(--accent-text-dark);
   font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .appearance-tile-btn:not(.active):hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent-text-dark);
+  }
+  :root[data-theme="light"] .appearance-tile-btn:not(.active):hover {
+    background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
+    border-color: var(--accent-border-light);
+    color: var(--accent-text-light);
+  }
 }
 
 :root[data-theme="light"] .appearance-tile-btn {
@@ -2846,8 +2896,8 @@ label.glass-btn {
 }
 
 .mobile-add-icon-btn {
-  background: rgba(14, 165, 233, 0.72);
-  border-color: rgba(125, 211, 252, 0.72);
+  background: var(--accent-hex);
+  border-color: var(--accent-border);
   color: #ffffff;
   font-size: 19px;
   font-weight: 700;
@@ -2855,7 +2905,8 @@ label.glass-btn {
 }
 
 .mobile-add-icon-btn:hover {
-  background: rgba(2, 132, 199, 0.90);
+  background: var(--accent-hex);
+  filter: brightness(1.08);
 }
 
 .mobile-cat-trigger {
@@ -2948,24 +2999,37 @@ label.glass-btn {
   transition: background 0.14s ease, border-color 0.14s ease;
 }
 
-.mobile-cat-row:hover {
-  background: rgba(255, 255, 255, 0.12);
+@media (hover: hover) and (pointer: fine) {
+  .mobile-cat-row:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
+    color: var(--accent-text-dark);
+  }
 }
 
 .mobile-cat-row.active {
-  background: rgba(255, 255, 255, 0.24);
-  border-color: rgba(255, 255, 255, 0.44);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
+  color: var(--accent-text-dark);
   font-weight: 600;
 }
 
-:root[data-theme="light"] .mobile-cat-row:hover {
-  background: rgba(255, 255, 255, 0.65);
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme="light"] .mobile-cat-row:hover {
+    background: var(--accent-soft-light);
+    border-color: var(--accent-border-light);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
+    color: var(--accent-text-light);
+  }
 }
 
 :root[data-theme="light"] .mobile-cat-row.active {
-  background: rgba(224, 242, 254, 0.96);
-  border-color: #0284c7;
-  color: #0c4a6e;
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.96);
+  border-color: var(--accent-border-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
+  color: var(--accent-text-light);
 }
 
 .settings-viewmode-grid {
@@ -3485,8 +3549,9 @@ label.glass-btn {
 
 .sync-side-header-btn:hover,
 .sync-side-header-btn:focus-visible {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.24);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
   outline: none;
 }
 
@@ -3518,8 +3583,9 @@ label.glass-btn {
 
 :root[data-theme="light"] .sync-side-header-btn:hover,
 :root[data-theme="light"] .sync-side-header-btn:focus-visible {
-  background: rgba(255, 255, 255, 0.42);
-  border-color: rgba(15, 23, 42, 0.14);
+  background: var(--accent-soft-light);
+  border-color: var(--accent-border-light);
+  box-shadow: inset 0 0 0 1px var(--accent-ring);
 }
 
 .sync-side-icon {
