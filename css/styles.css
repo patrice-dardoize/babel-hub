@@ -741,6 +741,41 @@ label.glass-btn {
   transform: translateY(-2px);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .tile-card:hover,
+  .list-card:hover,
+  .compact-card:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    box-shadow: inset 0 0 0 1px var(--accent-ring), var(--glass-card-shadow);
+    transform: translateY(-2px);
+  }
+
+  :root[data-theme="light"] .tile-card:hover,
+  :root[data-theme="light"] .list-card:hover,
+  :root[data-theme="light"] .compact-card:hover {
+    background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.94);
+    border-color: var(--accent-border-light);
+    box-shadow: inset 0 0 0 1px var(--accent-ring), var(--glass-card-shadow);
+  }
+
+  :root[data-ui-style="classic"] .tile-card:hover,
+  :root[data-ui-style="classic"] .list-card:hover,
+  :root[data-ui-style="classic"] .compact-card:hover {
+    background: linear-gradient(var(--accent-soft), var(--accent-soft)), #1e293b;
+    border-color: var(--accent-border);
+    box-shadow: inset 0 0 0 1px var(--accent-ring), 0 2px 8px rgba(0, 0, 0, 0.24);
+  }
+
+  :root[data-ui-style="classic"][data-theme="light"] .tile-card:hover,
+  :root[data-ui-style="classic"][data-theme="light"] .list-card:hover,
+  :root[data-ui-style="classic"][data-theme="light"] .compact-card:hover {
+    background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), #ffffff;
+    border-color: var(--accent-border-light);
+    box-shadow: inset 0 0 0 1px var(--accent-ring), 0 2px 8px rgba(15, 23, 42, 0.08);
+  }
+}
+
 .glass-card.dragging {
   opacity: 0.45;
   transform: scale(0.98);
@@ -1738,12 +1773,14 @@ label.glass-btn {
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   grid-auto-rows: max-content;
   gap: 12px;
+  padding: 3px 2px 4px;
 }
 
 .links-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 3px 2px 4px;
 }
 
 .links-grid-compact {
@@ -1751,6 +1788,7 @@ label.glass-btn {
   grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
   grid-auto-rows: max-content;
   gap: 8px;
+  padding: 3px 2px 4px;
 }
 
 /* Tile Card */
