@@ -810,13 +810,13 @@ function renderCategories() {
       const actions = `<span class="cat-actions-mini">
              <button class="mini-action-btn" data-add-subcat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
              <button class="mini-action-btn" data-rename-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.renameCategory)}">✎</button>
-             ${canDelete ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.deleteCategory)}">✕</button>` : ''}
+             ${canDelete ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.deleteCategory)}">✕</button>` : '<span class="mini-action-spacer" aria-hidden="true"></span>'}
            </span>`;
 
       return `
         <div class="cat-btn ${active}" style="--depth: ${node.depth};" draggable="true" data-cat-path="${escapeHtml(node.path)}" data-select-cat="${escapeHtml(node.path)}">
           ${chevron}
-          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;" title="${escapeHtml(node.path)}">${escapeHtml(node.leaf)}</span>
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1;" title="${escapeHtml(node.path)}">${escapeHtml(node.leaf)}</span>
           ${actions}
           <span class="cat-count">${count}</span>
         </div>
@@ -851,7 +851,7 @@ function renderCategories() {
           </span>
           <span style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
             <button class="mini-action-btn" data-add-subcat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
-            ${canDel ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.deleteCategory)}">✕</button>` : ''}
+            ${canDel ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.deleteCategory)}">✕</button>` : '<span class="mini-action-spacer" aria-hidden="true"></span>'}
             <span class="cat-count">${c.count}</span>
           </span>
         </div>
