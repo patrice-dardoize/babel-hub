@@ -3013,11 +3013,10 @@ label.glass-btn {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  border-radius: var(--radius-xl);
-  padding: 10px;
+  padding: 2px 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .mobile-cat-row {
@@ -3026,49 +3025,84 @@ label.glass-btn {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 12px;
-  padding-left: calc(12px + var(--depth, 0) * 16px);
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  background: transparent;
-  color: inherit;
+  padding: 12px 14px;
+  padding-left: calc(14px + var(--depth, 0) * 16px);
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
   font-size: 13.5px;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+:root[data-theme="light"] .mobile-cat-row {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  color: #0f172a;
+}
+
+:root[data-ui-style="classic"] .mobile-cat-row {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  color: #f8fafc;
+}
+
+:root[data-ui-style="classic"][data-theme="light"] .mobile-cat-row {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .mobile-cat-row:hover {
-    background: var(--accent-soft);
+    background: linear-gradient(var(--accent-soft), var(--accent-soft)), rgba(15, 23, 42, 0.72);
     border-color: var(--accent-border);
-    box-shadow: inset 0 0 0 1px var(--accent-ring);
+    box-shadow: inset 0 0 0 1px var(--accent-ring), 0 4px 12px rgba(0, 0, 0, 0.20);
     color: var(--accent-text-dark);
+  }
+
+  :root[data-theme="light"] .mobile-cat-row:hover {
+    background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.96);
+    border-color: var(--accent-border-light);
+    box-shadow: inset 0 0 0 1px var(--accent-ring), 0 2px 8px rgba(15, 23, 42, 0.09);
+    color: var(--accent-text-light);
   }
 }
 
 .mobile-cat-row.active {
-  background: var(--accent-soft);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), rgba(15, 23, 42, 0.74);
   border-color: var(--accent-border);
-  box-shadow: inset 0 0 0 1px var(--accent-ring);
+  box-shadow: inset 0 0 0 1px var(--accent-ring), 0 4px 12px rgba(0, 0, 0, 0.22);
   color: var(--accent-text-dark);
   font-weight: 600;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :root[data-theme="light"] .mobile-cat-row:hover {
-    background: var(--accent-soft-light);
-    border-color: var(--accent-border-light);
-    box-shadow: inset 0 0 0 1px var(--accent-ring);
-    color: var(--accent-text-light);
-  }
 }
 
 :root[data-theme="light"] .mobile-cat-row.active {
   background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.96);
   border-color: var(--accent-border-light);
-  box-shadow: inset 0 0 0 1px var(--accent-ring);
+  box-shadow: inset 0 0 0 1px var(--accent-ring), 0 2px 8px rgba(15, 23, 42, 0.10);
   color: var(--accent-text-light);
+  font-weight: 600;
+}
+
+:root[data-ui-style="classic"] .mobile-cat-row.active {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), #1e293b;
+}
+
+:root[data-ui-style="classic"][data-theme="light"] .mobile-cat-row.active {
+  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), #ffffff;
 }
 
 .settings-viewmode-grid {
