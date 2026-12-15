@@ -195,10 +195,6 @@
 
             <!-- View A2: Mobile Full-Screen Categories Picker (Phone <= 820px) -->
             <div id="mobile-cat-picker-view" class="main-view hidden">
-              <div id="mobile-new-cat-form" class="form-row hidden">
-                <input id="inp-mobile-new-cat" class="glass-input" type="text" placeholder="..." />
-                <button id="btn-mobile-save-cat" class="glass-btn glass-btn-primary" type="button">✓</button>
-              </div>
               <div id="mobile-cat-picker-list" class="mobile-cat-picker-list"></div>
 
               <!-- Floating Add Category Button (Phone <= 820px on Categories picker, viewport-fixed) -->
@@ -513,6 +509,33 @@
         <div class="modal-footer">
           <button id="btn-cancel-link" class="glass-btn" type="button">Annuler</button>
           <button id="btn-save-link" class="glass-btn glass-btn-primary" type="submit">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Category / Subcategory Modal -->
+  <div id="cat-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel" style="max-width:420px;">
+      <div class="modal-header">
+        <h2 id="lbl-cat-modal-title" class="modal-title">Nouvelle catégorie</h2>
+        <button id="btn-close-cat-modal" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <form id="cat-form" class="form-group" style="gap: 12px;">
+        <div class="form-group">
+          <label id="lbl-cat-name" class="form-label" for="inp-cat-name">Nom</label>
+          <input id="inp-cat-name" class="glass-input" type="text" required />
+        </div>
+
+        <div class="form-group">
+          <span id="lbl-cat-parent" class="form-label">Catégorie parente</span>
+          <div id="dd-cat-parent" class="glass-dd"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-cancel-cat" class="glass-btn" type="button">Annuler</button>
+          <button id="btn-save-cat-modal" class="glass-btn glass-btn-primary" type="submit">Enregistrer</button>
         </div>
       </form>
     </div>

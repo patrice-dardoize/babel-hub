@@ -145,6 +145,7 @@ const state = {
   delCatPath: null,
   delCatMode: 'move',
   delCatTarget: '',
+  modalCatParent: '',
   collapsedCats: new Set(),
   bingImageUrl: null,
   dragSourceCat: null,
@@ -508,7 +509,11 @@ function applyTranslations() {
   $('lbl-add-link').textContent = dict.addLink;
   $('fab-mobile-add-cat').title = dict.addCategory;
   $('fab-mobile-add-cat').setAttribute('aria-label', dict.addCategory);
-  $('inp-mobile-new-cat').placeholder = dict.addCategory;
+  $('lbl-cat-name').textContent = dict.fieldName;
+  $('inp-cat-name').placeholder = dict.catNamePlaceholder;
+  $('lbl-cat-parent').textContent = dict.catParentLabel;
+  $('btn-cancel-cat').textContent = dict.cancel;
+  $('btn-save-cat-modal').textContent = dict.save;
 
   // Link modal
   $('lbl-field-name').textContent = dict.fieldName;
@@ -821,12 +826,19 @@ function renderCategories() {
 
   $('sidebar-cats').innerHTML = treeRows;
 
-  const mobilePickerItems = state.data.categories.map((c) => ({
-    key: c,
-    label: getCategoryLeaf(c),
-    count: links.filter((l) => isDescendantOrSelf(l.category, c)).length,
-    depth: c.split(' / ').length - 1
-  }));
+  const mobilePickerItems = [];
+  function flattenPicker(nodes) {
+    for (const node of nodes) {
+      mobilePickerItems.push({
+        key: node.path,
+        label: node.leaf,
+        count: links.filter((l) => isDescendantOrSelf(l.category, node.path)).length,
+        depth: node.depth
+      });
+      flattenPicker(node.children);
+    }
+  }
+  flattenPicker(tree);
 
   $('mobile-cat-picker-list').innerHTML = mobilePickerItems
     .map((c) => {
@@ -838,6 +850,7 @@ function renderCategories() {
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(c.label)}</span>
           </span>
           <span style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button class="mini-action-btn" data-add-subcat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
             ${canDel ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.deleteCategory)}">✕</button>` : ''}
             <span class="cat-count">${c.count}</span>
           </span>
@@ -1064,6 +1077,47 @@ function renderGlassDropdown(containerId, ddId, options, currentVal) {
         : ''
     }
   `;
+}
+
+function renderCatParentDropdown() {
+  const dict = t();
+  const options = [
+    { value: '', label: dict.catParentRoot },
+    ...ensureHierarchy(state.data?.categories || []).map((c) => ({ value: c, label: c }))
+  ];
+  if (state.modalCatParent && !options.some((o) => o.value === state.modalCatParent)) {
+    state.modalCatParent = '';
+  }
+  renderGlassDropdown('dd-cat-parent', 'catParent', options, state.modalCatParent || '');
+}
+
+function openCatModal(parentPath = '', opts = {}) {
+  const dict = t();
+  state.modalCatParent = parentPath || '';
+  state.openDropdown = null;
+  $('lbl-cat-modal-title').textContent = state.modalCatParent ? dict.addSubcategory : dict.addCategory;
+  $('inp-cat-name').value = '';
+  renderCatParentDropdown();
+  $('cat-modal').classList.remove('hidden');
+  if (!opts.fromHistory) {
+    commitHistoryState('modal:cat');
+    $('inp-cat-name').focus();
+  }
+}
+
+function closeCatModal(opts = {}) {
+  if (state.openDropdown === 'catParent') state.openDropdown = null;
+  $('cat-modal').classList.add('hidden');
+  if (!opts.fromPopstate) popBrowserToken('modal:cat');
+}
+
+async function handleSaveCatModal(e) {
+  e.preventDefault();
+  const name = $('inp-cat-name').value.trim();
+  if (!name) return;
+  const parentPath = state.modalCatParent || '';
+  closeCatModal();
+  await addCategory(name, parentPath);
 }
 
 function renderLinkCategoryDropdown() {
@@ -1971,6 +2025,9 @@ function getActiveModalSnapshot() {
   if (!$('delete-cat-modal').classList.contains('hidden') && state.delCatPath) {
     return { kind: 'delCat', catPath: state.delCatPath };
   }
+  if (!$('cat-modal').classList.contains('hidden')) {
+    return { kind: 'cat', parentPath: state.modalCatParent || '' };
+  }
   if (!$('security-setup-modal').classList.contains('hidden')) {
     return { kind: 'sec' };
   }
@@ -2002,7 +2059,8 @@ function snapshotsMatch(a, b) {
     (Boolean(ma && mb) &&
       ma.kind === mb.kind &&
       (ma.editingLinkId || null) === (mb.editingLinkId || null) &&
-      (ma.catPath || null) === (mb.catPath || null));
+      (ma.catPath || null) === (mb.catPath || null) &&
+      (ma.parentPath || null) === (mb.parentPath || null));
   return (
     modalsMatch &&
     a.section === b.section &&
@@ -2075,9 +2133,9 @@ function popBrowserToken(expectedKind) {
 async function restoreViewSnapshot(snap) {
   if (!snap) return;
   state.openDropdown = null;
-  $('mobile-new-cat-form')?.classList.add('hidden');
   state.editingLinkId = null;
   $('link-modal').classList.add('hidden');
+  $('cat-modal').classList.add('hidden');
   $('security-setup-modal').classList.add('hidden');
   state.delCatPath = null;
   $('delete-cat-modal').classList.add('hidden');
@@ -2113,6 +2171,8 @@ async function restoreViewSnapshot(snap) {
       (!snap.modal.editingLinkId || state.data.links.some((l) => l.id === snap.modal.editingLinkId))
     ) {
       openLinkModal(snap.modal.editingLinkId || null, { fromHistory: true });
+    } else if (snap.modal.kind === 'cat') {
+      openCatModal(snap.modal.parentPath || '', { fromHistory: true });
     } else if (snap.modal.kind === 'sec') {
       openSecuritySetupModal({ fromHistory: true });
     } else if (
@@ -2132,11 +2192,16 @@ function handleBackAction(opts = {}) {
     state.openDropdown = null;
     if (isSettingsSection()) renderSettingsDropdowns();
     renderLinkCategoryDropdown();
+    if (!$('cat-modal').classList.contains('hidden')) renderCatParentDropdown();
     if (state.delCatPath) renderDeleteCatModal();
     if (!fromPopstate) return true;
   }
   if (!$('delete-cat-modal').classList.contains('hidden')) {
     closeDeleteCatModal({ fromPopstate });
+    return true;
+  }
+  if (!$('cat-modal').classList.contains('hidden')) {
+    closeCatModal({ fromPopstate });
     return true;
   }
   if (!$('security-setup-modal').classList.contains('hidden')) {
@@ -2149,10 +2214,6 @@ function handleBackAction(opts = {}) {
   }
   if (state.locked) {
     return false;
-  }
-  if (!$('mobile-new-cat-form').classList.contains('hidden')) {
-    $('mobile-new-cat-form').classList.add('hidden');
-    return true;
   }
   if (!$('new-cat-form').classList.contains('hidden')) {
     $('new-cat-form').classList.add('hidden');
@@ -2195,7 +2256,6 @@ function navigateSection(section, opts = {}) {
   state.openDropdown = null;
   state.mobileNavOpen = false;
   state.mobileSearchOpen = false;
-  $('mobile-new-cat-form')?.classList.add('hidden');
   $('sync-view').classList.add('hidden');
   $('btn-sync-avatar')?.classList.remove('active');
 
@@ -2258,7 +2318,6 @@ function openMobileCatPicker() {
   state.mobileSearchOpen = false;
   state.syncOpen = false;
   $('mobile-search-input').value = '';
-  $('mobile-new-cat-form')?.classList.add('hidden');
   $('sync-view').classList.add('hidden');
   $('btn-sync-avatar')?.classList.remove('active');
   renderAll();
@@ -2267,7 +2326,6 @@ function openMobileCatPicker() {
 
 function closeMobileCatPicker(opts = {}) {
   state.mobileCatPickerOpen = false;
-  $('mobile-new-cat-form')?.classList.add('hidden');
   updateMainViewVisibility();
   if (!opts.fromPopstate) popBrowserToken('nav');
 }
@@ -2714,6 +2772,7 @@ function wireEvents() {
       state.openDropdown = state.openDropdown === id ? null : id;
       if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
+      if (!$('cat-modal').classList.contains('hidden')) renderCatParentDropdown();
       if (state.delCatPath) renderDeleteCatModal();
       return;
     }
@@ -2734,6 +2793,9 @@ function wireEvents() {
       } else if (id === 'linkCat') {
         state.modalLinkCategory = val;
         renderLinkCategoryDropdown();
+      } else if (id === 'catParent') {
+        state.modalCatParent = val;
+        renderCatParentDropdown();
       } else if (id === 'delCatTarget') {
         state.delCatTarget = val;
         renderDeleteCatModal();
@@ -2806,6 +2868,7 @@ function wireEvents() {
       state.openDropdown = null;
       if (isSettingsSection()) renderSettingsDropdowns();
       renderLinkCategoryDropdown();
+      if (!$('cat-modal').classList.contains('hidden')) renderCatParentDropdown();
       if (state.delCatPath) renderDeleteCatModal();
     }
 
@@ -2867,9 +2930,7 @@ function wireEvents() {
     }
     if (addSubBtn) {
       e.stopPropagation();
-      const parentPath = addSubBtn.dataset.addSubcat;
-      const name = prompt(`${t().addSubcategory} (${parentPath})`);
-      if (name) await addCategory(name, parentPath);
+      openCatModal(addSubBtn.dataset.addSubcat);
       return;
     }
     if (renBtn) {
@@ -2894,7 +2955,6 @@ function wireEvents() {
       state.selectedCategory = mobileCatRow.dataset.mobileSelectCat;
       state.activeSection = 'categories';
       state.mobileCatPickerOpen = false;
-      $('mobile-new-cat-form')?.classList.add('hidden');
       updateMainViewVisibility();
       renderCategories();
       renderLinks();
@@ -3299,30 +3359,13 @@ function wireEvents() {
       openMobileCatPicker();
     }
   });
-  $('fab-mobile-add-cat').addEventListener('click', () => {
-    $('mobile-new-cat-form').classList.toggle('hidden');
-    if (!$('mobile-new-cat-form').classList.contains('hidden')) {
-      $('inp-mobile-new-cat').value = '';
-      $('inp-mobile-new-cat').focus();
-    }
+  $('fab-mobile-add-cat').addEventListener('click', () => openCatModal(''));
+  $('btn-close-cat-modal').addEventListener('click', closeCatModal);
+  $('btn-cancel-cat').addEventListener('click', closeCatModal);
+  $('cat-modal').addEventListener('click', (e) => {
+    if (e.target === $('cat-modal')) closeCatModal();
   });
-  const saveMobileNewCat = async () => {
-    const val = $('inp-mobile-new-cat').value.trim();
-    if (!val) return;
-    await addCategory(val);
-    $('inp-mobile-new-cat').value = '';
-    $('mobile-new-cat-form').classList.add('hidden');
-    state.mobileCatPickerOpen = false;
-    updateMainViewVisibility();
-    renderLinks();
-  };
-  $('btn-mobile-save-cat').addEventListener('click', saveMobileNewCat);
-  $('inp-mobile-new-cat').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      saveMobileNewCat();
-    }
-  });
+  $('cat-form').addEventListener('submit', handleSaveCatModal);
 
   // Delete Category confirmation modal
   $('btn-close-del-cat-modal').addEventListener('click', closeDeleteCatModal);
