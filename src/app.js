@@ -613,6 +613,24 @@ function collapseAllParents() {
   markParents(tree);
 }
 
+function expandCategoryBranch(targetPath) {
+  if (!targetPath) return;
+  const tree = buildCategoryTree(state.data?.categories || []);
+  function walk(nodes) {
+    for (const node of nodes) {
+      if (node.children.length > 0) {
+        if (node.path === targetPath || isDescendantOrSelf(targetPath, node.path)) {
+          state.collapsedCats.delete(node.path);
+        } else if (!isDescendantOrSelf(node.path, targetPath)) {
+          state.collapsedCats.add(node.path);
+        }
+        walk(node.children);
+      }
+    }
+  }
+  walk(tree);
+}
+
 function getRecentLinks() {
   return [...state.data.links]
     .filter((l) => l.lastUsedAt)
@@ -826,33 +844,27 @@ function renderCategories() {
 
   $('sidebar-cats').innerHTML = treeRows;
 
-  const mobilePickerItems = [];
-  function flattenPicker(nodes) {
-    for (const node of nodes) {
-      mobilePickerItems.push({
-        key: node.path,
-        label: node.leaf,
-        count: links.filter((l) => isDescendantOrSelf(l.category, node.path)).length,
-        depth: node.depth
-      });
-      flattenPicker(node.children);
-    }
-  }
-  flattenPicker(tree);
-
-  $('mobile-cat-picker-list').innerHTML = mobilePickerItems
-    .map((c) => {
-      const active = state.selectedCategory === c.key ? 'active' : '';
-      const canDel = getRemainingCategoriesForDelete(c.key).length > 0;
+  $('mobile-cat-picker-list').innerHTML = visibleNodes
+    .map((node) => {
+      const active = state.selectedCategory === node.path ? 'active' : '';
+      const count = links.filter((l) => isDescendantOrSelf(l.category, node.path)).length;
+      const hasChildren = node.children.length > 0;
+      const isCollapsed = state.collapsedCats.has(node.path);
+      const depthCls = node.depth === 0 ? 'is-root' : (node.depth === 1 ? 'is-child' : 'is-deep');
+      const chevron = hasChildren
+        ? `<button class="cat-chevron mobile-cat-chevron" data-toggle-cat="${escapeHtml(node.path)}" type="button">${isCollapsed ? '▸' : '▾'}</button>`
+        : `<span class="mobile-cat-chevron-spacer" aria-hidden="true"></span>`;
+      const canDel = getRemainingCategoriesForDelete(node.path).length > 0;
       return `
-        <div class="mobile-cat-row ${active}" style="--depth: ${c.depth};" data-mobile-select-cat="${escapeHtml(c.key)}">
-          <span style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(c.label)}</span>
+        <div class="mobile-cat-row ${depthCls} ${active}" style="--depth: ${node.depth};" data-mobile-select-cat="${escapeHtml(node.path)}">
+          <span style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
+            ${chevron}
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(node.leaf)}</span>
           </span>
           <span style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-            <button class="mini-action-btn" data-add-subcat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
-            ${canDel ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(c.key)}" type="button" title="${escapeHtml(dict.deleteCategory)}">✕</button>` : '<span class="mini-action-spacer" aria-hidden="true"></span>'}
-            <span class="cat-count">${c.count}</span>
+            <button class="mini-action-btn" data-add-subcat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.addSubcategory)}">+</button>
+            ${canDel ? `<button class="mini-action-btn" data-del-cat="${escapeHtml(node.path)}" type="button" title="${escapeHtml(dict.deleteCategory)}">✕</button>` : '<span class="mini-action-spacer" aria-hidden="true"></span>'}
+            <span class="cat-count">${count}</span>
           </span>
         </div>
       `;
@@ -1323,7 +1335,7 @@ async function addCategory(name, parentPath = '') {
   if (!leaf) return;
   const fullPath = parentPath ? normalizeCategoryPath(`${parentPath} / ${leaf}`) : leaf;
   state.data.categories = ensureHierarchy([...state.data.categories, fullPath]);
-  if (parentPath) state.collapsedCats.delete(parentPath);
+  if (parentPath) expandCategoryBranch(parentPath);
   state.selectedCategory = fullPath;
   state.activeSection = 'categories';
   renderAll();
@@ -2921,7 +2933,7 @@ function wireEvents() {
       e.stopPropagation();
       const path = toggleBtn.dataset.toggleCat;
       if (state.collapsedCats.has(path)) {
-        state.collapsedCats.delete(path);
+        expandCategoryBranch(path);
       } else {
         state.collapsedCats.add(path);
       }
@@ -3082,7 +3094,7 @@ function wireEvents() {
     resetHoverExpand();
     hoverExpandPath = targetPath;
     hoverExpandTimer = setTimeout(() => {
-      state.collapsedCats.delete(targetPath);
+      expandCategoryBranch(targetPath);
       renderCategories();
       resetHoverExpand();
     }, 550);
@@ -3309,7 +3321,7 @@ function wireEvents() {
       return;
     }
     if (info.position === 'inside' && info.targetPath) {
-      state.collapsedCats.delete(info.targetPath);
+      expandCategoryBranch(info.targetPath);
     }
     if (state.selectedCategory === src || isDescendantOrSelf(state.selectedCategory, src)) {
       state.selectedCategory = res.newPath;
