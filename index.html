@@ -89,10 +89,11 @@
       </button>
     </header>
 
-    <!-- Mobile Non-Clickable Active Screen Banner (<= 820px only) -->
+    <!-- Mobile Active Screen Banner (<= 820px only; clickable on Categories links screen) -->
     <div id="mobile-screen-banner" class="mobile-screen-banner hidden">
       <span id="mobile-screen-banner-icon" class="mobile-screen-banner-icon" aria-hidden="true"></span>
       <span id="mobile-screen-banner-title" class="mobile-screen-banner-title">Récents</span>
+      <span id="mobile-screen-banner-cat" class="mobile-screen-banner-cat hidden"></span>
     </div>
 
     <!-- App Body: Left Collapsible Vertical Menu + Main Workspace / Sync View -->
@@ -141,12 +142,6 @@
           <main class="main-col">
             <!-- View A: Links Browser (Recent / Pinned / All / Categories) -->
             <div id="main-links-view" class="main-view">
-              <!-- Mobile Current Category Trigger & Search Box (Phone <= 820px only) -->
-              <button id="mobile-cat-trigger" class="mobile-cat-trigger glass-panel hidden" type="button">
-                <span id="lbl-mobile-current-cat" class="mobile-cat-trigger-name">Santé</span>
-                <span class="mobile-cat-trigger-chev" aria-hidden="true">▾</span>
-              </button>
-
               <div id="mobile-search-box" class="mobile-search-box hidden">
                 <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
@@ -200,19 +195,19 @@
 
             <!-- View A2: Mobile Full-Screen Categories Picker (Phone <= 820px) -->
             <div id="mobile-cat-picker-view" class="main-view hidden">
-              <div class="mobile-subview-header">
-                <button id="btn-mobile-cat-back" class="glass-btn" type="button" style="padding:6px 12px;">
-                  <span>←</span>
-                  <span id="lbl-mobile-cat-back">Retour</span>
-                </button>
-                <span id="lbl-mobile-cat-title" style="font-size:15px; font-weight:700;">Catégories</span>
-                <button id="btn-mobile-add-cat" class="icon-btn" type="button" title="+">+</button>
-              </div>
               <div id="mobile-new-cat-form" class="form-row hidden">
                 <input id="inp-mobile-new-cat" class="glass-input" type="text" placeholder="..." />
                 <button id="btn-mobile-save-cat" class="glass-btn glass-btn-primary" type="button">✓</button>
               </div>
               <div id="mobile-cat-picker-list" class="mobile-cat-picker-list glass-panel"></div>
+
+              <!-- Floating Add Category Button (Phone <= 820px on Categories picker, viewport-fixed) -->
+              <button id="fab-mobile-add-cat" class="fab-mobile-add hidden" type="button" title="Ajouter une catégorie" aria-label="Ajouter une catégorie">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"/>
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </button>
             </div>
 
             <!-- View B: Integrated Settings Screens (No outer frame) -->

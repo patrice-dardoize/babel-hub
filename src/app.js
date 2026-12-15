@@ -506,9 +506,8 @@ function applyTranslations() {
   $('lbl-view-list').textContent = dict.viewList;
   $('lbl-view-compact').textContent = dict.viewCompact;
   $('lbl-add-link').textContent = dict.addLink;
-  $('lbl-mobile-cat-back').textContent = dict.backShort;
-  $('lbl-mobile-cat-title').textContent = dict.categories;
-  $('btn-mobile-add-cat').title = dict.addCategory;
+  $('fab-mobile-add-cat').title = dict.addCategory;
+  $('fab-mobile-add-cat').setAttribute('aria-label', dict.addCategory);
   $('inp-mobile-new-cat').placeholder = dict.addCategory;
 
   // Link modal
@@ -638,6 +637,41 @@ function getMobileBannerMeta(dict) {
   return map[state.activeSection] || map.recent;
 }
 
+function renderMobileScreenBanner(dict = t()) {
+  const mobileBanner = $('mobile-screen-banner');
+  if (!mobileBanner) return;
+  const isPhone = isPhoneViewport();
+  const isCatsLinks =
+    isPhone &&
+    !state.mobileNavOpen &&
+    !state.syncOpen &&
+    state.activeSection === 'categories' &&
+    !state.mobileCatPickerOpen;
+  mobileBanner.classList.toggle('hidden', !isPhone || state.mobileNavOpen);
+  mobileBanner.classList.toggle('is-clickable', isCatsLinks);
+  if (isCatsLinks) {
+    mobileBanner.setAttribute('role', 'button');
+    mobileBanner.setAttribute('tabindex', '0');
+    mobileBanner.setAttribute('aria-label', `${dict.categories}: ${state.selectedCategory || dict.categories}`);
+  } else {
+    mobileBanner.removeAttribute('role');
+    mobileBanner.removeAttribute('tabindex');
+    mobileBanner.removeAttribute('aria-label');
+  }
+  const meta = getMobileBannerMeta(dict);
+  const bIcon = $('mobile-screen-banner-icon');
+  const bTitle = $('mobile-screen-banner-title');
+  const bCat = $('mobile-screen-banner-cat');
+  if (bIcon) bIcon.innerHTML = meta.icon;
+  if (bTitle) bTitle.textContent = meta.label;
+  if (bCat) {
+    const curCat = state.selectedCategory || '';
+    bCat.classList.toggle('hidden', !isCatsLinks || !curCat);
+    bCat.textContent = curCat;
+    bCat.title = curCat;
+  }
+}
+
 function renderLeftNavMenu() {
   const dict = t();
   const isPhone = isPhoneViewport();
@@ -665,15 +699,7 @@ function renderLeftNavMenu() {
     menuBadge.classList.toggle('is-open', isMenuOpen);
   }
 
-  const mobileBanner = $('mobile-screen-banner');
-  if (mobileBanner) {
-    mobileBanner.classList.toggle('hidden', !isPhone || state.mobileNavOpen);
-    const meta = getMobileBannerMeta(dict);
-    const bIcon = $('mobile-screen-banner-icon');
-    const bTitle = $('mobile-screen-banner-title');
-    if (bIcon) bIcon.innerHTML = meta.icon;
-    if (bTitle) bTitle.textContent = meta.label;
-  }
+  renderMobileScreenBanner(dict);
 
   const recentCount = getRecentLinks().length;
   const pinnedCount = (state.data?.links || []).filter((l) => l.pinned).length;
@@ -794,7 +820,6 @@ function renderCategories() {
     .join('');
 
   $('sidebar-cats').innerHTML = treeRows;
-  $('lbl-mobile-current-cat').textContent = state.selectedCategory || dict.categories;
 
   const mobilePickerItems = state.data.categories.map((c) => ({
     key: c,
@@ -845,7 +870,6 @@ function renderLinks() {
   const recentLinks = getRecentLinks();
   const pinnedLinks = state.data.links.filter((l) => l.pinned);
 
-  $('mobile-cat-trigger').classList.toggle('hidden', !isPhone || state.mobileSearchOpen || !isCatsView);
   $('mobile-search-box').classList.toggle('hidden', !state.mobileSearchOpen);
   $('btn-mobile-search').classList.toggle(
     'active',
@@ -1922,8 +1946,10 @@ function updateMainViewVisibility() {
   $('main-links-view').classList.toggle('hidden', !isLinks || showCatPicker);
   $('fab-mobile-add-link')?.classList.toggle('hidden', !isPhone || state.syncOpen || !isLinks || showCatPicker || state.mobileNavOpen);
   $('mobile-cat-picker-view').classList.toggle('hidden', !showCatPicker);
+  $('fab-mobile-add-cat')?.classList.toggle('hidden', !isPhone || state.syncOpen || !showCatPicker || state.mobileNavOpen);
   $('main-settings-view').classList.toggle('hidden', isLinks);
   $('sync-back-bar').classList.toggle('hidden', !state.settingsReturnToSync);
+  renderMobileScreenBanner();
 }
 
 function initInstallTarget() {
@@ -2010,6 +2036,7 @@ async function restoreViewSnapshot(snap) {
   state.openDropdown = null;
   state.mobileNavOpen = false;
   state.mobileSearchOpen = false;
+  $('mobile-new-cat-form')?.classList.add('hidden');
   $('sync-view').classList.add('hidden');
   $('btn-sync-avatar')?.classList.remove('active');
 
@@ -2109,6 +2136,7 @@ function navigateSection(section, opts = {}) {
   state.openDropdown = null;
   state.mobileNavOpen = false;
   state.mobileSearchOpen = false;
+  $('mobile-new-cat-form')?.classList.add('hidden');
   $('sync-view').classList.add('hidden');
   $('btn-sync-avatar')?.classList.remove('active');
 
@@ -2164,6 +2192,9 @@ function openMobileCatPicker() {
   }
   state.activeSection = 'categories';
   state.mobileCatPickerOpen = true;
+  state.mobileSearchOpen = false;
+  $('mobile-search-input').value = '';
+  $('mobile-new-cat-form')?.classList.add('hidden');
   if (state.syncOpen) closeSyncView(false, { fromPopstate: true });
   renderAll();
 }
@@ -2175,6 +2206,7 @@ function closeMobileCatPicker(opts = {}) {
     if (!opts.fromPopstate) popBrowserToken('nav');
   }
   state.mobileCatPickerOpen = false;
+  $('mobile-new-cat-form')?.classList.add('hidden');
   updateMainViewVisibility();
 }
 
@@ -2802,6 +2834,7 @@ function wireEvents() {
       state.selectedCategory = mobileCatRow.dataset.mobileSelectCat;
       state.activeSection = 'categories';
       state.mobileCatPickerOpen = false;
+      $('mobile-new-cat-form')?.classList.add('hidden');
       updateMainViewVisibility();
       renderCategories();
       renderLinks();
@@ -3194,9 +3227,18 @@ function wireEvents() {
       $('new-cat-form').classList.add('hidden');
     }
   });
-  $('mobile-cat-trigger').addEventListener('click', openMobileCatPicker);
-  $('btn-mobile-cat-back').addEventListener('click', () => handleBackAction());
-  $('btn-mobile-add-cat').addEventListener('click', () => {
+  $('mobile-screen-banner').addEventListener('click', () => {
+    if ($('mobile-screen-banner').classList.contains('is-clickable')) {
+      openMobileCatPicker();
+    }
+  });
+  $('mobile-screen-banner').addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && $('mobile-screen-banner').classList.contains('is-clickable')) {
+      e.preventDefault();
+      openMobileCatPicker();
+    }
+  });
+  $('fab-mobile-add-cat').addEventListener('click', () => {
     $('mobile-new-cat-form').classList.toggle('hidden');
     if (!$('mobile-new-cat-form').classList.contains('hidden')) {
       $('inp-mobile-new-cat').value = '';
