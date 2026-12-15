@@ -155,10 +155,10 @@ const state = {
   locked: false,
   pinEntry: '',
   deferredInstallPrompt: null,
-  installTarget: 'windows',
-  navHistory: []
+  installTarget: 'windows'
 };
-const historyTokens = [];
+const navStack = [];
+let navCursor = -1;
 let historySeq = 0;
 let ignoringPopCount = 0;
 
@@ -1074,7 +1074,7 @@ function renderLinkCategoryDropdown() {
   renderGlassDropdown('dd-link-cat', 'linkCat', options, state.modalLinkCategory);
 }
 
-function openLinkModal(linkId = null) {
+function openLinkModal(linkId = null, opts = {}) {
   const dict = t();
   state.editingLinkId = linkId;
   state.openDropdown = null;
@@ -1108,8 +1108,10 @@ function openLinkModal(linkId = null) {
 
   renderLinkCategoryDropdown();
   $('link-modal').classList.remove('hidden');
-  pushBrowserToken('modal:link');
-  $('inp-link-name').focus();
+  if (!opts.fromHistory) {
+    commitHistoryState('modal:link');
+    $('inp-link-name').focus();
+  }
 }
 
 function closeLinkModal(opts = {}) {
@@ -1119,10 +1121,12 @@ function closeLinkModal(opts = {}) {
   if (!opts.fromPopstate) popBrowserToken('modal:link');
 }
 
-function openSecuritySetupModal() {
+function openSecuritySetupModal(opts = {}) {
   $('security-setup-modal').classList.remove('hidden');
-  pushBrowserToken('modal:sec');
-  $('btn-sec-modal-go').focus();
+  if (!opts.fromHistory) {
+    commitHistoryState('modal:sec');
+    $('btn-sec-modal-go').focus();
+  }
 }
 
 function closeSecuritySetupModal(opts = {}) {
@@ -1339,7 +1343,7 @@ function renderDeleteCatModal() {
   }
 }
 
-function openDeleteCatModal(catPath) {
+function openDeleteCatModal(catPath, opts = {}) {
   const remaining = getRemainingCategoriesForDelete(catPath);
   if (remaining.length === 0) return;
   const dict = t();
@@ -1355,7 +1359,9 @@ function openDeleteCatModal(catPath) {
   state.openDropdown = null;
   renderDeleteCatModal();
   $('delete-cat-modal').classList.remove('hidden');
-  pushBrowserToken('modal:delCat');
+  if (!opts.fromHistory) {
+    commitHistoryState('modal:delCat');
+  }
 }
 
 function closeDeleteCatModal(opts = {}) {
@@ -1961,37 +1967,102 @@ function initInstallTarget() {
   }
 }
 
-function pushBrowserToken(kind) {
-  const id = ++historySeq;
-  historyTokens.push({ id, kind });
-  if (historyTokens.length > 40) historyTokens.shift();
+function getActiveModalSnapshot() {
+  if (!$('delete-cat-modal').classList.contains('hidden') && state.delCatPath) {
+    return { kind: 'delCat', catPath: state.delCatPath };
+  }
+  if (!$('security-setup-modal').classList.contains('hidden')) {
+    return { kind: 'sec' };
+  }
+  if (!$('link-modal').classList.contains('hidden')) {
+    return { kind: 'link', editingLinkId: state.editingLinkId || null };
+  }
+  return null;
+}
+
+function getViewSnapshot() {
+  return {
+    section: state.activeSection,
+    selectedCategory: state.selectedCategory,
+    syncOpen: Boolean(state.syncOpen),
+    mobileCatPickerOpen: Boolean(state.mobileCatPickerOpen),
+    settingsReturnToSync: Boolean(state.settingsReturnToSync),
+    mobileNavOpen: Boolean(state.mobileNavOpen),
+    mobileSearchOpen: Boolean(state.mobileSearchOpen),
+    modal: getActiveModalSnapshot()
+  };
+}
+
+function snapshotsMatch(a, b) {
+  if (!a || !b) return false;
+  const ma = a.modal || null;
+  const mb = b.modal || null;
+  const modalsMatch =
+    ma === mb ||
+    (Boolean(ma && mb) &&
+      ma.kind === mb.kind &&
+      (ma.editingLinkId || null) === (mb.editingLinkId || null) &&
+      (ma.catPath || null) === (mb.catPath || null));
+  return (
+    modalsMatch &&
+    a.section === b.section &&
+    a.selectedCategory === b.selectedCategory &&
+    Boolean(a.syncOpen) === Boolean(b.syncOpen) &&
+    Boolean(a.mobileCatPickerOpen) === Boolean(b.mobileCatPickerOpen) &&
+    Boolean(a.settingsReturnToSync) === Boolean(b.settingsReturnToSync) &&
+    Boolean(a.mobileNavOpen) === Boolean(b.mobileNavOpen) &&
+    Boolean(a.mobileSearchOpen) === Boolean(b.mobileSearchOpen)
+  );
+}
+
+function initHistoryBase() {
+  const snap = getViewSnapshot();
+  navStack.length = 0;
+  navStack.push({ id: 0, kind: 'base', snap });
+  navCursor = 0;
+  historySeq = 0;
   try {
-    history.pushState({ glasslinksToken: id, kind }, '');
+    history.replaceState({ glasslinksToken: 0, kind: 'base', snap }, '');
   } catch {
     // Ignore restricted history contexts
   }
 }
 
-function consumeMobileNavAsNavToken() {
-  const top = historyTokens[historyTokens.length - 1];
-  if (top && top.kind === 'mobileNav') {
-    top.kind = 'nav';
+function commitHistoryState(kind = 'nav', snap = getViewSnapshot()) {
+  const cur = navStack[navCursor];
+  if (cur && cur.kind === 'mobileNav' && kind === 'nav') {
+    if (navCursor > 0 && snapshotsMatch(snap, navStack[navCursor - 1].snap)) {
+      return popBrowserToken('mobileNav');
+    }
+    cur.kind = 'nav';
+    cur.snap = snap;
     try {
-      history.replaceState({ glasslinksToken: top.id, kind: 'nav' }, '');
+      history.replaceState({ glasslinksToken: cur.id, kind: 'nav', snap }, '');
     } catch {
       // Ignore restricted history contexts
     }
     return true;
   }
-  return false;
+  if (cur && snapshotsMatch(cur.snap, snap)) return false;
+  navStack.length = navCursor + 1;
+  const id = ++historySeq;
+  navStack.push({ id, kind, snap });
+  if (navStack.length > 40) navStack.shift();
+  navCursor = navStack.length - 1;
+  try {
+    history.pushState({ glasslinksToken: id, kind, snap }, '');
+  } catch {
+    // Ignore restricted history contexts
+  }
+  return true;
 }
 
 function popBrowserToken(expectedKind) {
-  const top = historyTokens[historyTokens.length - 1];
-  if (!top || (expectedKind && top.kind !== expectedKind)) return false;
-  historyTokens.pop();
+  const cur = navStack[navCursor];
+  if (!cur || navCursor <= 0 || (expectedKind && cur.kind !== expectedKind)) return false;
+  navCursor -= 1;
   try {
-    if (history.state?.glasslinksToken === top.id) {
+    if (history.state?.glasslinksToken === cur.id) {
       ignoringPopCount += 1;
       history.back();
     }
@@ -2001,56 +2072,58 @@ function popBrowserToken(expectedKind) {
   return true;
 }
 
-function getViewSnapshot() {
-  return {
-    section: state.activeSection,
-    selectedCategory: state.selectedCategory,
-    syncOpen: Boolean(state.syncOpen),
-    mobileCatPickerOpen: Boolean(state.mobileCatPickerOpen),
-    settingsReturnToSync: Boolean(state.settingsReturnToSync)
-  };
-}
-
-function snapshotsMatch(a, b) {
-  return (
-    Boolean(a && b) &&
-    a.section === b.section &&
-    a.selectedCategory === b.selectedCategory &&
-    a.syncOpen === b.syncOpen &&
-    a.mobileCatPickerOpen === b.mobileCatPickerOpen
-  );
-}
-
-function pushNavHistory(snap = getViewSnapshot(), tokenKind = 'nav') {
-  const last = state.navHistory[state.navHistory.length - 1];
-  if (snapshotsMatch(last, snap)) return false;
-  state.navHistory.push(snap);
-  if (state.navHistory.length > 25) state.navHistory.shift();
-  if (!consumeMobileNavAsNavToken()) {
-    pushBrowserToken(tokenKind);
-  }
-  return true;
-}
-
 async function restoreViewSnapshot(snap) {
+  if (!snap) return;
   state.openDropdown = null;
-  state.mobileNavOpen = false;
-  state.mobileSearchOpen = false;
   $('mobile-new-cat-form')?.classList.add('hidden');
-  $('sync-view').classList.add('hidden');
-  $('btn-sync-avatar')?.classList.remove('active');
-
-  if (snap.syncOpen) {
-    await openSyncView({ fromHistory: true });
-    return;
-  }
+  state.editingLinkId = null;
+  $('link-modal').classList.add('hidden');
+  $('security-setup-modal').classList.add('hidden');
+  state.delCatPath = null;
+  $('delete-cat-modal').classList.add('hidden');
 
   state.activeSection = snap.section || 'recent';
-  if (snap.selectedCategory) state.selectedCategory = snap.selectedCategory;
-  state.syncOpen = false;
+  if (snap.selectedCategory && state.data.categories.includes(snap.selectedCategory)) {
+    state.selectedCategory = snap.selectedCategory;
+  }
   state.settingsReturnToSync = Boolean(snap.settingsReturnToSync);
   state.mobileCatPickerOpen = Boolean(snap.mobileCatPickerOpen) && isPhoneViewport();
-  renderAll();
+  state.mobileNavOpen = Boolean(snap.mobileNavOpen) && isPhoneViewport();
+  state.mobileSearchOpen = Boolean(snap.mobileSearchOpen) && isPhoneViewport();
+  if (!state.mobileSearchOpen) {
+    $('mobile-search-input').value = '';
+  }
+
+  state.syncOpen = Boolean(snap.syncOpen);
+  if (state.syncOpen) {
+    renderLeftNavMenu();
+    updateMainViewVisibility();
+    $('btn-sync-avatar')?.classList.add('active');
+    $('btn-mobile-search').classList.remove('active');
+    await refreshSyncComparison();
+  } else {
+    $('sync-view').classList.add('hidden');
+    $('btn-sync-avatar')?.classList.remove('active');
+    renderAll();
+  }
+
+  if (snap.modal) {
+    if (
+      snap.modal.kind === 'link' &&
+      (!snap.modal.editingLinkId || state.data.links.some((l) => l.id === snap.modal.editingLinkId))
+    ) {
+      openLinkModal(snap.modal.editingLinkId || null, { fromHistory: true });
+    } else if (snap.modal.kind === 'sec') {
+      openSecuritySetupModal({ fromHistory: true });
+    } else if (
+      snap.modal.kind === 'delCat' &&
+      snap.modal.catPath &&
+      state.data.categories.includes(snap.modal.catPath) &&
+      getRemainingCategoriesForDelete(snap.modal.catPath).length > 0
+    ) {
+      openDeleteCatModal(snap.modal.catPath, { fromHistory: true });
+    }
+  }
 }
 
 function handleBackAction(opts = {}) {
@@ -2093,10 +2166,11 @@ function handleBackAction(opts = {}) {
     closeMobileSearch({ fromPopstate });
     return true;
   }
-  if (state.navHistory.length > 0) {
-    const prev = state.navHistory.pop();
-    if (!fromPopstate) popBrowserToken('nav');
-    restoreViewSnapshot(prev);
+  if (navCursor > 0) {
+    const prev = navStack[navCursor - 1];
+    if (!fromPopstate) popBrowserToken();
+    else navCursor -= 1;
+    if (prev) restoreViewSnapshot(prev.snap);
     return true;
   }
   if (state.syncOpen) {
@@ -2108,7 +2182,6 @@ function handleBackAction(opts = {}) {
     return true;
   }
   if (state.activeSection !== 'recent') {
-    if (!fromPopstate) popBrowserToken('nav');
     navigateSection('recent', { fromHistory: true });
     return true;
   }
@@ -2116,20 +2189,6 @@ function handleBackAction(opts = {}) {
 }
 
 function navigateSection(section, opts = {}) {
-  const wasMobileNavOpen = state.mobileNavOpen;
-  if (!opts.fromHistory) {
-    const cur = getViewSnapshot();
-    const targetPicker = section === 'categories' && isPhoneViewport() && !opts.skipMobilePicker;
-    const willChange =
-      section !== cur.section ||
-      cur.syncOpen ||
-      targetPicker !== cur.mobileCatPickerOpen;
-    if (willChange) {
-      pushNavHistory(cur);
-    } else if (wasMobileNavOpen) {
-      popBrowserToken('mobileNav');
-    }
-  }
   state.activeSection = section;
   state.syncOpen = false;
   state.settingsReturnToSync = Boolean(opts.returnToSync);
@@ -2159,6 +2218,10 @@ function navigateSection(section, opts = {}) {
 
   renderAll();
 
+  if (!opts.fromHistory) {
+    commitHistoryState('nav');
+  }
+
   if (section === 'storage' && opts.focusProvider) {
     const targetBadge = document.querySelector(`[data-set-provider="${opts.focusProvider}"]`);
     targetBadge?.scrollIntoView({ block: 'nearest' });
@@ -2169,10 +2232,13 @@ function navigateSection(section, opts = {}) {
 async function toggleNavMenu() {
   if (isPhoneViewport()) {
     const next = !state.mobileNavOpen;
-    state.mobileNavOpen = next;
-    renderLeftNavMenu();
-    if (next) pushBrowserToken('mobileNav');
-    else popBrowserToken('mobileNav');
+    if (next) {
+      state.mobileNavOpen = true;
+      renderLeftNavMenu();
+      commitHistoryState('mobileNav');
+    } else {
+      closeMobileNav();
+    }
   } else {
     state.settings.navCollapsed = !state.settings.navCollapsed;
     renderLeftNavMenu();
@@ -2187,43 +2253,39 @@ function closeMobileNav(opts = {}) {
 }
 
 function openMobileCatPicker() {
-  if (!state.mobileCatPickerOpen) {
-    pushNavHistory(getViewSnapshot());
-  }
   state.activeSection = 'categories';
   state.mobileCatPickerOpen = true;
   state.mobileSearchOpen = false;
+  state.syncOpen = false;
   $('mobile-search-input').value = '';
   $('mobile-new-cat-form')?.classList.add('hidden');
-  if (state.syncOpen) closeSyncView(false, { fromPopstate: true });
+  $('sync-view').classList.add('hidden');
+  $('btn-sync-avatar')?.classList.remove('active');
   renderAll();
+  commitHistoryState('nav');
 }
 
 function closeMobileCatPicker(opts = {}) {
-  const top = state.navHistory[state.navHistory.length - 1];
-  if (top && top.section === 'categories' && !top.mobileCatPickerOpen) {
-    state.navHistory.pop();
-    if (!opts.fromPopstate) popBrowserToken('nav');
-  }
   state.mobileCatPickerOpen = false;
   $('mobile-new-cat-form')?.classList.add('hidden');
   updateMainViewVisibility();
+  if (!opts.fromPopstate) popBrowserToken('nav');
 }
 
 function openMobileSearch() {
   if (!isLinksSection()) {
-    pushNavHistory(getViewSnapshot());
     state.activeSection = 'all';
   }
-  const wasOpen = state.mobileSearchOpen;
   state.mobileSearchOpen = true;
   state.mobileCatPickerOpen = false;
   state.mobileNavOpen = false;
-  if (state.syncOpen) closeSyncView(false, { fromPopstate: true });
+  state.syncOpen = false;
+  $('sync-view').classList.add('hidden');
+  $('btn-sync-avatar')?.classList.remove('active');
   renderLeftNavMenu();
   updateMainViewVisibility();
   renderLinks();
-  if (!wasOpen) pushBrowserToken('mobileSearch');
+  commitHistoryState('mobileSearch');
   $('mobile-search-input').focus();
 }
 
@@ -2480,9 +2542,6 @@ async function refreshSyncComparison() {
 }
 
 async function openSyncView(opts = {}) {
-  if (!opts.fromHistory && !state.syncOpen) {
-    pushNavHistory(getViewSnapshot());
-  }
   state.mobileCatPickerOpen = false;
   state.mobileNavOpen = false;
   state.settingsReturnToSync = false;
@@ -2492,14 +2551,18 @@ async function openSyncView(opts = {}) {
   updateMainViewVisibility();
   $('btn-sync-avatar')?.classList.add('active');
   $('btn-mobile-search').classList.remove('active');
+  if (!opts.fromHistory) {
+    commitHistoryState('nav');
+  }
   await refreshSyncComparison();
 }
 
 function closeSyncView(shouldRender = true, opts = {}) {
-  const top = state.navHistory[state.navHistory.length - 1];
-  if (top && !top.syncOpen && top.section === state.activeSection) {
-    state.navHistory.pop();
-    if (!opts.fromPopstate) popBrowserToken('nav');
+  if (!opts.fromPopstate && navCursor > 0 && navStack[navCursor - 1]?.snap && !navStack[navCursor - 1].snap.syncOpen) {
+    const prev = navStack[navCursor - 1];
+    popBrowserToken('nav');
+    if (shouldRender) restoreViewSnapshot(prev.snap);
+    return;
   }
   state.syncOpen = false;
   $('btn-sync-avatar')?.classList.remove('active');
@@ -2820,17 +2883,14 @@ function wireEvents() {
       return;
     }
     if (catBtn) {
-      if (state.activeSection !== 'categories') {
-        pushNavHistory(getViewSnapshot());
-      }
       state.selectedCategory = catBtn.dataset.selectCat;
       state.activeSection = 'categories';
       renderCategories();
       renderLinks();
+      commitHistoryState('nav');
       return;
     }
     if (mobileCatRow) {
-      pushNavHistory(getViewSnapshot());
       state.selectedCategory = mobileCatRow.dataset.mobileSelectCat;
       state.activeSection = 'categories';
       state.mobileCatPickerOpen = false;
@@ -2838,6 +2898,7 @@ function wireEvents() {
       updateMainViewVisibility();
       renderCategories();
       renderLinks();
+      commitHistoryState('nav');
       return;
     }
     if (pinLinkBtn) {
@@ -3293,8 +3354,8 @@ function wireEvents() {
   $('storage-status-pill').addEventListener('click', () => navigateSection('storage'));
   $('storage-alert-banner').addEventListener('click', () => navigateSection('storage'));
   $('btn-settings-sync-back').addEventListener('click', async () => {
-    const top = state.navHistory[state.navHistory.length - 1];
-    if (top && top.syncOpen) {
+    const prev = navCursor > 0 ? navStack[navCursor - 1] : null;
+    if (prev && prev.snap?.syncOpen) {
       handleBackAction();
     } else {
       state.settingsReturnToSync = false;
@@ -3499,19 +3560,35 @@ function wireEvents() {
   });
   $('btn-pin-submit').addEventListener('click', tryUnlockPin);
 
-  // Escape key and hardware/browser Back (popstate) close current popup or return to previous screen
+  // Escape key and hardware/browser Back & Forward (popstate) navigation
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       handleBackAction();
     }
   });
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', async (e) => {
     if (ignoringPopCount > 0) {
       ignoringPopCount -= 1;
       return;
     }
-    historyTokens.pop();
-    handleBackAction({ fromPopstate: true });
+    if (state.locked) return;
+    const st = e.state;
+    if (st && st.snap) {
+      const idx = navStack.findIndex((x) => x.id === st.glasslinksToken);
+      if (idx >= 0) {
+        navCursor = idx;
+      } else {
+        navStack.push({ id: st.glasslinksToken ?? ++historySeq, kind: st.kind || 'nav', snap: st.snap });
+        if (navStack.length > 40) navStack.shift();
+        navCursor = navStack.length - 1;
+      }
+      await restoreViewSnapshot(st.snap);
+      return;
+    }
+    if (navCursor > 0) {
+      navCursor -= 1;
+      await restoreViewSnapshot(navStack[navCursor].snap);
+    }
   });
 
   // PWA install prompt & Integrated Install screen (Windows / Android QR)
@@ -3565,6 +3642,7 @@ async function init() {
 
   wireEvents();
   renderAll();
+  initHistoryBase();
 
   if (state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive') {
     trySilentProviderRefresh(state.settings).then((ok) => {
