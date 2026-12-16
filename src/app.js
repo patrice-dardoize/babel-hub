@@ -231,8 +231,10 @@ function applyAccent() {
 
 function applyUiZoom() {
   const zoom = Math.max(85, Math.min(120, Number(state.settings.uiZoom) || 100));
+  const body = $('app-body');
+  if (body) body.style.zoom = `${zoom}%`;
   const stage = document.querySelector('.workspace-stage');
-  if (stage) stage.style.zoom = `${zoom}%`;
+  if (stage) stage.style.zoom = '';
 }
 
 function applyUiStyle() {
