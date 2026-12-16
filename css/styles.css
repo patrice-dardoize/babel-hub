@@ -2978,41 +2978,17 @@ label.glass-btn {
   line-height: 1.45;
 }
 
-.mobile-section-pill,
-.mobile-search-box {
-  display: none;
-  flex-shrink: 0;
-}
-
-.mobile-section-pill {
-  width: 100%;
-  padding: 9px 14px;
-  border-radius: var(--radius-lg);
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.mobile-only-btn {
-  display: none;
-}
-
 .fab-mobile-add {
   display: none;
 }
 
-.mobile-search-box {
-  position: relative;
-  width: 100%;
-}
-
 .mobile-search-close {
   position: absolute;
-  right: 8px;
+  right: 6px;
   top: 50%;
   transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.22);
@@ -3020,7 +2996,7 @@ label.glass-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -3879,7 +3855,8 @@ label.glass-btn {
     align-items: center;
     gap: 9px;
     width: 100%;
-    padding: 8px 12px;
+    height: 44px;
+    padding: 0 12px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     background: rgba(255, 255, 255, 0.08);
     backdrop-filter: blur(12px);
@@ -3921,12 +3898,24 @@ label.glass-btn {
     flex-shrink: 0;
   }
 
+  .mobile-screen-banner-icon.hidden,
+  .mobile-screen-banner-title.hidden,
+  .mobile-banner-right.hidden,
+  .mobile-banner-search-btn.hidden,
+  .mobile-banner-search-wrap.hidden {
+    display: none;
+  }
+
   :root[data-theme="light"] .mobile-screen-banner-icon {
     color: var(--accent-text-light);
   }
 
-  .mobile-screen-banner.is-clickable {
+  .mobile-screen-banner.is-clickable,
+  .mobile-screen-banner.is-search-open {
     pointer-events: auto;
+  }
+
+  .mobile-screen-banner.is-clickable {
     cursor: pointer;
     transition: background 0.14s ease, border-color 0.14s ease;
   }
@@ -3948,9 +3937,17 @@ label.glass-btn {
     white-space: nowrap;
   }
 
-  .mobile-screen-banner-cat {
+  .mobile-banner-right {
     margin-left: auto;
-    max-width: 55%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  .mobile-screen-banner-cat {
+    max-width: 150px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3972,6 +3969,52 @@ label.glass-btn {
 
   .mobile-screen-banner-cat.hidden {
     display: none;
+  }
+
+  .mobile-banner-search-btn {
+    pointer-events: auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.14);
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+
+  :root[data-theme="light"] .mobile-banner-search-btn {
+    background: rgba(15, 23, 42, 0.06);
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #0f172a;
+  }
+
+  .mobile-banner-search-btn:active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+
+  .mobile-banner-search-wrap {
+    pointer-events: auto;
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    display: flex;
+    align-items: center;
+  }
+
+  .mobile-banner-search-wrap .search-input {
+    width: 100%;
+    height: 100%;
+    padding: 0 34px 0 32px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 400;
   }
 
   .app-body {
@@ -4005,14 +4048,6 @@ label.glass-btn {
   }
 
   .left-nav-menu.mobile-open {
-    display: flex;
-  }
-
-  .mobile-only-btn {
-    display: inline-flex;
-  }
-
-  .mobile-search-box {
     display: flex;
   }
 

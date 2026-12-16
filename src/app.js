@@ -500,7 +500,9 @@ function applyTranslations() {
   $('mobile-search-input').placeholder = dict.searchPlaceholder;
   $('btn-clear-search').title = dict.clearSearch;
   $('btn-mobile-search-close').title = dict.clearSearch;
-  $('btn-mobile-search').title = dict.searchPlaceholder;
+  const searchCleanLabel = dict.searchPlaceholder.replace(/\.+$/, '');
+  $('btn-mobile-banner-search').title = searchCleanLabel;
+  $('btn-mobile-banner-search').setAttribute('aria-label', searchCleanLabel);
   $('fab-mobile-add-link').title = dict.addLink;
   $('fab-mobile-add-link').setAttribute('aria-label', dict.addLink);
   $('lbl-view-tiles').textContent = dict.viewTiles;
@@ -664,15 +666,19 @@ function renderMobileScreenBanner(dict = t()) {
   const mobileBanner = $('mobile-screen-banner');
   if (!mobileBanner) return;
   const isPhone = isPhoneViewport();
-  const isCatsLinks =
+  const isLinksScreen =
     isPhone &&
     !state.mobileNavOpen &&
     !state.syncOpen &&
-    state.activeSection === 'categories' &&
-    !state.mobileCatPickerOpen;
+    (['recent', 'pinned', 'all'].includes(state.activeSection) ||
+      (state.activeSection === 'categories' && !state.mobileCatPickerOpen));
+  const isCatsLinks = isLinksScreen && state.activeSection === 'categories';
+  const searchActive = isLinksScreen && state.mobileSearchOpen;
+
   mobileBanner.classList.toggle('hidden', !isPhone || state.mobileNavOpen);
-  mobileBanner.classList.toggle('is-clickable', isCatsLinks);
-  if (isCatsLinks) {
+  mobileBanner.classList.toggle('is-clickable', isCatsLinks && !searchActive);
+  mobileBanner.classList.toggle('is-search-open', searchActive);
+  if (isCatsLinks && !searchActive) {
     mobileBanner.setAttribute('role', 'button');
     mobileBanner.setAttribute('tabindex', '0');
     mobileBanner.setAttribute('aria-label', `${dict.categories}: ${state.selectedCategory || dict.categories}`);
@@ -681,17 +687,37 @@ function renderMobileScreenBanner(dict = t()) {
     mobileBanner.removeAttribute('tabindex');
     mobileBanner.removeAttribute('aria-label');
   }
+
   const meta = getMobileBannerMeta(dict);
   const bIcon = $('mobile-screen-banner-icon');
   const bTitle = $('mobile-screen-banner-title');
+  const bRight = $('mobile-banner-right');
   const bCat = $('mobile-screen-banner-cat');
-  if (bIcon) bIcon.innerHTML = meta.icon;
-  if (bTitle) bTitle.textContent = meta.label;
+  const bSearchBtn = $('btn-mobile-banner-search');
+  const bSearchWrap = $('mobile-banner-search-wrap');
+
+  if (bIcon) {
+    bIcon.innerHTML = meta.icon;
+    bIcon.classList.toggle('hidden', searchActive);
+  }
+  if (bTitle) {
+    bTitle.textContent = meta.label;
+    bTitle.classList.toggle('hidden', searchActive);
+  }
+  if (bRight) {
+    bRight.classList.toggle('hidden', searchActive);
+  }
   if (bCat) {
     const curCat = state.selectedCategory || '';
-    bCat.classList.toggle('hidden', !isCatsLinks || !curCat);
+    bCat.classList.toggle('hidden', !isCatsLinks || !curCat || searchActive);
     bCat.textContent = curCat;
     bCat.title = curCat;
+  }
+  if (bSearchBtn) {
+    bSearchBtn.classList.toggle('hidden', !isLinksScreen || searchActive);
+  }
+  if (bSearchWrap) {
+    bSearchWrap.classList.toggle('hidden', !searchActive);
   }
 }
 
@@ -895,11 +921,7 @@ function renderLinks() {
   const recentLinks = getRecentLinks();
   const pinnedLinks = state.data.links.filter((l) => l.pinned);
 
-  $('mobile-search-box').classList.toggle('hidden', !state.mobileSearchOpen);
-  $('btn-mobile-search').classList.toggle(
-    'active',
-    isPhone && state.mobileSearchOpen && isLinksSection() && !state.syncOpen
-  );
+  renderMobileScreenBanner(dict);
 
   ['tiles', 'list', 'compact'].forEach((m) => {
     $(`view-${m}`).classList.toggle('active', state.settings.viewMode === m);
@@ -2169,7 +2191,6 @@ async function restoreViewSnapshot(snap) {
     renderLeftNavMenu();
     updateMainViewVisibility();
     $('btn-sync-avatar')?.classList.add('active');
-    $('btn-mobile-search').classList.remove('active');
     await refreshSyncComparison();
   } else {
     $('sync-view').classList.add('hidden');
@@ -2268,6 +2289,7 @@ function navigateSection(section, opts = {}) {
   state.openDropdown = null;
   state.mobileNavOpen = false;
   state.mobileSearchOpen = false;
+  $('mobile-search-input').value = '';
   $('sync-view').classList.add('hidden');
   $('btn-sync-avatar')?.classList.remove('active');
 
@@ -2343,25 +2365,18 @@ function closeMobileCatPicker(opts = {}) {
 }
 
 function openMobileSearch() {
-  if (!isLinksSection()) {
-    state.activeSection = 'all';
-  }
   state.mobileSearchOpen = true;
-  state.mobileCatPickerOpen = false;
   state.mobileNavOpen = false;
-  state.syncOpen = false;
-  $('sync-view').classList.add('hidden');
-  $('btn-sync-avatar')?.classList.remove('active');
-  renderLeftNavMenu();
-  updateMainViewVisibility();
+  renderMobileScreenBanner();
   renderLinks();
   commitHistoryState('mobileSearch');
-  $('mobile-search-input').focus();
+  setTimeout(() => $('mobile-search-input')?.focus(), 0);
 }
 
 function closeMobileSearch(opts = {}) {
   state.mobileSearchOpen = false;
   $('mobile-search-input').value = '';
+  renderMobileScreenBanner();
   renderLinks();
   if (!opts.fromPopstate) popBrowserToken('mobileSearch');
 }
@@ -2620,7 +2635,6 @@ async function openSyncView(opts = {}) {
   renderLeftNavMenu();
   updateMainViewVisibility();
   $('btn-sync-avatar')?.classList.add('active');
-  $('btn-mobile-search').classList.remove('active');
   if (!opts.fromHistory) {
     commitHistoryState('nav');
   }
@@ -2721,9 +2735,22 @@ function wireEvents() {
     $('search-input').focus();
     renderLinks();
   });
-  $('btn-mobile-search').addEventListener('click', openMobileSearch);
+  $('btn-mobile-banner-search').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openMobileSearch();
+  });
+  $('mobile-banner-search-wrap').addEventListener('click', (e) => e.stopPropagation());
   $('mobile-search-input').addEventListener('input', renderLinks);
-  $('btn-mobile-search-close').addEventListener('click', closeMobileSearch);
+  $('mobile-search-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      closeMobileSearch();
+    }
+  });
+  $('btn-mobile-search-close').addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeMobileSearch();
+  });
 
   // View modes (desktop toolbar + Appearance settings)
   const applyViewMode = async (mode) => {
@@ -3360,7 +3387,8 @@ function wireEvents() {
       $('new-cat-form').classList.add('hidden');
     }
   });
-  $('mobile-screen-banner').addEventListener('click', () => {
+  $('mobile-screen-banner').addEventListener('click', (e) => {
+    if (e.target.closest('#mobile-banner-search-wrap, #btn-mobile-banner-search')) return;
     if ($('mobile-screen-banner').classList.contains('is-clickable')) {
       openMobileCatPicker();
     }

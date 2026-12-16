@@ -72,10 +72,6 @@
         </div>
 
         <div class="topbar-actions">
-          <button id="btn-mobile-search" class="icon-btn mobile-only-btn" type="button" title="Rechercher">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          </button>
-
           <button id="btn-sync-avatar" class="sync-avatar-btn" type="button" title="Synchroniser">
             <span id="sync-avatar-media" class="sync-avatar-media"></span>
             <span id="sync-avatar-badge" class="sync-avatar-badge is-danger" aria-hidden="true"></span>
@@ -89,11 +85,23 @@
       </button>
     </header>
 
-    <!-- Mobile Active Screen Banner (<= 820px only; clickable on Categories links screen) -->
+    <!-- Mobile Active Screen Banner (<= 820px only; inline search on link views; clickable on Categories links screen) -->
     <div id="mobile-screen-banner" class="mobile-screen-banner hidden">
       <span id="mobile-screen-banner-icon" class="mobile-screen-banner-icon" aria-hidden="true"></span>
       <span id="mobile-screen-banner-title" class="mobile-screen-banner-title">Récents</span>
-      <span id="mobile-screen-banner-cat" class="mobile-screen-banner-cat hidden"></span>
+      <div id="mobile-banner-right" class="mobile-banner-right">
+        <span id="mobile-screen-banner-cat" class="mobile-screen-banner-cat hidden"></span>
+        <button id="btn-mobile-banner-search" class="mobile-banner-search-btn hidden" type="button" title="Rechercher">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+      </div>
+      <div id="mobile-banner-search-wrap" class="mobile-banner-search-wrap hidden">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input id="mobile-search-input" class="glass-input search-input" type="text" placeholder="Rechercher..." />
+        <button id="btn-mobile-search-close" class="mobile-search-close" type="button" aria-label="Close">✕</button>
+      </div>
     </div>
 
     <!-- App Body: Left Collapsible Vertical Menu + Main Workspace / Sync View -->
@@ -142,14 +150,6 @@
           <main class="main-col">
             <!-- View A: Links Browser (Recent / Pinned / All / Categories) -->
             <div id="main-links-view" class="main-view">
-              <div id="mobile-search-box" class="mobile-search-box hidden">
-                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                </svg>
-                <input id="mobile-search-input" class="glass-input search-input" type="text" placeholder="Rechercher..." />
-                <button id="btn-mobile-search-close" class="mobile-search-close" type="button" aria-label="Close">✕</button>
-              </div>
-
               <!-- Search, View Switcher, Add Link (Desktop & Tablet > 820px) -->
               <div class="toolbar-row">
                 <div class="search-wrap">
