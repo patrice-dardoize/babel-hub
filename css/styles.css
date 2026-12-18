@@ -4104,6 +4104,10 @@ label.glass-btn {
     overflow-x: hidden;
   }
 
+  .settings-pane-title {
+    display: none;
+  }
+
   .sync-view-card {
     border-radius: var(--radius-lg);
     padding: 14px;
