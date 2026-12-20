@@ -1,4 +1,4 @@
-const CACHE_NAME = 'babel-hub-v77';
+const CACHE_NAME = 'babel-hub-v78';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,13 +7,9 @@ const APP_SHELL = [
   './assets/icon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
-  './assets/wallpapers/spring.jpg',
-  './assets/wallpapers/summer.jpg',
-  './assets/wallpapers/autumn.jpg',
-  './assets/wallpapers/winter.jpg',
-  './assets/wallpapers/starry.jpg',
   './src/app.js',
   './src/config.js',
+  './src/core/babelAssets.js',
   './src/core/categories.js',
   './src/core/dataImport.js',
   './src/core/db.js',
@@ -63,7 +59,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.html') ||
     url.pathname.endsWith('.js') ||
     url.pathname.endsWith('.css') ||
-    url.pathname.endsWith('/');
+    url.pathname.endsWith('/') ||
+    url.pathname.startsWith('/babel-assets/api/');
 
   if (isCodeOrDoc) {
     const netReq =

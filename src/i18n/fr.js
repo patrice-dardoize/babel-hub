@@ -308,6 +308,10 @@ Mon site préféré | https://exemple.fr`
     autumn: 'Automne',
     winter: 'Hiver',
     starry: 'Nuit étoilée',
+    desert: 'Désert',
+    mountain: 'Montagne',
+    volcano: 'Volcan',
+    auroraPhoto: 'Aurore boréale',
     bing: 'Bing du jour',
     custom: 'Personnalisé'
   }

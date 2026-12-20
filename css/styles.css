@@ -157,36 +157,6 @@ input[type="radio"] {
     linear-gradient(145deg, #090d16 0%, #111827 52%, #1e293b 100%);
 }
 
-.wp-spring {
-  background-image: url("../assets/wallpapers/spring.jpg");
-  background-size: cover;
-  background-position: center;
-}
-
-.wp-summer {
-  background-image: url("../assets/wallpapers/summer.jpg");
-  background-size: cover;
-  background-position: center;
-}
-
-.wp-autumn {
-  background-image: url("../assets/wallpapers/autumn.jpg");
-  background-size: cover;
-  background-position: center;
-}
-
-.wp-winter {
-  background-image: url("../assets/wallpapers/winter.jpg");
-  background-size: cover;
-  background-position: center;
-}
-
-.wp-starry {
-  background-image: url("../assets/wallpapers/starry.jpg");
-  background-size: cover;
-  background-position: center;
-}
-
 .wp-bing {
   background:
     radial-gradient(circle at 25% 25%, rgba(56, 189, 248, 0.7), transparent 45%),

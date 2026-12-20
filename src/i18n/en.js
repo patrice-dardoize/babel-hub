@@ -308,6 +308,10 @@ My favorite site | https://example.com`
     autumn: 'Autumn',
     winter: 'Winter',
     starry: 'Starry Night',
+    desert: 'Desert',
+    mountain: 'Mountain',
+    volcano: 'Volcano',
+    auroraPhoto: 'Aurora Borealis',
     bing: 'Bing Daily',
     custom: 'Custom'
   }
