@@ -295,14 +295,7 @@ My favorite site | https://example.com`
   installCopyBtn: 'Copy link',
   installCopiedToast: 'Babel Hub link copied ✓',
   wallpapers: {
-    aquatic: 'Aquatic',
-    beach: 'Beach',
     aurora: 'Aurora',
-    ocean: 'Ocean',
-    sunset: 'Sunset',
-    forest: 'Forest',
-    amethyst: 'Amethyst',
-    obsidian: 'Obsidian',
     spring: 'Spring',
     summer: 'Summer',
     autumn: 'Autumn',
@@ -311,7 +304,6 @@ My favorite site | https://example.com`
     desert: 'Desert',
     mountain: 'Mountain',
     volcano: 'Volcano',
-    auroraPhoto: 'Aurora Borealis',
     bing: 'Bing Daily',
     custom: 'Custom'
   }

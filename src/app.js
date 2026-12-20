@@ -39,26 +39,6 @@ import {
   trySilentProviderRefresh
 } from './storage/provider.js';
 
-const BUILTIN_WALLPAPERS = [
-  { id: 'wp-aquatic', key: 'aquatic', cls: 'wp-aquatic' },
-  { id: 'wp-beach', key: 'beach', cls: 'wp-beach' },
-  { id: 'wp-aurora', key: 'aurora', cls: 'wp-aurora' }
-];
-const ALL_WALLPAPER_CLASSES = [
-  ...BUILTIN_WALLPAPERS.map((w) => w.cls),
-  'wp-bing',
-  'wp-spring',
-  'wp-summer',
-  'wp-autumn',
-  'wp-winter',
-  'wp-starry',
-  'wp-ocean',
-  'wp-sunset',
-  'wp-forest',
-  'wp-amethyst',
-  'wp-obsidian'
-];
-const LIGHT_WALLPAPERS = new Set(['wp-aquatic', 'wp-beach']);
 const ACCENT_PRESETS = {
   blue: { hex: '#2563eb', soft: 'rgba(37, 99, 235, 0.30)', softLight: 'rgba(37, 99, 235, 0.14)', border: 'rgba(96, 165, 250, 0.85)', borderLight: '#2563eb', fgLight: '#1e40af', fgDark: '#eff6ff', ring: 'rgba(59, 130, 246, 0.36)' },
   violet: { hex: '#7c3aed', soft: 'rgba(124, 58, 237, 0.28)', softLight: 'rgba(124, 58, 237, 0.14)', border: 'rgba(167, 139, 250, 0.85)', borderLight: '#7c3aed', fgLight: '#5b21b6', fgDark: '#f5f3ff', ring: 'rgba(139, 92, 246, 0.35)' },
@@ -327,7 +307,6 @@ function getBabelAssetWallpaperUrl(wpId, preferredDim = getPreferredBackdropDim(
 
 function getBabelAssetLabel(item, dict) {
   if (!item) return '';
-  if (item.id === 'aurora') return dict.wallpapers.auroraPhoto || item.name || 'Aurora';
   return dict.wallpapers[item.id] || item.name || item.id;
 }
 
@@ -362,7 +341,7 @@ function applyWallpaper() {
 
   [backdrop, topbar].forEach((el) => {
     if (!el) return;
-    ALL_WALLPAPER_CLASSES.forEach((cls) => el.classList.remove(cls));
+    el.classList.remove('wp-bing');
     el.style.backgroundImage = '';
     el.style.backgroundSize = '';
     el.style.backgroundPosition = '';
@@ -374,12 +353,11 @@ function applyWallpaper() {
   if (wp !== state.settings.wallpaper) {
     state.settings.wallpaper = wp;
   }
-  const isWpLight = !state.settings.customWallpaper && LIGHT_WALLPAPERS.has(wp);
-  document.documentElement.setAttribute('data-backdrop-tone', isWpLight ? 'light' : 'dark');
+  document.documentElement.setAttribute('data-backdrop-tone', 'dark');
 
   if (topbar) {
     if (isClassic) {
-      topbar.dataset.topbarTone = isWpLight ? 'light' : 'dark';
+      topbar.dataset.topbarTone = 'dark';
     } else {
       delete topbar.dataset.topbarTone;
     }
@@ -417,21 +395,17 @@ function applyWallpaper() {
     return;
   }
 
-  if (wp.startsWith('asset:')) {
-    const assetUrl = getBabelAssetWallpaperUrl(wp);
-    if (assetUrl) {
-      applyCoverImage(target, assetUrl);
-    } else {
-      target.classList.add('wp-aurora');
-      if (!state.babelAssetsLoaded) {
-        refreshBabelAssetsWallpapers();
-      }
-    }
-    return;
+  let assetUrl = getBabelAssetWallpaperUrl(wp);
+  if (!assetUrl && state.babelAssetsLoaded && state.babelAssetsWallpapers.length > 0) {
+    const fallbackItem = state.babelAssetsWallpapers[0];
+    state.settings.wallpaper = `asset:${fallbackItem.id}`;
+    assetUrl = resolveBabelAssetImageUrl(fallbackItem, getPreferredBackdropDim());
   }
-
-  const builtin = BUILTIN_WALLPAPERS.find((w) => w.id === wp);
-  target.classList.add(builtin ? builtin.cls : 'wp-aurora');
+  if (assetUrl) {
+    applyCoverImage(target, assetUrl);
+  } else if (!state.babelAssetsLoaded) {
+    refreshBabelAssetsWallpapers();
+  }
 }
 
 function clampSidebarWidth(w) {
@@ -1850,16 +1824,6 @@ function renderSettingsView() {
 
   const activeWp = normalizeWallpaperId(state.settings.wallpaper);
 
-  const builtinTiles = BUILTIN_WALLPAPERS.map((w) => {
-    const active = !state.settings.customWallpaper && activeWp === w.id ? 'active' : '';
-    return `
-      <button class="wp-card ${active}" data-set-wp="${w.id}" type="button">
-        <div class="wp-card-thumb ${w.cls}"></div>
-        <div class="wp-card-cap">${escapeHtml(dict.wallpapers[w.key])}</div>
-      </button>
-    `;
-  }).join('');
-
   const assetTiles = state.babelAssetsWallpapers.map((item) => {
     const wpId = `asset:${item.id}`;
     const active = !state.settings.customWallpaper && activeWp === wpId ? 'active' : '';
@@ -1903,7 +1867,7 @@ function renderSettingsView() {
     </button>
   `;
 
-  $('wallpaper-grid').innerHTML = builtinTiles + assetTiles + bingTile + customTile;
+  $('wallpaper-grid').innerHTML = assetTiles + bingTile + customTile;
 
   $('inp-expected-email').value = state.settings.expectedEmail || '';
 

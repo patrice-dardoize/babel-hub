@@ -52,7 +52,7 @@ export const DEFAULT_SETTINGS = {
   theme: 'auto',
   accent: 'violet',
   uiZoom: 100,
-  wallpaper: 'wp-aurora',
+  wallpaper: 'asset:aurora',
   customWallpaper: null,
   viewMode: 'tiles',
   sidebarWidth: 270,

@@ -295,14 +295,7 @@ Mon site préféré | https://exemple.fr`
   installCopyBtn: 'Copier le lien',
   installCopiedToast: 'Lien de Babel Hub copié ✓',
   wallpapers: {
-    aquatic: 'Aquatique',
-    beach: 'Plage',
     aurora: 'Aurore',
-    ocean: 'Océan',
-    sunset: 'Crépuscule',
-    forest: 'Forêt',
-    amethyst: 'Améthyste',
-    obsidian: 'Obsidienne',
     spring: 'Printemps',
     summer: 'Été',
     autumn: 'Automne',
@@ -311,7 +304,6 @@ Mon site préféré | https://exemple.fr`
     desert: 'Désert',
     mountain: 'Montagne',
     volcano: 'Volcan',
-    auroraPhoto: 'Aurore boréale',
     bing: 'Bing du jour',
     custom: 'Personnalisé'
   }

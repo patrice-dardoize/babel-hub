@@ -7,15 +7,24 @@ const LEGACY_WP_TO_ASSET = {
   'wp-summer': 'asset:summer',
   'wp-autumn': 'asset:autumn',
   'wp-winter': 'asset:winter',
-  'wp-starry': 'asset:starry'
+  'wp-starry': 'asset:starry',
+  'wp-aurora': 'asset:aurora',
+  'wp-aquatic': 'asset:aurora',
+  'wp-beach': 'asset:aurora',
+  'wp-ocean': 'asset:aurora',
+  'wp-sunset': 'asset:aurora',
+  'wp-forest': 'asset:aurora',
+  'wp-amethyst': 'asset:aurora',
+  'wp-obsidian': 'asset:aurora'
 };
 
 /**
- * Normalize legacy local wallpaper identifiers (e.g. wp-spring) to BabelAssets IDs (asset:spring).
+ * Normalize legacy local wallpaper identifiers to BabelAssets IDs (defaulting to asset:aurora).
  */
 export function normalizeWallpaperId(wp) {
-  if (!wp) return 'wp-aurora';
-  return LEGACY_WP_TO_ASSET[wp] || wp;
+  if (!wp) return 'asset:aurora';
+  if (wp === 'wp-bing' || wp.startsWith('asset:')) return wp;
+  return LEGACY_WP_TO_ASSET[wp] || 'asset:aurora';
 }
 
 /**
