@@ -4076,7 +4076,8 @@ label.glass-btn {
 
   .wallpaper-grid {
     flex: none;
-    max-height: 360px;
+    min-height: auto;
+    overflow-y: visible;
     padding: 2px 4px 4px 2px;
   }
 
