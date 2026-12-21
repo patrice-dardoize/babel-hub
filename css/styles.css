@@ -2362,9 +2362,7 @@ label.glass-btn {
 }
 
 :root[data-theme="light"] .wp-card-cap {
-  background: rgba(255, 255, 255, 0.56);
-  backdrop-filter: blur(14px) saturate(165%);
-  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  background: transparent;
   border-top-color: rgba(15, 23, 42, 0.12);
   color: #0f172a;
 }
@@ -2386,7 +2384,7 @@ label.glass-btn {
 }
 
 :root[data-theme="light"] .wp-card.active .wp-card-cap {
-  background: linear-gradient(var(--accent-soft-light), var(--accent-soft-light)), rgba(255, 255, 255, 0.74);
+  background: var(--accent-soft-light);
   color: var(--accent-text-light);
   font-weight: 600;
 }
