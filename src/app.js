@@ -18,7 +18,8 @@ import {
   getCachedBabelAssetsWallpapers,
   getPreferredBackdropDim,
   normalizeWallpaperId,
-  resolveBabelAssetImageUrl
+  resolveBabelAssetImageUrl,
+  resolveBabelAssetItemName
 } from './core/babelAssets.js';
 import { hashPin, verifyPinHash } from './core/crypto.js';
 import { createSeedData, DEFAULT_SETTINGS, kvGet, kvSet } from './core/db.js';
@@ -142,7 +143,10 @@ const state = {
   bingImagePromise: null,
   babelAssetsWallpapers: [],
   babelAssetsLoaded: false,
+  babelAssetsLang: '',
+  babelAssetsCheckedAt: 0,
   babelAssetsPromise: null,
+  babelAssetsPromiseLang: '',
   dragSourceCat: null,
   dragLinkId: null,
   editingLinkId: null,
@@ -373,31 +377,48 @@ function getBabelAssetWallpaperUrl(wpId, preferredDim = getPreferredBackdropDim(
 
 function getBabelAssetLabel(item, dict) {
   if (!item) return '';
-  return dict.wallpapers[item.id] || item.name || item.id;
+  return resolveBabelAssetItemName(item, resolveLocale(state.settings.lang), dict?.wallpapers);
 }
 
-async function refreshBabelAssetsWallpapers() {
-  if (state.babelAssetsPromise) return state.babelAssetsPromise;
-  state.babelAssetsPromise = (async () => {
+async function refreshBabelAssetsWallpapers(force = false) {
+  const targetLang = resolveLocale(state.settings.lang);
+  if (state.babelAssetsPromise) {
+    if (!force && state.babelAssetsPromiseLang === targetLang) {
+      return state.babelAssetsPromise;
+    }
+    await state.babelAssetsPromise.catch(() => null);
+  }
+  state.babelAssetsPromiseLang = targetLang;
+  const run = (async () => {
     try {
-      const items = await fetchBabelAssetsWallpapers();
+      const { language, items } = await fetchBabelAssetsWallpapers(targetLang);
       state.babelAssetsWallpapers = items;
+      state.babelAssetsLang = language || targetLang;
+      state.babelAssetsCheckedAt = Date.now();
       state.babelAssetsLoaded = true;
       const wp = normalizeWallpaperId(state.settings.wallpaper);
       if (!state.settings.customWallpaper && wp.startsWith('asset:')) {
         applyWallpaper();
       }
       if (state.activeSection === 'general') {
+        const grid = $('wallpaper-grid');
+        const prevScrollTop = grid ? grid.scrollTop : 0;
         renderSettingsView();
+        const updatedGrid = $('wallpaper-grid');
+        if (updatedGrid && prevScrollTop > 0) updatedGrid.scrollTop = prevScrollTop;
       }
       return items;
     } catch {
       return state.babelAssetsWallpapers;
     } finally {
-      state.babelAssetsPromise = null;
+      if (state.babelAssetsPromise === run) {
+        state.babelAssetsPromise = null;
+        state.babelAssetsPromiseLang = '';
+      }
     }
   })();
-  return state.babelAssetsPromise;
+  state.babelAssetsPromise = run;
+  return run;
 }
 
 function applyWallpaper() {
@@ -2441,6 +2462,14 @@ function navigateSection(section, opts = {}) {
         state.bingImageMkt !== getBingMarket() ||
         Date.now() - state.bingImageCheckedAt >= BING_APPEARANCE_STALE_MS;
       refreshBingDailyImage(isBingStale);
+      const targetLang = resolveLocale(state.settings.lang);
+      const isAssetsStale =
+        !state.babelAssetsLoaded ||
+        state.babelAssetsLang !== targetLang ||
+        Date.now() - state.babelAssetsCheckedAt >= 5 * 60 * 1000;
+      if (isAssetsStale) {
+        refreshBabelAssetsWallpapers();
+      }
     }
   }
 
@@ -2963,6 +2992,9 @@ function wireEvents() {
         state.settings.lang = val;
         await persistSettings();
         renderAll();
+        if (state.babelAssetsLang !== resolveLocale(state.settings.lang)) {
+          refreshBabelAssetsWallpapers(true);
+        }
         if (
           (!state.settings.customWallpaper && normalizeWallpaperId(state.settings.wallpaper) === 'wp-bing') ||
           state.activeSection === 'general'
