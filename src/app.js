@@ -48,6 +48,8 @@ const ACCENT_PRESETS = {
   pink: { hex: '#be185d', soft: 'rgba(190, 24, 93, 0.28)', softLight: 'rgba(190, 24, 93, 0.14)', border: 'rgba(244, 114, 182, 0.85)', borderLight: '#be185d', fgLight: '#9d174d', fgDark: '#fdf2f8', ring: 'rgba(236, 72, 153, 0.36)' }
 };
 const BING_CACHE_KEY = 'bing_daily_cache';
+const BING_POLL_INTERVAL_MS = 15 * 60 * 1000;
+const BING_APPEARANCE_STALE_MS = 60 * 1000;
 const themeMediaQuery = window.matchMedia('(prefers-color-scheme: light)');
 
 const RECENT_LIMIT = 10;
@@ -135,6 +137,9 @@ const state = {
   modalCatParent: '',
   collapsedCats: new Set(),
   bingImageUrl: null,
+  bingImageCheckedAt: 0,
+  bingImageMkt: '',
+  bingImagePromise: null,
   babelAssetsWallpapers: [],
   babelAssetsLoaded: false,
   babelAssetsPromise: null,
@@ -259,42 +264,103 @@ function getLocalDateKey() {
   return `${y}-${m}-${day}`;
 }
 
+function getBingMarket() {
+  return resolveLocale(state.settings.lang) === 'fr' ? 'fr-FR' : 'en-US';
+}
+
 async function fetchBingDailyImage(force = false) {
   const today = getLocalDateKey();
+  const mkt = getBingMarket();
   const cached = await kvGet(BING_CACHE_KEY, null);
-  if (cached?.url) {
+  if (cached?.url && !state.bingImageUrl) {
     state.bingImageUrl = cached.url;
+    state.bingImageCheckedAt = Number(cached.checkedAt) || 0;
+    state.bingImageMkt = cached.mkt || '';
   }
-  if (!force && cached?.date === today && cached?.url) {
+
+  const checkedAt = Number(cached?.checkedAt) || state.bingImageCheckedAt || 0;
+  const isFresh =
+    Boolean(cached?.url) &&
+    cached.date === today &&
+    (!cached.mkt || cached.mkt === mkt) &&
+    checkedAt > 0 &&
+    Date.now() - checkedAt < BING_POLL_INTERVAL_MS;
+
+  if (!force && isFresh) {
     return cached.url;
   }
   if (!navigator.onLine) {
-    return cached?.url || null;
+    return state.bingImageUrl || cached?.url || null;
+  }
+  if (state.bingImagePromise && !force) {
+    return state.bingImagePromise;
+  }
+  if (state.bingImagePromise) {
+    await state.bingImagePromise.catch(() => null);
   }
 
-  const mkt = resolveLocale(state.settings.lang) === 'fr' ? 'fr-FR' : 'en-US';
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    const res = await fetch(
-      `https://bing.biturl.top/?resolution=1920&format=json&index=0&mkt=${mkt}`,
-      { signal: controller.signal }
-    );
-    if (!res.ok) throw new Error('Bing API unavailable');
-    const data = await res.json();
-    if (data?.url) {
-      state.bingImageUrl = data.url;
-      await kvSet(BING_CACHE_KEY, { date: today, url: data.url });
-      return data.url;
+  const run = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch(
+        `https://bing.biturl.top/?resolution=1920&format=json&index=0&mkt=${mkt}`,
+        { cache: 'no-cache', signal: controller.signal }
+      );
+      if (!res.ok) throw new Error('Bing API unavailable');
+      const data = await res.json();
+      if (data?.url) {
+        const now = Date.now();
+        state.bingImageUrl = data.url;
+        state.bingImageCheckedAt = now;
+        state.bingImageMkt = mkt;
+        await kvSet(BING_CACHE_KEY, { date: today, mkt, url: data.url, checkedAt: now });
+        return data.url;
+      }
+    } catch {
+      if (state.bingImageUrl || cached?.url) {
+        return state.bingImageUrl || cached.url;
+      }
+      const fallbackUrl = `https://bing.biturl.top/?resolution=1920&format=image&index=0&mkt=${mkt}&d=${today}`;
+      state.bingImageUrl = fallbackUrl;
+      return fallbackUrl;
+    } finally {
+      clearTimeout(timer);
+      if (state.bingImagePromise === run) {
+        state.bingImagePromise = null;
+      }
     }
-  } catch {
-    const fallbackUrl = `https://bing.biturl.top/?resolution=1920&format=image&index=0&mkt=${mkt}&d=${today}`;
-    state.bingImageUrl = cached?.url || fallbackUrl;
-    return state.bingImageUrl;
-  } finally {
-    clearTimeout(timer);
+    return state.bingImageUrl || cached?.url || null;
+  })();
+
+  state.bingImagePromise = run;
+  return run;
+}
+
+function updateBingCardThumb(url) {
+  if (!url) return;
+  const thumb = document.querySelector('#wallpaper-grid [data-set-wp="wp-bing"] .wp-card-thumb');
+  if (!thumb) return;
+  thumb.style.backgroundImage = `url("${url}")`;
+}
+
+async function refreshBingDailyImage(force = false) {
+  const prevUrl = state.bingImageUrl;
+  const url = await fetchBingDailyImage(force);
+  if (!url) return null;
+  updateBingCardThumb(url);
+  const isBingActive =
+    !state.settings.customWallpaper && normalizeWallpaperId(state.settings.wallpaper) === 'wp-bing';
+  if (isBingActive && url !== prevUrl) {
+    const dest = state.settings.uiStyle === 'classic' ? $('app-topbar') : $('app-backdrop');
+    if (dest) {
+      dest.style.backgroundImage = `url("${url}")`;
+      dest.style.backgroundSize = 'cover';
+      dest.style.backgroundPosition = 'center';
+      dest.style.backgroundRepeat = 'no-repeat';
+    }
   }
-  return cached?.url || null;
+  return url;
 }
 
 function getBabelAssetWallpaperUrl(wpId, preferredDim = getPreferredBackdropDim()) {
@@ -383,15 +449,7 @@ function applyWallpaper() {
     if (state.bingImageUrl) {
       applyCoverImage(target, state.bingImageUrl);
     }
-    fetchBingDailyImage().then((url) => {
-      if (url && !state.settings.customWallpaper && normalizeWallpaperId(state.settings.wallpaper) === 'wp-bing') {
-        const dest = state.settings.uiStyle === 'classic' ? $('app-topbar') : $('app-backdrop');
-        applyCoverImage(dest, url);
-        if (state.activeSection === 'general') {
-          renderSettingsView();
-        }
-      }
-    });
+    refreshBingDailyImage(false);
     return;
   }
 
@@ -405,6 +463,9 @@ function applyWallpaper() {
     applyCoverImage(target, assetUrl);
   } else if (!state.babelAssetsLoaded) {
     refreshBabelAssetsWallpapers();
+  if (!state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
+    refreshBingDailyImage(true);
+  }
   }
 }
 
@@ -2374,6 +2435,13 @@ function navigateSection(section, opts = {}) {
       state.data.links.every((l) => String(l.id).startsWith('seed-'));
     $('chk-import-replace').checked = onlySeedLinks;
     if (section === 'install') initInstallTarget();
+    if (section === 'general') {
+      const isBingStale =
+        !state.bingImageUrl ||
+        state.bingImageMkt !== getBingMarket() ||
+        Date.now() - state.bingImageCheckedAt >= BING_APPEARANCE_STALE_MS;
+      refreshBingDailyImage(isBingStale);
+    }
   }
 
   renderAll();
@@ -2895,6 +2963,12 @@ function wireEvents() {
         state.settings.lang = val;
         await persistSettings();
         renderAll();
+        if (
+          (!state.settings.customWallpaper && normalizeWallpaperId(state.settings.wallpaper) === 'wp-bing') ||
+          state.activeSection === 'general'
+        ) {
+          refreshBingDailyImage(true);
+        }
       } else if (id === 'linkCat') {
         state.modalLinkCategory = val;
         renderLinkCategoryDropdown();
@@ -3103,6 +3177,13 @@ function wireEvents() {
       applyWallpaper();
       renderSettingsView();
       await persistSettings();
+      if (state.settings.wallpaper === 'wp-bing') {
+        const isBingStale =
+          !state.bingImageUrl ||
+          state.bingImageMkt !== getBingMarket() ||
+          Date.now() - state.bingImageCheckedAt >= BING_APPEARANCE_STALE_MS;
+        if (isBingStale) refreshBingDailyImage(true);
+      }
     }
   });
 
@@ -3552,14 +3633,27 @@ function wireEvents() {
       if (isSettingsSection()) renderSettingsView();
     }
   });
+  const shouldAutoRefreshBing = () =>
+    (!state.settings.customWallpaper && normalizeWallpaperId(state.settings.wallpaper) === 'wp-bing') ||
+    state.activeSection === 'general';
+
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && !state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
-      applyWallpaper();
+    if (!document.hidden && shouldAutoRefreshBing()) {
+      const isBingStale =
+        !state.bingImageUrl ||
+        state.bingImageMkt !== getBingMarket() ||
+        Date.now() - state.bingImageCheckedAt >= BING_APPEARANCE_STALE_MS;
+      refreshBingDailyImage(isBingStale);
     }
     if (!document.hidden && (state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive')) {
       trySilentProviderRefresh(state.settings).then((ok) => {
         if (ok) updateStorageBadge();
       });
+    }
+  });
+  window.addEventListener('online', () => {
+    if (shouldAutoRefreshBing()) {
+      refreshBingDailyImage(true);
     }
   });
 
@@ -3782,6 +3876,12 @@ async function init() {
   }
   await restoreStorageSessions();
   state.babelAssetsWallpapers = await getCachedBabelAssetsWallpapers();
+  const cachedBing = await kvGet(BING_CACHE_KEY, null);
+  if (cachedBing?.url) {
+    state.bingImageUrl = cachedBing.url;
+    state.bingImageCheckedAt = Number(cachedBing.checkedAt) || 0;
+    state.bingImageMkt = cachedBing.mkt || '';
+  }
 
   const dict = t();
   const savedData = await kvGet('data', null);
@@ -3795,6 +3895,9 @@ async function init() {
   renderAll();
   initHistoryBase();
   refreshBabelAssetsWallpapers();
+  if (!state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
+    refreshBingDailyImage(true);
+  }
 
   if (state.settings.provider === 'googleDrive' || state.settings.provider === 'oneDrive') {
     trySilentProviderRefresh(state.settings).then((ok) => {
@@ -3827,12 +3930,16 @@ async function init() {
     }
   }, 5 * 60 * 1000);
 
-  // Automatic daily check for Bing Image of the Day when active
+  // Automatic check for Bing Image of the Day when active or viewing Appearance
   setInterval(() => {
-    if (!state.settings.customWallpaper && state.settings.wallpaper === 'wp-bing') {
-      applyWallpaper();
+    if (
+      !document.hidden &&
+      ((!state.settings.customWallpaper && normalizeWallpaperId(state.settings.wallpaper) === 'wp-bing') ||
+        state.activeSection === 'general')
+    ) {
+      refreshBingDailyImage(true);
     }
-  }, 30 * 60 * 1000);
+  }, BING_POLL_INTERVAL_MS);
 }
 
 init();
