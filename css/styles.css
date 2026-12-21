@@ -106,14 +106,6 @@ input[type="radio"] {
   background-position: center;
 }
 
-:root[data-theme="light"] .app-backdrop-overlay {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(241, 245, 249, 0.80) 100%);
-}
-
-:root[data-theme="light"][data-backdrop-tone="light"] .app-backdrop-overlay {
-  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.12));
-}
-
 :root[data-theme="light"] .glass-card {
   background: rgba(255, 255, 255, 0.90);
   border-color: rgba(15, 23, 42, 0.14);
@@ -625,7 +617,7 @@ label.glass-btn {
   position: fixed;
   inset: 0;
   z-index: 1;
-  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.22));
+  background: transparent;
   pointer-events: none;
 }
 
@@ -2798,7 +2790,7 @@ label.glass-btn {
 :root[data-theme="light"] .appearance-section .form-label,
 :root[data-theme="light"] .gen-right-col .form-label {
   color: #0f172a;
-  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.92);
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.98), 0 1px 4px rgba(255, 255, 255, 0.96), 0 0 2px rgba(255, 255, 255, 0.98);
 }
 
 /* Classic UI Style: solid theme-respecting body + wallpaper strictly on app titlebar */
