@@ -18,6 +18,7 @@ import {
   getCachedBabelAssetsWallpapers,
   getPreferredBackdropDim,
   normalizeWallpaperId,
+  resolveBabelAssetAspectRatio,
   resolveBabelAssetImageUrl,
   resolveBabelAssetItemName
 } from './core/babelAssets.js';
@@ -1910,9 +1911,11 @@ function renderSettingsView() {
     const wpId = `asset:${item.id}`;
     const active = !state.settings.customWallpaper && activeWp === wpId ? 'active' : '';
     const thumbUrl = resolveBabelAssetImageUrl(item, 'thumbnail');
-    const thumbStyle = thumbUrl
-      ? `style="background-image: url('${escapeHtml(thumbUrl)}');"`
-      : '';
+    const aspectRatio = resolveBabelAssetAspectRatio(item);
+    const thumbStyleParts = [];
+    if (thumbUrl) thumbStyleParts.push(`background-image: url('${escapeHtml(thumbUrl)}')`);
+    if (aspectRatio) thumbStyleParts.push(`aspect-ratio: ${escapeHtml(aspectRatio)}`);
+    const thumbStyle = thumbStyleParts.length ? `style="${thumbStyleParts.join('; ')};"` : '';
     return `
       <button class="wp-card ${active}" data-set-wp="${escapeHtml(wpId)}" type="button">
         <div class="wp-card-thumb" ${thumbStyle}></div>
