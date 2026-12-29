@@ -156,7 +156,8 @@ const state = {
   locked: false,
   pinEntry: '',
   deferredInstallPrompt: null,
-  installTarget: 'windows'
+  installTarget: 'windows',
+  pendingQuickAdd: null
 };
 const navStack = [];
 let navCursor = -1;
@@ -681,6 +682,10 @@ function applyTranslations() {
   $('btn-install-and-go').textContent = dict.installAndBtn;
   $('lbl-install-and-note').textContent = dict.installAndNote;
   $('btn-install-copy-url').textContent = dict.installCopyBtn;
+  $('lbl-bookmarklet-title').textContent = dict.bookmarkletTitle;
+  $('lbl-bookmarklet-desc').textContent = dict.bookmarkletDesc;
+  $('lnk-bookmarklet').textContent = dict.bookmarkletLinkLabel;
+  $('btn-copy-bookmarklet').textContent = dict.bookmarkletCopyBtn;
 
   $('lbl-uistyle').textContent = dict.uiStyleLabel;
   $('lbl-settings-viewmode').textContent = dict.viewModeLabel;
@@ -1315,9 +1320,11 @@ function openLinkModal(linkId = null, opts = {}) {
       ? link.category
       : state.data.categories[0];
   } else {
+    const prefillUrl = opts.prefillUrl ? normalizeUrl(opts.prefillUrl) : '';
+    const prefillTitle = (opts.prefillTitle || '').trim();
     $('link-modal-title').textContent = dict.modalAddLink;
-    $('inp-link-name').value = '';
-    $('inp-link-url').value = '';
+    $('inp-link-name').value = prefillTitle || (prefillUrl ? getHost(prefillUrl) : '');
+    $('inp-link-url').value = prefillUrl;
     $('inp-link-desc').value = '';
     $('inp-link-img').value = '';
     $('chk-link-pinned').checked = state.activeSection === 'pinned';
@@ -1327,6 +1334,22 @@ function openLinkModal(linkId = null, opts = {}) {
       state.data.categories.includes(state.selectedCategory)
         ? state.selectedCategory
         : state.data.categories[0];
+
+    if (prefillUrl) {
+      fetchLinkPreview(prefillUrl).then((meta) => {
+        if (!meta || $('link-modal').classList.contains('hidden')) return;
+        if (normalizeUrl($('inp-link-url').value) !== prefillUrl) return;
+        if (meta.title && !$('inp-link-name').value.trim()) {
+          $('inp-link-name').value = meta.title;
+        }
+        if (meta.description && !$('inp-link-desc').value.trim()) {
+          $('inp-link-desc').value = meta.description;
+        }
+        if (meta.image && !$('inp-link-img').value.trim()) {
+          $('inp-link-img').value = meta.image;
+        }
+      });
+    }
   }
 
   renderLinkCategoryDropdown();
@@ -1361,6 +1384,55 @@ function getInstallAppUrl() {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
+function buildBookmarkletHref() {
+  const base = getInstallAppUrl().replace(/'/g, '%27');
+  return `javascript:void(window.open('${base}?add=1&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title),'babelhub_add','width=540,height=720,resizable=yes,scrollbars=yes'))`;
+}
+
+function extractQuickAddFromLocation() {
+  try {
+    const current = new URL(window.location.href);
+    const params = current.searchParams;
+    const hasAddFlag = params.get('add') === '1';
+    const rawUrl = params.get('url') || '';
+    const rawText = params.get('text') || '';
+    let candidate = rawUrl.trim();
+    if (!candidate && rawText) {
+      const match = rawText.match(/https?:\/\/[^\s]+/i);
+      if (match) candidate = match[0];
+    }
+    if (!hasAddFlag && !candidate) return null;
+
+    let validUrl = '';
+    if (candidate) {
+      try {
+        const parsed = new URL(normalizeUrl(candidate));
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          validUrl = parsed.toString();
+        }
+      } catch {
+        validUrl = '';
+      }
+    }
+    const prefillTitle = (params.get('title') || '').trim();
+    ['add', 'url', 'title', 'text', 'popup'].forEach((k) => params.delete(k));
+    const cleanSearch = params.toString();
+    const cleanUrl = `${current.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${current.hash}`;
+    history.replaceState(null, '', cleanUrl);
+    if (!validUrl && !prefillTitle) return null;
+    return { prefillUrl: validUrl, prefillTitle };
+  } catch {
+    return null;
+  }
+}
+
+function openPendingQuickAdd() {
+  if (!state.pendingQuickAdd || state.locked) return;
+  const pending = state.pendingQuickAdd;
+  state.pendingQuickAdd = null;
+  openLinkModal(null, pending);
+}
+
 function renderInstallPane() {
   const dict = t();
   const androidOnly = isAndroidDevice();
@@ -1387,6 +1459,7 @@ function renderInstallPane() {
       box.dataset.qrUrl = url;
     }
   }
+  $('lnk-bookmarklet').setAttribute('href', buildBookmarkletHref());
 }
 
 async function handleFetchPreview() {
@@ -2839,6 +2912,7 @@ function hideLockScreen() {
   state.locked = false;
   state.pinEntry = '';
   $('lock-screen').classList.add('hidden');
+  openPendingQuickAdd();
 }
 
 function updatePinDisplay() {
@@ -3899,6 +3973,27 @@ function wireEvents() {
       showToast(url);
     }
   });
+  $('lnk-bookmarklet').addEventListener('click', (e) => {
+    e.preventDefault();
+    showToast(t().bookmarkletClickHint);
+  });
+  $('lnk-bookmarklet').addEventListener('dragstart', (e) => {
+    const href = buildBookmarkletHref();
+    $('lnk-bookmarklet').setAttribute('href', href);
+    if (e.dataTransfer) {
+      e.dataTransfer.setData('text/uri-list', href);
+      e.dataTransfer.setData('text/plain', href);
+    }
+  });
+  $('btn-copy-bookmarklet').addEventListener('click', async () => {
+    const href = buildBookmarkletHref();
+    try {
+      await navigator.clipboard.writeText(href);
+      showToast(t().bookmarkletCopiedToast);
+    } catch {
+      showToast(t().bookmarkletClickHint);
+    }
+  });
 }
 
 async function init() {
@@ -3926,6 +4021,11 @@ async function init() {
   }
   collapseAllParents();
 
+  const quickAdd = extractQuickAddFromLocation();
+  if (quickAdd) {
+    state.pendingQuickAdd = quickAdd;
+  }
+
   wireEvents();
   renderAll();
   initHistoryBase();
@@ -3942,6 +4042,8 @@ async function init() {
 
   if (state.settings.webauthnCredId || state.settings.pinHash) {
     showLockScreen();
+  } else {
+    openPendingQuickAdd();
   }
 
   if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost')) {

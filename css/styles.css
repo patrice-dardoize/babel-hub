@@ -472,6 +472,16 @@ input[type="radio"] {
   justify-content: center;
 }
 
+.bookmarklet-drag-pill {
+  text-decoration: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.bookmarklet-drag-pill:active {
+  cursor: grabbing;
+}
+
 :root[data-theme="light"] .install-target-btn {
   background: rgba(255, 255, 255, 0.56);
   border-color: rgba(15, 23, 42, 0.16);
