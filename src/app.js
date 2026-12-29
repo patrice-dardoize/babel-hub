@@ -684,7 +684,8 @@ function applyTranslations() {
   $('btn-install-copy-url').textContent = dict.installCopyBtn;
   $('lbl-bookmarklet-title').textContent = dict.bookmarkletTitle;
   $('lbl-bookmarklet-desc').textContent = dict.bookmarkletDesc;
-  $('lnk-bookmarklet').textContent = dict.bookmarkletLinkLabel;
+  $('lbl-bookmarklet-link').textContent = dict.bookmarkletLinkLabel;
+  $('lnk-bookmarklet').setAttribute('title', dict.bookmarkletLinkLabel);
   $('btn-copy-bookmarklet').textContent = dict.bookmarkletCopyBtn;
 
   $('lbl-uistyle').textContent = dict.uiStyleLabel;
@@ -3977,13 +3978,9 @@ function wireEvents() {
     e.preventDefault();
     showToast(t().bookmarkletClickHint);
   });
-  $('lnk-bookmarklet').addEventListener('dragstart', (e) => {
-    const href = buildBookmarkletHref();
-    $('lnk-bookmarklet').setAttribute('href', href);
-    if (e.dataTransfer) {
-      e.dataTransfer.setData('text/uri-list', href);
-      e.dataTransfer.setData('text/plain', href);
-    }
+  $('lnk-bookmarklet').addEventListener('dragstart', () => {
+    $('lnk-bookmarklet').setAttribute('href', buildBookmarkletHref());
+    $('lnk-bookmarklet').setAttribute('title', t().bookmarkletLinkLabel);
   });
   $('btn-copy-bookmarklet').addEventListener('click', async () => {
     const href = buildBookmarkletHref();
