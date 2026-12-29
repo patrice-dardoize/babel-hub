@@ -294,7 +294,7 @@ My favorite site | https://example.com`
   installAndNote: 'Scan this QR code with your Android camera (any phone), open the link in Chrome, then tap "Install app" (or menu ⋮ → Install app).',
   installCopyBtn: 'Copy link',
   installCopiedToast: 'Babel Hub link copied ✓',
-  bookmarkletTitle: 'Quick-add from browser (Bookmarklet)',
+  bookmarkletTitle: 'Quick-add from browser',
   bookmarkletDesc: 'Drag the "BabelHub" button onto your bookmarks bar (Ctrl+Shift+B to show it). Clicking it on any website opens BabelHub with the current URL and title pre-filled.',
   bookmarkletLinkLabel: 'BabelHub',
   bookmarkletClickHint: 'Drag this button onto your bookmarks bar.',
