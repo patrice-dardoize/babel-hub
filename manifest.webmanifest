@@ -8,6 +8,15 @@
   "orientation": "any",
   "background_color": "#0b132b",
   "theme_color": "#111c3a",
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "icons": [
     {
       "src": "./assets/icon-192.png",

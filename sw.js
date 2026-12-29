@@ -1,4 +1,4 @@
-const CACHE_NAME = 'babel-hub-v92';
+const CACHE_NAME = 'babel-hub-v93';
 const APP_SHELL = [
   './',
   './index.html',
@@ -76,7 +76,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request, { ignoreSearch: true }))
+        .catch(() => caches.match(request, { ignoreSearch: true }).then((m) => m || caches.match('./')))
     );
     return;
   }

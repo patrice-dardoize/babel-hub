@@ -298,6 +298,8 @@ My favorite site | https://example.com`
   bookmarkletDesc: 'Drag the "BabelHub" button onto your bookmarks bar (Ctrl+Shift+B to show it). Clicking it on any website opens BabelHub with the current URL and title pre-filled.',
   bookmarkletLinkLabel: 'BabelHub',
   bookmarkletClickHint: 'Drag this button onto your bookmarks bar.',
+  androidShareTitle: 'Quick-add on Android',
+  androidShareDesc: 'Once Babel Hub is installed on Android, open any page in Chrome (or another app), tap "Share…", and select "Babel Hub" to pre-fill the URL and title automatically.',
   wallpapers: {
     aurora: 'Aurora',
     spring: 'Spring',

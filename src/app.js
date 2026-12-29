@@ -686,6 +686,8 @@ function applyTranslations() {
   $('lbl-bookmarklet-desc').textContent = dict.bookmarkletDesc;
   $('lbl-bookmarklet-link').textContent = dict.bookmarkletLinkLabel;
   $('lnk-bookmarklet').setAttribute('title', dict.bookmarkletLinkLabel);
+  $('lbl-android-share-title').textContent = dict.androidShareTitle;
+  $('lbl-android-share-desc').textContent = dict.androidShareDesc;
 
   $('lbl-uistyle').textContent = dict.uiStyleLabel;
   $('lbl-settings-viewmode').textContent = dict.viewModeLabel;
@@ -1397,9 +1399,13 @@ function extractQuickAddFromLocation() {
     const rawUrl = params.get('url') || '';
     const rawText = params.get('text') || '';
     let candidate = rawUrl.trim();
+    let matchedRaw = '';
     if (!candidate && rawText) {
       const match = rawText.match(/https?:\/\/[^\s]+/i);
-      if (match) candidate = match[0];
+      if (match) {
+        matchedRaw = match[0];
+        candidate = matchedRaw.replace(/[).,;!?]+$/, '');
+      }
     }
     if (!hasAddFlag && !candidate) return null;
 
@@ -1414,7 +1420,13 @@ function extractQuickAddFromLocation() {
         validUrl = '';
       }
     }
-    const prefillTitle = (params.get('title') || '').trim();
+    let prefillTitle = (params.get('title') || '').trim();
+    if (!prefillTitle && rawText && matchedRaw) {
+      prefillTitle = rawText
+        .replace(matchedRaw, '')
+        .replace(/^[\s\-–:|]+|[\s\-–:|]+$/g, '')
+        .trim();
+    }
     ['add', 'url', 'title', 'text', 'popup'].forEach((k) => params.delete(k));
     const cleanSearch = params.toString();
     const cleanUrl = `${current.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${current.hash}`;
@@ -1443,6 +1455,8 @@ function renderInstallPane() {
   $('btn-install-target-and').classList.toggle('active', target === 'android');
   $('install-pane-windows').classList.toggle('hidden', target !== 'windows');
   $('install-pane-android').classList.toggle('hidden', target !== 'android');
+  $('install-pane-bookmarklet').classList.toggle('hidden', target !== 'windows');
+  $('install-pane-android-share').classList.toggle('hidden', target !== 'android');
 
   const hasPrompt = Boolean(state.deferredInstallPrompt);
   $('lbl-install-win-note').textContent = hasPrompt ? dict.installWinReadyNote : dict.installWinManualNote;

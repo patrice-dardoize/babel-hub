@@ -298,6 +298,8 @@ Mon site préféré | https://exemple.fr`
   bookmarkletDesc: 'Glissez le bouton « BabelHub » dans votre barre des favoris (Ctrl+Maj+B pour l’afficher). Un clic sur n’importe quel site ouvrira BabelHub avec l’URL et le titre déjà remplis.',
   bookmarkletLinkLabel: 'BabelHub',
   bookmarkletClickHint: 'Glissez ce bouton vers votre barre des favoris.',
+  androidShareTitle: 'Ajout rapide sur Android',
+  androidShareDesc: 'Une fois Babel Hub installée sur Android, ouvrez n’importe quelle page dans Chrome (ou une autre application), touchez « Partager… », puis choisissez « Babel Hub » : l’URL et le titre seront automatiquement pré-remplis.',
   wallpapers: {
     aurora: 'Aurore',
     spring: 'Printemps',
