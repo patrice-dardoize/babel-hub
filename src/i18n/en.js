@@ -295,11 +295,9 @@ My favorite site | https://example.com`
   installCopyBtn: 'Copy link',
   installCopiedToast: 'Babel Hub link copied ✓',
   bookmarkletTitle: 'Quick-add from browser (Bookmarklet)',
-  bookmarkletDesc: 'Drag the "BabelHub" button onto your bookmarks bar (Ctrl+Shift+B to show it), or copy its code into a new bookmark. Clicking it on any website opens BabelHub with the current URL and title pre-filled.',
+  bookmarkletDesc: 'Drag the "BabelHub" button onto your bookmarks bar (Ctrl+Shift+B to show it). Clicking it on any website opens BabelHub with the current URL and title pre-filled.',
   bookmarkletLinkLabel: 'BabelHub',
-  bookmarkletCopyBtn: 'Copy code',
-  bookmarkletCopiedToast: 'Bookmarklet code copied ✓',
-  bookmarkletClickHint: 'Drag this button onto your bookmarks bar, or click "Copy code".',
+  bookmarkletClickHint: 'Drag this button onto your bookmarks bar.',
   wallpapers: {
     aurora: 'Aurora',
     spring: 'Spring',

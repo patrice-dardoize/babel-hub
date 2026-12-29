@@ -295,11 +295,9 @@ Mon site préféré | https://exemple.fr`
   installCopyBtn: 'Copier le lien',
   installCopiedToast: 'Lien de Babel Hub copié ✓',
   bookmarkletTitle: 'Ajout rapide depuis le navigateur (Bookmarklet)',
-  bookmarkletDesc: 'Glissez le bouton « BabelHub » dans votre barre des favoris (Ctrl+Maj+B pour l’afficher), ou copiez son code dans un nouveau favori. Un clic sur n’importe quel site ouvrira BabelHub avec l’URL et le titre déjà remplis.',
+  bookmarkletDesc: 'Glissez le bouton « BabelHub » dans votre barre des favoris (Ctrl+Maj+B pour l’afficher). Un clic sur n’importe quel site ouvrira BabelHub avec l’URL et le titre déjà remplis.',
   bookmarkletLinkLabel: 'BabelHub',
-  bookmarkletCopyBtn: 'Copier le code',
-  bookmarkletCopiedToast: 'Code du bookmarklet copié ✓',
-  bookmarkletClickHint: 'Glissez ce bouton vers votre barre des favoris, ou cliquez sur « Copier le code ».',
+  bookmarkletClickHint: 'Glissez ce bouton vers votre barre des favoris.',
   wallpapers: {
     aurora: 'Aurore',
     spring: 'Printemps',

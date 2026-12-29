@@ -686,7 +686,6 @@ function applyTranslations() {
   $('lbl-bookmarklet-desc').textContent = dict.bookmarkletDesc;
   $('lbl-bookmarklet-link').textContent = dict.bookmarkletLinkLabel;
   $('lnk-bookmarklet').setAttribute('title', dict.bookmarkletLinkLabel);
-  $('btn-copy-bookmarklet').textContent = dict.bookmarkletCopyBtn;
 
   $('lbl-uistyle').textContent = dict.uiStyleLabel;
   $('lbl-settings-viewmode').textContent = dict.viewModeLabel;
@@ -3981,15 +3980,6 @@ function wireEvents() {
   $('lnk-bookmarklet').addEventListener('dragstart', () => {
     $('lnk-bookmarklet').setAttribute('href', buildBookmarkletHref());
     $('lnk-bookmarklet').setAttribute('title', t().bookmarkletLinkLabel);
-  });
-  $('btn-copy-bookmarklet').addEventListener('click', async () => {
-    const href = buildBookmarkletHref();
-    try {
-      await navigator.clipboard.writeText(href);
-      showToast(t().bookmarkletCopiedToast);
-    } catch {
-      showToast(t().bookmarkletClickHint);
-    }
   });
 }
 
